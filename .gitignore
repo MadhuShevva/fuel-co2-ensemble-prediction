@@ -1,0 +1,29 @@
+# Data and trained models (large / not for version control)
+Dataset/Data/*
+!Dataset/Data/.gitkeep
+Dataset/Synthetic Data/
+Models/Co2/*
+Models/Fuel/*
+!Models/Co2/.gitkeep
+!Models/Fuel/.gitkeep
+*.sav
+*.pkl
+*.joblib
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.env
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
