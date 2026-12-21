@@ -83,7 +83,7 @@ The notebooks use relative paths (`Dataset/Data`, `Models/Co2`, `Models/Fuel`), 
 ## Getting started
 
 ```bash
-git clone https://github.com/<your-username>/fuel-co2-ensemble-prediction.git
+git clone https://github.com/MadhuShevva/fuel-co2-ensemble-prediction.git
 cd fuel-co2-ensemble-prediction
 
 python -m venv .venv
