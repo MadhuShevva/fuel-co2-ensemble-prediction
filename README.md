@@ -120,6 +120,15 @@ curl localhost:8000/api/v1/sample    # public example report, no sign-in
 make test-pg                    # the API tests again on the Postgres store (starts a throwaway PostgreSQL if its binaries are installed)
 ```
 
+**Run the web app locally** (node 20+; the API above must be running):
+
+```bash
+make web-install                # once
+make web-dev                    # http://localhost:5173 ; "Try the sample" needs no sign-in; a development sign-in appears only outside production builds
+make web-test                   # type-check, lint, 46 component tests
+make eval-m9                    # 9 browser tests in real Chrome (axe, 360 px, main path), Lighthouse, key scan; needs the model bundles
+```
+
 Accounts, row-level security and storage rules are SQL in `backend/migrations/`; `backend/.env.example` lists the settings for a Supabase deployment (keys go in `backend/.env`, never in chat or git).
 
 On macOS, XGBoost and LightGBM need `brew install libomp`. For everything including Stage II tools: `bash scripts/setup_mac.sh`.

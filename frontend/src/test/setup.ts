@@ -8,3 +8,7 @@ afterEach(() => cleanup());
 // the real drawing is checked in a real browser by the Playwright specs).
 class ResizeObserverStub { observe() {} unobserve() {} disconnect() {} }
 (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = ResizeObserverStub;
+
+import * as axeMatchers from "vitest-axe/matchers";
+import { expect } from "vitest";
+expect.extend(axeMatchers);

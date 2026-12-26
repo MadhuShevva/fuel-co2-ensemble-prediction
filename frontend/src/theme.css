@@ -8,7 +8,7 @@
   --text: #ffffff;
   --text-dim: #b8b8b8;      /* 9.2:1 on --bg */
   --accent: #e50914;        /* buttons only; white text on it is 4.6:1 */
-  --accent-hover: #f6121d;
+  --accent-hover: #b8070f;       /* darker on hover so white text keeps 4.5:1 (a lighter red measured 4.2:1) */
   --high: #ff8a7a;
   --medium: #ffc247;
   --low: #6cb6ff;

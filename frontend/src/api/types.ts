@@ -73,3 +73,5 @@ export interface Moment {
 }
 export interface ChatAnswer { answer: string; source: string; ungrounded: string[]; first_attempt_ok?: boolean | null; attempts?: number; message_id?: string }
 export interface Focus { trip_id: string; t: number }
+
+export interface CompareRow { id: string; target: string; created_at: string; headline: string; tone: Tone; totals: Totals | null }

@@ -1,4 +1,4 @@
-import type { ChatAnswer, Focus, Me, Moment, Report, ReportSummary, Series, UploadState, Vehicle, VehicleIn } from "./types";
+import type { ChatAnswer, CompareRow, Focus, Me, Moment, Report, ReportSummary, Series, UploadState, Vehicle, VehicleIn } from "./types";
 
 // One small place for every call to the server. Errors always come back as ApiError with the server's plain-language message.
 export class ApiError extends Error {
@@ -52,7 +52,7 @@ export const api = {
   // account
   me: () => request<Me>("/me"),
   updateMe: (display_name: string) => request<Me>("/me", { method: "PATCH", ...json({ display_name }) }),
-  deleteAccount: () => request<void>("/account", { method: "DELETE" }),
+  deleteAccount: () => request<{ deleted: Record<string, number>; sign_in_account_deleted?: boolean }>("/account", { method: "DELETE" }),
   // vehicles
   vehicles: () => request<Vehicle[]>("/vehicles"),
   addVehicle: (v: VehicleIn) => request<Vehicle>("/vehicles", { method: "POST", ...json(v) }),
@@ -67,5 +67,5 @@ export const api = {
   moment: (rid: string, trip_id: string, t: number, lime = false) => request<Moment>(`/reports/${rid}/moment` + qs({ trip_id, t, lime })),
   chat: (report_id: string, question: string, focus?: Focus) => request<ChatAnswer>("/chat", { method: "POST", ...json({ report_id, question, focus }) }),
   chatHistory: (rid: string) => request<{ id: string; role: string; content: string; source: string | null; created_at: string }[]>(`/reports/${rid}/chat`),
-  compare: (vehicle_id: string, report_ids: string[]) => request<unknown>("/compare" + qs({ vehicle_id, report_ids: report_ids.join(",") })),
+  compare: (vehicle_id: string, report_ids: string[]) => request<CompareRow[]>("/compare" + qs({ vehicle_id, report_ids: report_ids.join(",") })),
 };

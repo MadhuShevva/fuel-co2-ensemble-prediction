@@ -59,7 +59,7 @@ export function TimeChart({ series, unit, selected, onSelect, fixedSize }: { ser
         </label>
       )}
       <div role="img" aria-label={`Line chart of the estimated emission rate in ${unit} over ${num(series.time.length ? series.time[series.time.length - 1] : 0, 0)} seconds. Use the list of highest moments below or the “look at a second” box to explore it without a mouse.`}
-        style={{ width: "100%", height: fixedSize ? fixedSize.height : 320 }}>
+        style={{ width: "100%", height: fixedSize ? fixedSize.height : 320, overflowX: "hidden" }}>
         {fixedSize ? chart : <ResponsiveContainer width="100%" height="100%">{chart}</ResponsiveContainer>}
       </div>
       <figcaption className="hint">Click the chart to see why the rate was what it was at that second. The forecast looks five seconds ahead; “stays as now” is the simple comparison it has to beat.</figcaption>

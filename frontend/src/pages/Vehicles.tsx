@@ -26,7 +26,7 @@ export function Vehicles() {
         <Empty title="No vehicles yet"><p>Add the car you want a report for. It takes ten seconds, and you can change it later.</p></Empty>
       )}
       {q.data && (
-        <div className="row wrap" aria-label="Vehicles">
+        <div className="row wrap">
           {q.data.map((v) => <VehicleTile key={v.id} v={v} onDelete={() => del.mutate(v.id)} deleting={del.isPending} />)}
           {!adding && <button className="tile add" onClick={() => setAdding(true)}><span className="plus" aria-hidden="true">+</span>Add a vehicle</button>}
         </div>

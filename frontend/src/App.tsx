@@ -9,6 +9,8 @@ import { Vehicles } from "./pages/Vehicles";
 import { VehicleDetail } from "./pages/VehicleDetail";
 import { Upload } from "./pages/Upload";
 import { ReportPage } from "./pages/ReportPage";
+import { Compare } from "./pages/Compare";
+import { Account } from "./pages/Account";
 
 function Protected({ children }: { children: ReactNode }) {
   const { user, ready } = useAuth();
@@ -28,6 +30,8 @@ export function App() {
         <Route path="vehicles" element={<Protected><Vehicles /></Protected>} />
         <Route path="vehicles/:vid" element={<Protected><VehicleDetail /></Protected>} />
         <Route path="vehicles/:vid/upload" element={<Protected><Upload /></Protected>} />
+        <Route path="vehicles/:vid/compare" element={<Protected><Compare /></Protected>} />
+        <Route path="account" element={<Protected><Account /></Protected>} />
         <Route path="reports/:rid" element={<Protected><ReportPage /></Protected>} />
         <Route path="*" element={<main id="main"><h1>Page not found</h1><p>That address does not exist.</p></main>} />
       </Route>

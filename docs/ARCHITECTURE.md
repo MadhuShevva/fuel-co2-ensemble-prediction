@@ -44,6 +44,21 @@ metrics (evaluate.py)  ·  explanations  ·  trip report  ·  chat
 | `diagnose.py` | Turns `TripFacts` and SHAP into a JSON report ("facts"): `build_findings` (peer comparison, idling, hard driving, cold start, speed, measured-versus-model, data warnings; thresholds from `config.FINDINGS`), `check_findings` (evidence and language lint), reliability |
 | `chat.py` | Grounded chat over that report: plug-in LLM clients, rule-based fallback, number guard (`ungrounded_numbers`), scope gate (`scope_check`), injection and fault-request refusal (`risk_check`), honest not-in-report answers, facts sanitiser (`sanitise_facts`) |
 
+## Frontend (`frontend/`, Stage II M9)
+
+React 18, TypeScript and Vite; TanStack Query for server data; React Router; Recharts for the one chart. It talks only to the API under `/api/v1` through `src/api/client.ts`; `src/api/schema.d.ts` is generated from `backend/openapi.json`.
+
+| Where | Role |
+|---|---|
+| `src/pages/` | Landing, Sign-in, Vehicles, Vehicle, Upload, Report, Compare, Account |
+| `src/components/` | `TimeChart` (four lines, show/hide, zoom, keyboard path), `MomentPanel` (SHAP drivers of one second, optional LIME check), `ChatPanel`, `ReportSections` |
+| `src/auth/AuthProvider.tsx` | Supabase sign-in when built with a public URL and key (lazy chunk); a development sign-in only outside production builds |
+| `src/data/source.ts` | One interface over the public sample and signed-in reports, so every screen works for both |
+| `src/lib/downsample.ts` | At most 1,500 points per line, keeping each bucket's lowest and highest point |
+| `e2e/` | Playwright in real Chrome: main path, axe on every screen, 360 px |
+
+Rules the code follows: the screens never compute new figures (they format, convert grams to kilograms and draw shares of two displayed values); severity is shown as icon, word and colour; every state has its own text; every chart interaction has a keyboard path; the build must not contain a service-role key (`make check-key`).
+
 ## Design decisions worth knowing
 
 * **Why group-aware everything.** Neighbouring seconds are almost identical, so a random row split would put near-copies of test rows in training and inflate scores. Splits and cross-validation keep whole trips or vehicles together.
@@ -55,6 +70,6 @@ metrics (evaluate.py)  ·  explanations  ·  trip report  ·  chat
 
 ## Tests (`tests/`)
 
-387 tests (including `tests/test_ingest_m8.py`: the 45-kind damaged-file corpus on a synthetic trip, repair fidelity, escaping, random corruptions, a 200,000-row speed check; `tests/pg`: the SQL schema, constraints and cascades, a 63-attempt row-level-security attack matrix, both stores under one contract test, the Supabase storage client on a mocked transport; and including `tests/api`: contract, authentication, isolation between users, upload limits and error messages, chat and sample; a coverage test fails if any endpoint lacks a success and a failure test): trip boundaries, target alignment (single-second and window targets), feature causality (changing future rows must not
+387 Python tests plus 46 component tests and 9 browser tests in `frontend/` (including `tests/test_ingest_m8.py`: the 45-kind damaged-file corpus on a synthetic trip, repair fidelity, escaping, random corruptions, a 200,000-row speed check; `tests/pg`: the SQL schema, constraints and cascades, a 63-attempt row-level-security attack matrix, both stores under one contract test, the Supabase storage client on a mocked transport; and including `tests/api`: contract, authentication, isolation between users, upload limits and error messages, chat and sample; a coverage test fails if any endpoint lacks a success and a failure test): trip boundaries, target alignment (single-second and window targets), feature causality (changing future rows must not
 change earlier features, long-context features included), no fuel columns in CO₂ features, no GPS in the served profile, split integrity,
 ensemble construction, stacking training, SHAP additivity (stack and the four served bundles), plain names for every feature, explanation payloads (LIME timeout, failure, weak fit), the contribution cache, findings on constructed trips with injected behaviour and the evidence/tip/language lint, report generation, the number guard and the scope gate.

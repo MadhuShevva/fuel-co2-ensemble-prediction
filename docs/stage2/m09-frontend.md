@@ -83,3 +83,19 @@ Done: scaffold and tooling, theme, API client and types, sign-in (developer mode
 ## As built (slice 2 of 3)
 
 Done: report screen, chart with show/hide, zoom and keyboard alternatives, moment panel with the LIME check, chat panel, number-integrity and down-sampling tests, delete report. See the DEVLOG entry "M9 Frontend, slice 2 of 3" for results and the two deviations (driver groups drawn as an accessible list; down-sampling in the browser). Still open: compare, account, axe, 360 px, Playwright main path, Lighthouse, usability study.
+
+
+## As built (slice 3 of 3)
+
+Done: compare screen (pick trips of one target, per-kilometre bars and a table, lowest and highest named in words), account screen (display name; delete data and account behind a typed word), the accessibility checks (axe, in components and in a real browser, contrast included), the 360 px pass, the Playwright main path, the Lighthouse run and `evals/run_m9.py` (`make eval-m9`). Results: [../../evals/REPORT.md](../../evals/REPORT.md), DEVLOG entry "M9 Frontend, slice 3 of 3".
+
+Acceptance-test names in this spec were written before the code. What exists, honestly mapped:
+
+| Spec name | What it became |
+|---|---|
+| `report.spec.ts`, `chart.spec.ts`, `chat.spec.ts` | `frontend/src/pages/report.test.tsx` (findings, severity, tone, chart, moment, chat label and refusal, number integrity) and `frontend/src/lib/downsample.test.ts` |
+| `upload.spec.ts` | `frontend/src/pages/pages.test.tsx` (upload states and problem display) |
+| `a11y.spec.ts` | `frontend/e2e/a11y.spec.ts` (real Chrome, axe on every screen) plus structure checks in `frontend/src/pages/more.test.tsx` |
+| `e2e/main-path.spec.ts` | `frontend/e2e/main-path.spec.ts` (3 tests), and `frontend/e2e/responsive.spec.ts` for 360 px |
+
+Still open, by design: the five-person usability study, sign-in with a real Supabase project, Lighthouse on the deployed host, and a manual screen-reader pass (automated checks find only part of what a screen-reader user meets). Run the browser tests with `make eval-m9` (needs `make web-install`, Chrome and the model bundles).

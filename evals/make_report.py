@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import json
+import statistics
 import subprocess
 from datetime import date
 from pathlib import Path
+
+PERF_GATE, FCP_GATE_S = 85, 2.0
 
 HERE = Path(__file__).parent
 
@@ -214,6 +217,33 @@ def m8_section(res: dict) -> str:
         ". A stuck air-flow sensor is warned but still analysed; the total moves a great deal, so the warning says so. A two-minute hole in the log lowers the total because those seconds are absent, not because they were guessed.", ""])
 
 
+def m9_section(res: dict) -> str:
+    g, c, e, b, lh = res["gates"], res["components"], res["e2e"], res["build"], res["lighthouse"]
+    ok = lambda v: "not run" if v is None else ("pass" if v else "NOT MET")  # noqa: E731
+    files = ", ".join(f"{k} {v['passed']}" for k, v in sorted(c["by_file"].items()))
+    pw = ", ".join(f"{k} {v['passed']}/{v['passed'] + v['failed']}" for k, v in sorted(e["by_file"].items()))
+    if lh["status"] == "measured":
+        runs = lh["runs"]
+        perf = (f"median performance {lh['median_performance']:.0f} (runs {', '.join(str(r['performance']) for r in runs)}), first contentful paint {lh['median_fcp_s']} s, "
+                f"largest contentful paint {statistics.median(r['lcp_s'] for r in runs)} s, accessibility {min(r['accessibility'] for r in runs)}, best practices {min(r['best_practices'] for r in runs)}")
+    else:
+        perf = f"not run: {lh.get('reason', '')}"
+    return "\n".join([
+        "## M9 Frontend", "",
+        "The React app, tested in a real Chrome against the real API with the real model bundles (synthetic log made from the test helpers; one signed-in user per test).", "",
+        "| Gate | Threshold | Measured | Status |", "|---|---|---|---|",
+        f"| Component tests | every Vitest test passes (loading, empty, error and success states from fixtures) | {c['passed']}/{c['total']} ({files}) | {ok(g['component_tests'])} |",
+        f"| End to end | sign in, add a vehicle, upload, see the report, click a moment, ask three questions (one off topic), reload keeps the chat, delete the report; a bad file is explained in words; another user cannot open the report | {pw} | {ok(g['end_to_end'])} |",
+        f"| Accessibility | axe (WCAG 2.0/2.1 A and AA, contrast included) finds no serious or critical issue on every screen; keyboard-only run; chart has a text alternative | a11y.spec.ts {e['by_file'].get('a11y.spec.ts', {}).get('passed', 0)} tests | {ok(g['accessibility'])} |",
+        f"| Responsive | no horizontal scroll at 360 px on every screen, signed in and out | responsive.spec.ts {e['by_file'].get('responsive.spec.ts', {}).get('passed', 0)} tests | {ok(g['responsive_360'])} |",
+        f"| Number integrity | every number on the report screen is found in the API payloads | {', '.join(c['number_integrity'])} | {ok(g['number_integrity'])} |",
+        f"| Down-sampling | at most 1,500 points per series; the highest and lowest points are kept | downsample.test.ts {c['by_file'].get('downsample.test.ts', {}).get('passed', 0)} tests | {ok(g['downsampling_keeps_extremes'])} |",
+        f"| Service key not shipped | the production build holds no service-role key | scan {'clean' if b['key_scan_ok'] else 'FOUND ONE'}; script and style total {b['js_gzip_kb']} kB gzip | {ok(g['service_key_not_shipped'])} |",
+        f"| Performance | Lighthouse mobile on /sample: performance at least {PERF_GATE}, first contentful paint under {FCP_GATE_S:.0f} s | {perf} | {ok(g['performance'])} |",
+        f"| Usability | five people finish \"upload this file and tell me the worst finding\" unaided in under 5 minutes | {res['usability']['status']} | open |", "",
+        "**Not measured here.** Lighthouse ran on this machine's localhost against the production build, not on the free host (re-run after M11). Sign-in with a real Supabase project was not exercised (the app was tested with the developer sign-in, which production builds refuse). The usability study needs five people and a stopwatch. The hosted language model was never called from the browser tests: the chat shows rule-based answers.", ""])
+
+
 def main() -> None:
     parts = [f"# Evaluation report", "", f"Generated {date.today().isoformat()} at commit `{_commit()}` by `evals/make_report.py`. "
              "Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.", ""]
@@ -241,6 +271,9 @@ def main() -> None:
     m8 = HERE / "results" / "m8.json"
     if m8.exists():
         parts.append(m8_section(json.loads(m8.read_text())))
+    m9 = HERE / "results" / "m9.json"
+    if m9.exists():
+        parts.append(m9_section(json.loads(m9.read_text())))
     (HERE / "REPORT.md").write_text("\n".join(parts))
     print("wrote", HERE / "REPORT.md")
 

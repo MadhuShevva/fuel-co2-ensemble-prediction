@@ -1,6 +1,6 @@
 # Evaluation report
 
-Generated 2026-12-26 at commit `875f2c6` by `evals/make_report.py`. Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.
+Generated 2026-12-26 at commit `3aee00d` by `evals/make_report.py`. Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.
 
 ## M1 Model serving
 
@@ -211,3 +211,21 @@ Damaged copies of three real held-out trips (Chevrolet_Malibu_2019, Nissan_Micra
 | Message quality | five non-engineers, mean at least 4 on "I know what to do" | open: manual reading with five non-engineers (23 messages on `evals/results/m8_message_sheet.md`) | open |
 
 **Measured, not gated.** Repairs that change what the numbers mean are warned in the report, and their effect on the CO2 total was measured here: one reading every 5 s 0.2 to 9.7 %; air flow stuck 0.9 to 51.5 %; one gap of two minutes 8.0 to 14.9 %. A stuck air-flow sensor is warned but still analysed; the total moves a great deal, so the warning says so. A two-minute hole in the log lowers the total because those seconds are absent, not because they were guessed.
+
+## M9 Frontend
+
+The React app, tested in a real Chrome against the real API with the real model bundles (synthetic log made from the test helpers; one signed-in user per test).
+
+| Gate | Threshold | Measured | Status |
+|---|---|---|---|
+| Component tests | every Vitest test passes (loading, empty, error and success states from fixtures) | 46/46 (downsample.test.ts 6, more.test.tsx 11, pages.test.tsx 14, report.test.tsx 15) | pass |
+| End to end | sign in, add a vehicle, upload, see the report, click a moment, ask three questions (one off topic), reload keeps the chat, delete the report; a bad file is explained in words; another user cannot open the report | a11y.spec.ts 4/4, main-path.spec.ts 3/3, responsive.spec.ts 2/2 | pass |
+| Accessibility | axe (WCAG 2.0/2.1 A and AA, contrast included) finds no serious or critical issue on every screen; keyboard-only run; chart has a text alternative | a11y.spec.ts 4 tests | pass |
+| Responsive | no horizontal scroll at 360 px on every screen, signed in and out | responsive.spec.ts 2 tests | pass |
+| Number integrity | every number on the report screen is found in the API payloads | passed, passed | pass |
+| Down-sampling | at most 1,500 points per series; the highest and lowest points are kept | downsample.test.ts 6 tests | pass |
+| Service key not shipped | the production build holds no service-role key | scan clean; script and style total 187.6 kB gzip | pass |
+| Performance | Lighthouse mobile on /sample: performance at least 85, first contentful paint under 2 s | median performance 100 (runs 99, 100, 100), first contentful paint 0.76 s, largest contentful paint 0.76 s, accessibility 100, best practices 96 | pass |
+| Usability | five people finish "upload this file and tell me the worst finding" unaided in under 5 minutes | open: five people, manual | open |
+
+**Not measured here.** Lighthouse ran on this machine's localhost against the production build, not on the free host (re-run after M11). Sign-in with a real Supabase project was not exercised (the app was tested with the developer sign-in, which production builds refuse). The usability study needs five people and a stopwatch. The hosted language model was never called from the browser tests: the chat shows rule-based answers.
