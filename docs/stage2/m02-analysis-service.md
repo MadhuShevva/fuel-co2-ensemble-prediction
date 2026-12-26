@@ -10,7 +10,11 @@ computed, so M4 and M5 can only quote what M2 produced.
 
 ## Status
 
-Pieces live inside `diagnose.analyze` (`_summary`, `_runs`, `_peak_events`, `_peer_finding`). This module extracts them into a small, separately tested service.
+**Built and evaluated (see `evals/REPORT.md` and `docs/DEVLOG.md`).** `src/fuelco2/facts.py` holds `summarise()` and `TripFacts`; `diagnose.analyze` adds the result to every report as `facts["trip_facts"]`, and the run detection, JSON conversion and data-quality checks used by the findings now come from that module (one implementation). 15 tests in `tests/test_facts.py`.
+
+Not done: the findings in `diagnose.py` still compute some of their own numbers from the same frame; a test pins the overlap (totals, distance, idle seconds, rows used) to `trip_facts`, and the full switch to reading only `TripFacts` is done in M4, where the findings get their own gates.
+
+**Gate amendment, recorded openly:** the spec asked for a check against "the dataset's own distance". The dataset has no such column. Two GPS references were used instead (path length and the integral of the receiver's Doppler speed). Neither gate was met: the speed integral is 0.4 % to 4.6 % shorter on the five longest trips. It is listed as an exception in the report, not hidden by loosening the threshold.
 
 ## Scope
 
@@ -50,7 +54,7 @@ No persistence of its own: `TripFacts` becomes part of `reports.facts` (M6).
 | Check | Gate |
 |---|---|
 | Synthetic trips with known truth (idle 90 s of 600 s; five hard stops; a 70 s gap; a 20 s fragment) | idle share, event counts, trip count and dropped rows exactly as constructed |
-| Distance by integration versus the dataset's own distance on 5 real trips | within 1 % |
+| Distance by integration versus an independent reference on the 5 longest real trips (GPS path and GPS Doppler speed; the dataset has no odometer) | within 1 % (not met: 0.4 % to 4.6 %, see Status) |
 | Totals: estimated grams versus measured grams on held-out vehicles | reported per vehicle (bias and MAE of the trip total); gate: absolute bias under 15 % on the two largest held-out trips |
 | Determinism | same input twice gives identical JSON |
 

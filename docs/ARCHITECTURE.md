@@ -20,6 +20,7 @@ train / test
 bundle (.joblib: model, feature list, background rows, reference statistics)
    │  predict.py     raw telemetry in, forecast out
    │  explain.py     SHAP / LIME contributions in plain language
+   │  facts.py       trip numbers (TripFacts), computed once
    │  diagnose.py    trip report: findings, drivers, reliability, data warnings (JSON "facts")
    │  chat.py        grounded chatbot: answers only from the facts, number guard, scope gate
    ▼
@@ -39,6 +40,7 @@ metrics (evaluate.py)  ·  explanations  ·  trip report  ·  chat
 | `train.py` | Command-line training of one model and saving its bundle |
 | `predict.py` | Inference from a saved bundle |
 | `explain.py` | Exact SHAP contributions (also for the stack), LIME, plain-language feature names and cause groups |
+| `facts.py` | Every number about a trip, computed once (`TripFacts`): totals, idle, events, peaks, peer comparison, data quality; findings and answers quote only these |
 | `diagnose.py` | Turns a trip's predictions and SHAP into a JSON report ("facts"): peer comparison, idling, cold start, speed, data-quality warnings, reliability |
 | `chat.py` | Grounded chat over that report: plug-in LLM clients, rule-based fallback, number guard (`ungrounded_numbers`), scope gate (`scope_check`) |
 
@@ -53,6 +55,6 @@ metrics (evaluate.py)  ·  explanations  ·  trip report  ·  chat
 
 ## Tests (`tests/`)
 
-71 tests: trip boundaries, target alignment (single-second and window targets), feature causality (changing future rows must not
+86 tests: trip boundaries, target alignment (single-second and window targets), feature causality (changing future rows must not
 change earlier features, long-context features included), no fuel columns in CO₂ features, no GPS in the served profile, split integrity,
 ensemble construction, stacking training, SHAP additivity, report generation, the number guard and the scope gate.

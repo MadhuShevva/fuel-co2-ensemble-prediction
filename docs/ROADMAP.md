@@ -16,7 +16,7 @@ The specifications, with API contracts, evaluations and acceptance tests, are in
 Build order: backend and grounded chatbot first, then the frontend, then the column-mapping module.
 
 - [x] M1 Model serving (all gates pass; Extension Stacking spread not done)
-- [ ] M2 Analysis service
+- [x] M2 Analysis service (constructed-trip gates met; distance gate not met, documented)
 - [ ] M3 Explanations
 - [ ] M4 Diagnosis (library done, spec gates open)
 - [ ] M5 Grounded chatbot (library done, spec gates open)

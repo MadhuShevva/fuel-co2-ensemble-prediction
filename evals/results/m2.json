@@ -1,0 +1,351 @@
+{
+  "distance": [
+    {
+      "trip_id": "KIA_Niro_2018__KIA_Niro_2018_HEV_(September_2023)__Trip_40",
+      "seconds": 11885,
+      "speed_integral_km": 82.04,
+      "gps_path_km": 85.367,
+      "gps_speed_integral_km": 84.503,
+      "rel_diff": 0.039,
+      "rel_diff_gps_speed": 0.0291
+    },
+    {
+      "trip_id": "Toyota_Prius_C_2019__Toyota_Prius_C_2019_HEV_(July_2022)__Trip_57",
+      "seconds": 10573,
+      "speed_integral_km": 45.964,
+      "gps_path_km": 46.79,
+      "gps_speed_integral_km": 46.36,
+      "rel_diff": 0.0176,
+      "rel_diff_gps_speed": 0.0085
+    },
+    {
+      "trip_id": "Nissan_Micra_2019__Nissan_Micra_2019_(November_2019)__Trip_47",
+      "seconds": 10161,
+      "speed_integral_km": 88.761,
+      "gps_path_km": 92.748,
+      "gps_speed_integral_km": 93.015,
+      "rel_diff": 0.043,
+      "rel_diff_gps_speed": 0.0457
+    },
+    {
+      "trip_id": "Mazda_CX-3_2019__Mazda_CX-3_2019_(January_2020)__Trip_46",
+      "seconds": 9477,
+      "speed_integral_km": 67.865,
+      "gps_path_km": 68.163,
+      "gps_speed_integral_km": 68.335,
+      "rel_diff": 0.0044,
+      "rel_diff_gps_speed": 0.0069
+    },
+    {
+      "trip_id": "Kia_Optima_2012__Kia_Optima_2012_(October_2019)__Trip_41",
+      "seconds": 9343,
+      "speed_integral_km": 54.247,
+      "gps_path_km": 55.241,
+      "gps_speed_integral_km": 55.491,
+      "rel_diff": 0.018,
+      "rel_diff_gps_speed": 0.0224
+    }
+  ],
+  "totals": {
+    "co2": {
+      "largest_two_abs_bias": [
+        0.0037,
+        0.0405
+      ],
+      "trips": [
+        "Nissan_Micra_2019__Nissan_Micra_2019_(November_2019)__Trip_47",
+        "Ford_Transit_250_2023__Ford_Transit_250_2023_(July_2023)__Trip_33"
+      ]
+    },
+    "fuel": {
+      "largest_two_abs_bias": [
+        0.0107,
+        0.0175
+      ],
+      "trips": [
+        "Nissan_Micra_2019__Nissan_Micra_2019_(November_2019)__Trip_47",
+        "Ford_Transit_250_2023__Ford_Transit_250_2023_(July_2023)__Trip_33"
+      ]
+    }
+  },
+  "gates": {
+    "distance_within_1pct_of_gps_path": false,
+    "distance_within_1pct_of_gps_speed_integral": false,
+    "largest_two_trip_totals_within_15pct": true,
+    "deterministic": true
+  },
+  "trips": [
+    {
+      "target": "co2",
+      "trip_id": "Chevrolet_Malibu_2019__Chevrolet_Malibu_2019_(October_2019)__Trip_1",
+      "vehicle_id": "Chevrolet_Malibu_2019",
+      "class": "Class I - ICEV",
+      "seconds": 6205,
+      "estimated_g": 10583.7,
+      "measured_g": 10274.3,
+      "bias": 0.0301
+    },
+    {
+      "target": "co2",
+      "trip_id": "Chevrolet_Volt_2015__Chevrolet_Volt_2015_PHEV_(August_2022)__Trip_2",
+      "vehicle_id": "Chevrolet_Volt_2015",
+      "class": "Class I - HEV",
+      "seconds": 1769,
+      "estimated_g": 762.3,
+      "measured_g": 1246.2,
+      "bias": -0.3882
+    },
+    {
+      "target": "co2",
+      "trip_id": "Chevrolet_Volt_2015__Chevrolet_Volt_2015_PHEV_(August_2022)__Trip_3",
+      "vehicle_id": "Chevrolet_Volt_2015",
+      "class": "Class I - HEV",
+      "seconds": 5941,
+      "estimated_g": 2558.4,
+      "measured_g": 4494.6,
+      "bias": -0.4308
+    },
+    {
+      "target": "co2",
+      "trip_id": "Chevrolet_Volt_2015__Chevrolet_Volt_2015_PHEV_(August_2022)__Trip_4",
+      "vehicle_id": "Chevrolet_Volt_2015",
+      "class": "Class I - HEV",
+      "seconds": 2005,
+      "estimated_g": 2374.1,
+      "measured_g": 3605.0,
+      "bias": -0.3415
+    },
+    {
+      "target": "co2",
+      "trip_id": "Chevrolet_Volt_2015__Chevrolet_Volt_2015_PHEV_(August_2022)__Trip_5",
+      "vehicle_id": "Chevrolet_Volt_2015",
+      "class": "Class I - HEV",
+      "seconds": 518,
+      "estimated_g": 196.2,
+      "measured_g": 357.1,
+      "bias": -0.4505
+    },
+    {
+      "target": "co2",
+      "trip_id": "Chevrolet_Volt_2015__Chevrolet_Volt_2015_PHEV_(August_2022)__Trip_6",
+      "vehicle_id": "Chevrolet_Volt_2015",
+      "class": "Class I - HEV",
+      "seconds": 1373,
+      "estimated_g": 508.0,
+      "measured_g": 904.8,
+      "bias": -0.4385
+    },
+    {
+      "target": "co2",
+      "trip_id": "Ford_Transit_250_2023__Ford_Transit_250_2023_(July_2023)__Trip_33",
+      "vehicle_id": "Ford_Transit_250_2023",
+      "class": "Class II",
+      "seconds": 9034,
+      "estimated_g": 16760.0,
+      "measured_g": 16107.1,
+      "bias": 0.0405
+    },
+    {
+      "target": "co2",
+      "trip_id": "Nissan_Micra_2019__Nissan_Micra_2019_(November_2019)__Trip_47",
+      "vehicle_id": "Nissan_Micra_2019",
+      "class": "Class I - ICEV",
+      "seconds": 10151,
+      "estimated_g": 16233.7,
+      "measured_g": 16294.6,
+      "bias": -0.0037
+    },
+    {
+      "target": "co2",
+      "trip_id": "Volkswagen_Jetta_2016__Volkswagen_Jetta_2016_(August_2019)__Trip_74",
+      "vehicle_id": "Volkswagen_Jetta_2016",
+      "class": "Class I - ICEV",
+      "seconds": 870,
+      "estimated_g": 1867.7,
+      "measured_g": 1884.0,
+      "bias": -0.0087
+    },
+    {
+      "target": "co2",
+      "trip_id": "Volkswagen_Jetta_2016__Volkswagen_Jetta_2016_(August_2019)__Trip_75",
+      "vehicle_id": "Volkswagen_Jetta_2016",
+      "class": "Class I - ICEV",
+      "seconds": 2475,
+      "estimated_g": 3381.0,
+      "measured_g": 3647.7,
+      "bias": -0.0731
+    },
+    {
+      "target": "fuel",
+      "trip_id": "Chevrolet_Malibu_2019__Chevrolet_Malibu_2019_(October_2019)__Trip_1",
+      "vehicle_id": "Chevrolet_Malibu_2019",
+      "class": "Class I - ICEV",
+      "seconds": 6205,
+      "estimated_g": 2917.1,
+      "measured_g": 2520.3,
+      "bias": 0.1574
+    },
+    {
+      "target": "fuel",
+      "trip_id": "Chevrolet_Volt_2015__Chevrolet_Volt_2015_PHEV_(August_2022)__Trip_2",
+      "vehicle_id": "Chevrolet_Volt_2015",
+      "class": "Class I - HEV",
+      "seconds": 1769,
+      "estimated_g": 521.2,
+      "measured_g": 614.2,
+      "bias": -0.1514
+    },
+    {
+      "target": "fuel",
+      "trip_id": "Chevrolet_Volt_2015__Chevrolet_Volt_2015_PHEV_(August_2022)__Trip_3",
+      "vehicle_id": "Chevrolet_Volt_2015",
+      "class": "Class I - HEV",
+      "seconds": 5941,
+      "estimated_g": 1921.2,
+      "measured_g": 2331.8,
+      "bias": -0.1761
+    },
+    {
+      "target": "fuel",
+      "trip_id": "Chevrolet_Volt_2015__Chevrolet_Volt_2015_PHEV_(August_2022)__Trip_4",
+      "vehicle_id": "Chevrolet_Volt_2015",
+      "class": "Class I - HEV",
+      "seconds": 2005,
+      "estimated_g": 1337.0,
+      "measured_g": 1714.1,
+      "bias": -0.22
+    },
+    {
+      "target": "fuel",
+      "trip_id": "Chevrolet_Volt_2015__Chevrolet_Volt_2015_PHEV_(August_2022)__Trip_5",
+      "vehicle_id": "Chevrolet_Volt_2015",
+      "class": "Class I - HEV",
+      "seconds": 518,
+      "estimated_g": 152.0,
+      "measured_g": 178.3,
+      "bias": -0.1474
+    },
+    {
+      "target": "fuel",
+      "trip_id": "Chevrolet_Volt_2015__Chevrolet_Volt_2015_PHEV_(August_2022)__Trip_6",
+      "vehicle_id": "Chevrolet_Volt_2015",
+      "class": "Class I - HEV",
+      "seconds": 1373,
+      "estimated_g": 393.5,
+      "measured_g": 466.3,
+      "bias": -0.156
+    },
+    {
+      "target": "fuel",
+      "trip_id": "Ford_Transit_250_2023__Ford_Transit_250_2023_(July_2023)__Trip_33",
+      "vehicle_id": "Ford_Transit_250_2023",
+      "class": "Class II",
+      "seconds": 9034,
+      "estimated_g": 6186.5,
+      "measured_g": 6297.0,
+      "bias": -0.0175
+    },
+    {
+      "target": "fuel",
+      "trip_id": "Nissan_Micra_2019__Nissan_Micra_2019_(November_2019)__Trip_47",
+      "vehicle_id": "Nissan_Micra_2019",
+      "class": "Class I - ICEV",
+      "seconds": 10151,
+      "estimated_g": 4786.2,
+      "measured_g": 4735.6,
+      "bias": 0.0107
+    },
+    {
+      "target": "fuel",
+      "trip_id": "Volkswagen_Jetta_2016__Volkswagen_Jetta_2016_(August_2019)__Trip_74",
+      "vehicle_id": "Volkswagen_Jetta_2016",
+      "class": "Class I - ICEV",
+      "seconds": 870,
+      "estimated_g": 581.7,
+      "measured_g": 553.4,
+      "bias": 0.051
+    },
+    {
+      "target": "fuel",
+      "trip_id": "Volkswagen_Jetta_2016__Volkswagen_Jetta_2016_(August_2019)__Trip_75",
+      "vehicle_id": "Volkswagen_Jetta_2016",
+      "class": "Class I - ICEV",
+      "seconds": 2475,
+      "estimated_g": 1123.8,
+      "measured_g": 1074.8,
+      "bias": 0.0456
+    }
+  ],
+  "per_vehicle": [
+    {
+      "target": "co2",
+      "vehicle_id": "Chevrolet_Malibu_2019",
+      "n_trips": 1,
+      "mean_bias": 0.0301,
+      "mae_g": 309.4
+    },
+    {
+      "target": "co2",
+      "vehicle_id": "Chevrolet_Volt_2015",
+      "n_trips": 5,
+      "mean_bias": -0.4099,
+      "mae_g": 841.7
+    },
+    {
+      "target": "co2",
+      "vehicle_id": "Ford_Transit_250_2023",
+      "n_trips": 1,
+      "mean_bias": 0.0405,
+      "mae_g": 652.9
+    },
+    {
+      "target": "co2",
+      "vehicle_id": "Nissan_Micra_2019",
+      "n_trips": 1,
+      "mean_bias": -0.0037,
+      "mae_g": 60.9
+    },
+    {
+      "target": "co2",
+      "vehicle_id": "Volkswagen_Jetta_2016",
+      "n_trips": 2,
+      "mean_bias": -0.0409,
+      "mae_g": 141.5
+    },
+    {
+      "target": "fuel",
+      "vehicle_id": "Chevrolet_Malibu_2019",
+      "n_trips": 1,
+      "mean_bias": 0.1574,
+      "mae_g": 396.8
+    },
+    {
+      "target": "fuel",
+      "vehicle_id": "Chevrolet_Volt_2015",
+      "n_trips": 5,
+      "mean_bias": -0.1702,
+      "mae_g": 196.0
+    },
+    {
+      "target": "fuel",
+      "vehicle_id": "Ford_Transit_250_2023",
+      "n_trips": 1,
+      "mean_bias": -0.0175,
+      "mae_g": 110.5
+    },
+    {
+      "target": "fuel",
+      "vehicle_id": "Nissan_Micra_2019",
+      "n_trips": 1,
+      "mean_bias": 0.0107,
+      "mae_g": 50.6
+    },
+    {
+      "target": "fuel",
+      "vehicle_id": "Volkswagen_Jetta_2016",
+      "n_trips": 2,
+      "mean_bias": 0.0483,
+      "mae_g": 38.7
+    }
+  ]
+}

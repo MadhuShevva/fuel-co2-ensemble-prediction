@@ -40,6 +40,7 @@ Legend: **in git** means the file is committed; **generated** means a script cre
 | `evaluate.py` | MAE, MSE, RMSE, R² |
 | `train.py` | Train one model from the command line and save it |
 | `predict.py` | Forecast from a saved model |
+| `facts.py` | Stage II M2: every number about a trip, computed once (`TripFacts`); findings and answers may only quote these |
 | `serving.py` | Stage II M1: loads the served bundles, checks them against the manifest, returns estimate and forecast with the 'stays as now' baseline |
 | `explain.py` | SHAP and LIME in plain language, plain feature names and driver groups |
 | `diagnose.py` | Findings and tips from a trip's numbers (idling, hard driving, cold start, peers, data quality) |

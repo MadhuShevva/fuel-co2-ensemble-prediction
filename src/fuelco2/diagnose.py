@@ -11,11 +11,11 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from . import config as C, explain, features
+from . import config as C, explain, facts as trip_facts, features
 from .evaluate import regression_metrics
 from .explain import _r
 
-FUEL_DENSITY_G_PER_L = 745.0   # petrol; the vehicle's fuel type will override this in the app
+FUEL_DENSITY_G_PER_L = trip_facts.FUEL_DENSITY_G_PER_L
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2, "info": 3}
 
 # thresholds (kept in one place so they can be explained and tuned)
@@ -117,6 +117,8 @@ def analyze(predictor, raw: pd.DataFrame, vehicle_class: str, vehicle_id: str = 
             facts["highest_moment"] = report_moment(report, facts, i, cols)
         except Exception as exc:  # LIME is a bonus, never block the report
             facts["highest_moment_error"] = f"LIME unavailable: {type(exc).__name__}"
+    ref = predictor.bundle.get("reference")
+    facts["trip_facts"] = trip_facts.summarise(feats, predictor.target, ref, vehicle_class, raw).to_dict()
     report.facts = to_jsonable(facts)
     return report
 
@@ -190,22 +192,7 @@ def _headline(findings) -> str:
     return "No major problems found in this trip."
 
 
-def _runs(mask: np.ndarray, trip_ids: np.ndarray, ts: np.ndarray, max_gap: int = 2) -> list[tuple[int, int]]:
-    """(start, end) index pairs of consecutive True values within one trip."""
-    runs, start, prev = [], None, None
-    for i in np.flatnonzero(mask):
-        if start is None:
-            start = prev = i
-            continue
-        same = trip_ids[i] == trip_ids[prev] and (ts[i] - ts[prev]) / np.timedelta64(1, "s") <= max_gap
-        if same:
-            prev = i
-        else:
-            runs.append((start, prev))
-            start = prev = i
-    if start is not None:
-        runs.append((start, prev))
-    return runs
+_runs = trip_facts.runs   # one implementation of run detection, shared with the facts module
 
 
 def _peer_finding(findings, summary, predictor, vehicle_class, label):
@@ -376,20 +363,16 @@ def _measured_findings(findings, feats, predictor, label) -> dict | None:
 
 
 def _data_findings(findings, raw: pd.DataFrame, feats: pd.DataFrame):
-    ts = pd.to_datetime(raw.get("DateTime"), errors="coerce").dropna().sort_values()
-    if len(ts) > 2:
-        step = float(ts.diff().dt.total_seconds().dropna().median())
-        if abs(step - 1.0) > 0.2:
-            findings.append({
-                "id": "data_sampling", "severity": "high",
-                "title": f"Data is not sampled once per second (typical step {step:g} s)",
-                "detail": "The models were trained on 1 Hz data and the lag and rolling features assume 1-second steps, so predictions can be off.",
-                "evidence": {"median_step_s": _r(step, 2)},
-            })
-    sigs = [c for c in C.INPUT_SIGNALS if c in raw.columns and c != "DateTime"]
-    num = raw[sigs].apply(pd.to_numeric, errors="coerce")
-    miss = {c: float(num[c].isna().mean()) for c in sigs}
-    bad = {c: _r(v, 3) for c, v in miss.items() if v > MAX_MISSING}
+    q = trip_facts.data_quality(raw, len(feats))
+    step = q["median_step_s"]
+    if step is not None and abs(step - 1.0) > 0.2:
+        findings.append({
+            "id": "data_sampling", "severity": "high",
+            "title": f"Data is not sampled once per second (typical step {step:g} s)",
+            "detail": "The models were trained on 1 Hz data and the lag and rolling features assume 1-second steps, so predictions can be off.",
+            "evidence": {"median_step_s": _r(step, 2)},
+        })
+    bad = {c: _r(v, 3) for c, v in q["missing_share"].items() if v > MAX_MISSING}
     if bad:
         findings.append({
             "id": "data_missing", "severity": "medium",
@@ -397,26 +380,20 @@ def _data_findings(findings, raw: pd.DataFrame, feats: pd.DataFrame):
             "detail": "Missing readings are filled for up to 3 s only; rows with longer gaps are skipped. Columns: " + ", ".join(sorted(bad)),
             "evidence": {"missing_share": bad},
         })
-    oor = {}
-    for c, (lo, hi) in C.PHYSICAL_LIMITS.items():
-        if c in num.columns:
-            n = int(((num[c] < lo) | (num[c] > hi)).sum())
-            if n:
-                oor[c] = n
-    if oor and sum(oor.values()) / max(len(raw), 1) > 0.01:
+    oor = q["out_of_range"]
+    if oor and sum(oor.values()) / max(q["rows_uploaded"], 1) > 0.01:
         findings.append({
             "id": "data_out_of_range", "severity": "medium",
             "title": "Some readings are outside physically possible ranges",
             "detail": "Those values were ignored. Columns: " + ", ".join(f"{c} ({n})" for c, n in oor.items()),
             "evidence": {"counts": oor},
         })
-    used = len(feats) / max(len(raw), 1)
-    if used < 1 - MAX_ROWS_LOST:
+    if q["share_used"] < 1 - MAX_ROWS_LOST:
         findings.append({
             "id": "data_rows_lost", "severity": "medium",
-            "title": f"Only {round(100 * used)}% of the uploaded rows could be used",
+            "title": f"Only {round(100 * q['share_used'])}% of the uploaded rows could be used",
             "detail": "The rest were dropped: gaps, missing values, the first seconds of each trip (needed for history) or trips shorter than 30 s.",
-            "evidence": {"rows_uploaded": int(len(raw)), "rows_used": int(len(feats))},
+            "evidence": {"rows_uploaded": q["rows_uploaded"], "rows_used": q["rows_used"]},
         })
 
 
@@ -450,15 +427,4 @@ def _peak_events(feats, contrib, cols, k) -> list[dict]:
     return events[:k]
 
 
-def to_jsonable(o):
-    if isinstance(o, dict):
-        return {str(k): to_jsonable(v) for k, v in o.items()}
-    if isinstance(o, (list, tuple)):
-        return [to_jsonable(v) for v in o]
-    if isinstance(o, (np.integer,)):
-        return int(o)
-    if isinstance(o, (np.floating,)):
-        return None if not np.isfinite(o) else float(o)
-    if isinstance(o, (np.bool_,)):
-        return bool(o)
-    return o
+to_jsonable = trip_facts.to_jsonable
