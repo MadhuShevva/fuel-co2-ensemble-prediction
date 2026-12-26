@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Landing } from "./Landing";
 import { Vehicles } from "./Vehicles";
 import { Upload, STAGES, stageIndex } from "./Upload";
-import { ReportView } from "./ReportPage";
 import { SignIn } from "./SignIn";
 import { AuthProvider } from "../auth/AuthProvider";
 import { mockApi, renderAt } from "../test/utils";
@@ -125,16 +124,6 @@ describe("Upload", () => {
     expect(stageIndex({ status: "validating" })).toBe(0);
     expect(stageIndex({ status: "analysing" })).toBe(2);
     expect(stageIndex({ status: "done" })).toBe(3);
-  });
-});
-
-describe("Report headline (slice 1)", () => {
-  it("renders the numbers the server sent, formatted only", () => {
-    renderAt(<ReportView report={sampleReport} />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(sampleReport.headline);
-    expect(screen.getByText("41.2")).toBeInTheDocument();      // distance_km 41.23
-    expect(screen.getByText("299")).toBeInTheDocument();       // g_per_km 299.4
-    expect(screen.getByText("2.46")).toBeInTheDocument();      // mean 2.4567
   });
 });
 

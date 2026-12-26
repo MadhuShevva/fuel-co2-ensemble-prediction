@@ -75,7 +75,10 @@ export function Upload() {
         </details>
       )}
       {u?.status === "done" && u.report_ids.length > 0 && (
-        <p style={{ marginTop: 16 }}><Link className="btn" to={`/reports/${u.report_ids[0]}`}>Open your report</Link></p>
+        <p style={{ marginTop: 16 }}>
+          <Link className="btn" to={`/reports/${u.report_ids[0]}`}>Open your report</Link>
+          {u.report_ids.length > 1 && <> <span className="dim">Your file produced {u.report_ids.length} reports (CO₂ and fuel). </span><Link to={`/vehicles/${vid}`}>See them all</Link></>}
+        </p>
       )}
       {u?.status === "failed" && <p style={{ marginTop: 16 }}><button className="btn secondary" onClick={() => { setUploadId(null); input.current?.click(); }}>Choose another file</button></p>}
     </main>

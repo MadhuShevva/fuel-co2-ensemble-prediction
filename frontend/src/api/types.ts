@@ -71,5 +71,5 @@ export interface Moment {
   lime?: { local_r2: number | null; items: LimeItem[]; weak?: boolean } | null; lime_status?: string;
   agreement?: { shared_features: string[]; n_shared: number; n_lime: number } | null;
 }
-export interface ChatAnswer { answer: string; source: string; ungrounded: string[]; first_attempt_ok?: boolean; attempts?: number }
+export interface ChatAnswer { answer: string; source: string; ungrounded: string[]; first_attempt_ok?: boolean | null; attempts?: number; message_id?: string }
 export interface Focus { trip_id: string; t: number }

@@ -66,6 +66,6 @@ export const api = {
   series: (rid: string, trip_id?: string, downsample = 1) => request<Series>(`/reports/${rid}/series` + qs({ trip_id, downsample })),
   moment: (rid: string, trip_id: string, t: number, lime = false) => request<Moment>(`/reports/${rid}/moment` + qs({ trip_id, t, lime })),
   chat: (report_id: string, question: string, focus?: Focus) => request<ChatAnswer>("/chat", { method: "POST", ...json({ report_id, question, focus }) }),
-  chatHistory: (rid: string) => request<{ role: string; content: string }[]>(`/reports/${rid}/chat`),
+  chatHistory: (rid: string) => request<{ id: string; role: string; content: string; source: string | null; created_at: string }[]>(`/reports/${rid}/chat`),
   compare: (vehicle_id: string, report_ids: string[]) => request<unknown>("/compare" + qs({ vehicle_id, report_ids: report_ids.join(",") })),
 };

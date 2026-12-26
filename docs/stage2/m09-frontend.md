@@ -79,3 +79,7 @@ React 18, TypeScript, Vite, TanStack Query for data, a small chart library (uPlo
 ## As built (slice 1 of 3)
 
 Done: scaffold and tooling, theme, API client and types, sign-in (developer mode and Supabase mode), landing, vehicles, vehicle page, upload with stage progress and problem list, a minimal report headline. See the DEVLOG entry "M9 Frontend, slice 1 of 3" for checks and the two deviations (three upload stages; developer sign-in only outside production builds). Everything else in this spec is still open and is built in slices 2 and 3.
+
+## As built (slice 2 of 3)
+
+Done: report screen, chart with show/hide, zoom and keyboard alternatives, moment panel with the LIME check, chat panel, number-integrity and down-sampling tests, delete report. See the DEVLOG entry "M9 Frontend, slice 2 of 3" for results and the two deviations (driver groups drawn as an accessible list; down-sampling in the browser). Still open: compare, account, axe, 360 px, Playwright main path, Lighthouse, usability study.
