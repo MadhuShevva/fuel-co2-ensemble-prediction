@@ -20,7 +20,8 @@ Build order: backend and grounded chatbot first, then the frontend, then the col
 - [x] M3 Explanations (additivity, naming, group-sum gates met; SHAP runtime gate not met on the two forecast models, documented)
 - [x] M4 Diagnosis (automated gates met; human plausibility review open; hybrid excess-emission issue open)
 - [x] M5 Grounded chatbot (automated gates met with the rule-based floor and scripted models; hosted-model run and two-reader scoring open)
-- [ ] M6 Backend API, M7 Accounts, M8 Upload, M9 Frontend, M10 Column mapping, M11 Deploy and CI
+- [x] M6 Backend API (all four evaluation gates pass with a local store and development auth; Supabase store, isolation test on real users, TypeScript client open)
+- [ ] M7 Accounts, M8 Upload, M9 Frontend, M10 Column mapping, M11 Deploy and CI
 
 ## Research track (after Stage II)
 1. Leakage-controlled benchmark: random rows vs unseen trips vs unseen vehicles.

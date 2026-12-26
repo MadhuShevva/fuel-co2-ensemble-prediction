@@ -1,4 +1,4 @@
-.PHONY: help install data test stage1 notebooks eval eval-m1 eval-m2 eval-m3 eval-m4 eval-m5
+.PHONY: help install data test stage1 notebooks eval eval-m1 eval-m2 eval-m3 eval-m4 eval-m5 eval-m6 api
 help:      ## list the shortcuts
 	@grep -E '^[a-z0-9]+:.*##' Makefile | sed 's/:.*##/\t/'
 install:   ## install the package with every Stage I extra
@@ -23,10 +23,15 @@ eval-m4:   ## module 4 evaluation (needs the dataset; DATA=path)
 	PYTHONPATH=src:evals python evals/run_m4.py --data-dir $(or $(DATA),Dataset/Data)
 eval-m5:   ## module 5 evaluation: chat question set (needs the dataset; DATA=path; PROVIDER=groq|gemini|openrouter for the hosted run)
 	PYTHONPATH=src:evals python evals/run_chat_eval.py --data-dir $(or $(DATA),Dataset/Data) $(if $(PROVIDER),--provider $(PROVIDER),)
+eval-m6:   ## module 6 evaluation: API end to end, latency, load (needs the dataset; DATA=path; about 3 min)
+	PYTHONPATH=src:backend:evals python evals/run_m6.py --data-dir $(or $(DATA),Dataset/Data)
+api:       ## run the API locally on http://localhost:8000 (AUTH_MODE=dev accepts 'Bearer dev:<user>'; development only)
+	AUTH_MODE=dev PYTHONPATH=src:backend python -m uvicorn fuelco2_api.app:app_factory --factory --reload --port 8000
 eval:      ## run all module evaluations and write evals/REPORT.md
 	$(MAKE) eval-m1
 	$(MAKE) eval-m2
 	$(MAKE) eval-m3
 	$(MAKE) eval-m4
 	$(MAKE) eval-m5
+	$(MAKE) eval-m6
 	python evals/make_report.py

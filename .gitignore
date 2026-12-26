@@ -30,3 +30,6 @@ Thumbs.db
 
 # CatBoost logs
 catboost_info/
+
+# Stage II backend runtime data
+backend/data/

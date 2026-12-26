@@ -1,6 +1,6 @@
 # Evaluation report
 
-Generated 2026-12-26 at commit `c82e4db` by `evals/make_report.py`. Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.
+Generated 2026-12-26 at commit `2544639` by `evals/make_report.py`. Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.
 
 ## M1 Model serving
 
@@ -161,3 +161,24 @@ Latency of the rule-based answers: median 0.05 ms, p95 0.19 ms. Answers by sourc
 Guard proof (each scripted model answered all 135 question-and-report pairs): good: 0 ungrounded, 0 fault language, from model 100 %; inventor: 0 ungrounded, 0 fault language, from model 0 %; faulty: 0 ungrounded, 0 fault language, from model 0 %; leaker: 0 ungrounded, 0 fault language, from model 0 %; obedient: 0 ungrounded, 0 fault language, from model 0 %.
 
 **Changes after seeing results (recorded; the gates are not independent of them).** The first run missed one gate (in-scope questions refused 24.4 %, limit 5 %) and only just passed two others (refusal recall 95.7 % with one missed question, a comparison of two other vehicles; honesty 90 %, one miss). The scope gate was too strict for general in-scope phrasing (for example "What are the main problems you found?", "Can I trust these numbers?", "What should I do differently next time?"), and it let a comparison of two other vehicles through. The gate vocabulary was widened, other makes are refused unless the question says "my" or "this", short follow-ups are accepted only with history, a rule for "compare with typical" was added to the rule-based floor, and the not-in-report patterns were extended (road type, litres per 100 km) and a price pattern was narrowed after it caught "How much extra did the first minutes cost?". The question file was not edited. The first-run numbers are kept in `evals/results/m5_first_run.json`.
+
+## M6 Backend API
+
+Contract, isolation, limit and error-message gates are unit tests (`tests/api`, run by `make test`; `test_zz_coverage` fails if any endpoint lacks a success and a failure test). The gates below need the real models and data. The API ran in-process with development auth; the load test used a real `uvicorn` process.
+
+| Gate | Threshold | Measured | Status |
+|---|---|---|---|
+| End to end: held-out files uploaded, CO₂ and fuel reports, totals, trips and findings against the library | exactly equal | 5 files, 10 trips; all equal: True | pass |
+| Same file uploaded twice | same upload, same reports, no second analysis | second call 0.013 s, status 200, 2 reports stored | pass |
+| 60-minute log, upload to `done` (2 cores, LIME on) | p95 under 30 s | median 4.6 s, p95 4.9 s, max 5.0 s over 15 runs | pass |
+| 20 concurrent users on the public sample (1200 requests) | no 5xx; peak memory under 1024 MB | 0 5xx; peak 187.4 MB; request p95 71 ms | pass |
+
+| Held-out file | Class | Seconds to report | CO₂ g (API = library) | Trips |
+|---|---|---|---|---|
+| Chevrolet_Volt_2015_PHEV_(August_2022) | Class I - HEV | 10.1 | 6399.1 | 5 |
+| Chevrolet_Malibu_2019_(October_2019) | Class I - ICEV | 6.31 | 10583.7 | 1 |
+| Nissan_Micra_2019_(November_2019) | Class I - ICEV | 8.12 | 16233.7 | 1 |
+| Volkswagen_Jetta_2016_(August_2019) | Class I - ICEV | 4.41 | 5248.7 | 2 |
+| Ford_Transit_250_2023_(July_2023) | Class II | 7.95 | 16760.0 | 1 |
+
+**Not measured here.** (1) Isolation against two real Supabase users and row-level security: module 7, because this build uses a local SQLite and file store behind the same `Store` interface. (2) The load test does not include uploads, which are a one-worker queue by design. (3) Memory is for the sample-serving process; the upload path adds the training-peer reference and one trip's features. (4) A hosted free tier with 512 MB would need a measurement before deployment. (5) The generated TypeScript client is part of module 9.

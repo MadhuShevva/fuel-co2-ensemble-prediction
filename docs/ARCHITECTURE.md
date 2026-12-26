@@ -55,6 +55,6 @@ metrics (evaluate.py)  ·  explanations  ·  trip report  ·  chat
 
 ## Tests (`tests/`)
 
-186 tests: trip boundaries, target alignment (single-second and window targets), feature causality (changing future rows must not
+273 tests (including `tests/api`: contract, authentication, isolation between users, upload limits and error messages, chat and sample; a coverage test fails if any endpoint lacks a success and a failure test): trip boundaries, target alignment (single-second and window targets), feature causality (changing future rows must not
 change earlier features, long-context features included), no fuel columns in CO₂ features, no GPS in the served profile, split integrity,
 ensemble construction, stacking training, SHAP additivity (stack and the four served bundles), plain names for every feature, explanation payloads (LIME timeout, failure, weak fit), the contribution cache, findings on constructed trips with injected behaviour and the evidence/tip/language lint, report generation, the number guard and the scope gate.

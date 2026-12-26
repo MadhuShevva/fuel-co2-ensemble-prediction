@@ -9,7 +9,19 @@ explanations and diagnosis, stores a report, and serves the report, its time ser
 
 ## Status
 
-Not started. Everything it calls exists as library code in `src/fuelco2/`.
+Built and evaluated (see [DEVLOG](../DEVLOG.md) and `evals/REPORT.md`). Code: `backend/fuelco2_api/` (settings, errors, auth, store, pipeline, app, sample), `src/fuelco2/ingest.py`, tests in `tests/api/` and `tests/test_ingest.py`. Run it with `make api`.
+
+What differs from the first draft of this spec, and why:
+
+* **Local store.** `LocalStore` (SQLite plus files, owner-scoped on every query) implements the `Store` interface for development and for a single-container deployment. The Supabase implementation, its row-level security and the two-real-user isolation test are **M7**; they cannot run here.
+* **Development auth.** `AUTH_MODE=dev` accepts `Bearer dev:<user>`; the settings refuse it when `ENVIRONMENT=production`. `AUTH_MODE=jwt` verifies HS256 or JWKS tokens (PyJWT). The JWKS path is tested only with locally signed tokens.
+* **Ingest is interim.** `ingest.py` does container checks, delimiter, BOM, encoding, decimal commas, row and size limits, required columns and sampling rate. Resampling, range and gap reports and the 40-file corpus are **M8**.
+* **Idempotence returns 200.** Uploading the same bytes again for the same vehicle returns 200 with `reused: true` and the same upload and reports (first upload is 202).
+* **Added endpoints.** `POST /sample/chat`, `/sample/series`, `/sample/moment`, vehicle CRUD and `DELETE /account` (removes every row and file of the user).
+* **Moment endpoint** explains the *estimate* model only: exact SHAP of one stored feature row (float64 features are kept per report in `features.npz`; this is the storage cost for a 200,000-row file). Forecast explanations stay out of the click path because of the M3 runtime result.
+* **Limits.** Upload and chat rate limits are environment variables (`UPLOAD_RATE_PER_HOUR`, `CHAT_RATE_PER_HOUR`, `SAMPLE_CHAT_RATE_PER_HOUR`). The job limit is soft (120 s, checked between steps; a running thread cannot be killed). Raw uploads are deleted after processing unless the vehicle sets `keep_raw_days`.
+* **A fuel report needs a fuel column** for the forecast model; when it is missing the CO₂ report is stored and the response carries a `no_fuel_report` warning.
+* **Not done here:** Supabase store and isolation test (M7), TypeScript client generation (M9), expiry job for kept uploads, uploads inside the load test, a memory measurement for a 512 MB host.
 
 ## Scope
 
@@ -58,7 +70,7 @@ Raw uploads are deleted after processing by default (setting per vehicle; maximu
 |---|---|
 | Contract: OpenAPI schema validated; frontend client generated from it; contract tests for every endpoint | 100 % of endpoints have a success and a failure test |
 | Isolation: user A's token against user B's vehicle, upload, report, chat and sample deletes | always 404, never 403 or data; tested with two real Supabase test users |
-| End to end on the 14 held-out trips as uploads | all produce a report; totals equal the library result exactly |
+| End to end on the held-out trips as uploads (5 files, 10 trips by segmentation; the first draft's 14 was an estimate) | all produce a report; totals equal the library result exactly |
 | Latency: 60-minute log from upload to `done` on the 2-core container | p95 under 30 s |
 | Limits: 26 MB file, 200,001 rows, wrong delimiter, binary file, empty file, BOM, semicolons, decimal commas | each gives the specified error code and message |
 | Load: 20 concurrent users with the sample | no 5xx, memory under the container limit |

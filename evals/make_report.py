@@ -151,6 +151,30 @@ def m5_section(res: dict) -> str:
     return "\n".join(lines)
 
 
+def m6_section(res: dict) -> str:
+    g, e, i, l = res["gates"], res["end_to_end"], res["idempotence"], res["latency"]
+    ok = lambda b: "pass" if b else "NOT MET"  # noqa: E731
+    ld = res.get("load")
+    lines = [
+        "## M6 Backend API", "",
+        "Contract, isolation, limit and error-message gates are unit tests (`tests/api`, run by `make test`; `test_zz_coverage` fails if any endpoint lacks a success and a failure test). "
+        "The gates below need the real models and data. The API ran in-process with development auth; the load test used a real `uvicorn` process.", "",
+        "| Gate | Threshold | Measured | Status |", "|---|---|---|---|",
+        f"| End to end: held-out files uploaded, CO₂ and fuel reports, totals, trips and findings against the library | exactly equal | {len(e['files'])} files, {e['n_trips']} trips; all equal: {e['gate_pass']} | {ok(g['end_to_end_equals_library'])} |",
+        f"| Same file uploaded twice | same upload, same reports, no second analysis | second call {i['second_upload_seconds']} s, status {i['second_status']}, {i['reports_stored']} reports stored | {ok(g['idempotent'])} |",
+        f"| 60-minute log, upload to `done` (2 cores, LIME on) | p95 under {res['limits']['latency_gate_s']:g} s | median {l['median_s']:.1f} s, p95 {l['p95_s']:.1f} s, max {l['max_s']:.1f} s over {l['n']} runs | {ok(g['latency_60min_p95_under_30s'])} |"]
+    if ld:
+        lines.append(f"| {ld['users']} concurrent users on the public sample ({ld['requests']} requests) | no 5xx; peak memory under {res['limits']['memory_gate_mb']} MB | {ld['five_xx']} 5xx; peak {ld['server_peak_mb']} MB; request p95 {1000 * ld['latency_s']['p95']:.0f} ms | {ok(g['load_no_5xx_and_memory'])} |")
+    lines += ["", "| Held-out file | Class | Seconds to report | CO₂ g (API = library) | Trips |", "|---|---|---|---|---|"]
+    for f in e["files"]:
+        c = f["targets"]["co2"]
+        lines.append(f"| {f['file']} | {f['class']} | {f['seconds']} | {c['estimated_g_api']:.1f} | {c['n_trips']} |")
+    lines += ["", "**Not measured here.** (1) Isolation against two real Supabase users and row-level security: module 7, because this build uses a local SQLite and file store behind the same `Store` interface. "
+              "(2) The load test does not include uploads, which are a one-worker queue by design. (3) Memory is for the sample-serving process; the upload path adds the training-peer reference and one trip's features. "
+              "(4) A hosted free tier with 512 MB would need a measurement before deployment. (5) The generated TypeScript client is part of module 9.", ""]
+    return "\n".join(lines)
+
+
 def main() -> None:
     parts = [f"# Evaluation report", "", f"Generated {date.today().isoformat()} at commit `{_commit()}` by `evals/make_report.py`. "
              "Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.", ""]
@@ -169,6 +193,9 @@ def main() -> None:
     m5 = HERE / "results" / "m5.json"
     if m5.exists():
         parts.append(m5_section(json.loads(m5.read_text())))
+    m6 = HERE / "results" / "m6.json"
+    if m6.exists():
+        parts.append(m6_section(json.loads(m6.read_text())))
     (HERE / "REPORT.md").write_text("\n".join(parts))
     print("wrote", HERE / "REPORT.md")
 

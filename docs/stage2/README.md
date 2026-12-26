@@ -60,7 +60,7 @@ One `fuelco2` package is used for training and serving, so the app can never bui
 | M3 | Explanations: SHAP and LIME | [m03-explanations.md](m03-explanations.md) | `explain.py` done, tested for additivity |
 | M4 | Diagnosis: findings and tips | [m04-diagnosis.md](m04-diagnosis.md) | `diagnose.py` done, synthetic-trip tests to extend |
 | M5 | Grounded chatbot | [m05-grounded-chatbot.md](m05-grounded-chatbot.md) | built and evaluated (rules and scripted models); hosted run and human scoring open |
-| M6 | Backend API and report store | [m06-backend-api.md](m06-backend-api.md) | not started |
+| M6 | Backend API and report store | [m06-backend-api.md](m06-backend-api.md) | built and evaluated with a local store; Supabase store, TypeScript client and expiry job open |
 | M7 | Accounts and vehicles (Supabase) | [m07-auth-and-vehicles.md](m07-auth-and-vehicles.md) | not started |
 | M8 | Upload and validation | [m08-upload-and-validation.md](m08-upload-and-validation.md) | validation helpers exist in `data.py` |
 | M9 | Frontend | [m09-frontend.md](m09-frontend.md) | not started |
