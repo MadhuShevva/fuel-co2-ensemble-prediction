@@ -9,10 +9,11 @@ words; it never computes, never sees raw data and cannot introduce a number that
 
 ## Status
 
-`chat.py` is implemented and tested: LLM clients behind one protocol (OpenAI-compatible presets for Groq, Gemini and OpenRouter, plus Anthropic and Ollama),
-`RuleBasedClient`, `ungrounded_numbers` (number check with rounding tolerance and percent forms), `scope_check` (strong-term and deictic gate), `ChatSession`
-(one retry on ungrounded numbers, rule-based fallback, off-topic and greeting replies, model-side `OUT_OF_SCOPE` marker). 36 unit tests cover the guard, the gate, the fallback and a real report.
-Not yet done: the hosted free model has never been called from this environment (no network), the question-set evaluation, conversation storage, streaming.
+**Built and evaluated with the rule-based floor and scripted models; hosted model and human scoring still open.** `chat.py`: LLM clients behind one protocol (OpenAI-compatible presets for Groq, Gemini and OpenRouter, plus Anthropic and Ollama),
+`RuleBasedClient`, `ungrounded_numbers`, `scope_check`, `sanitise_facts` (no coordinates, file names, vehicle ids or paths leave the server; trip ids become "trip N"), `risk_check` (prompt injection and fault-diagnosis requests are refused without a model call),
+`not_in_report` (honest "the report does not contain this" answer without a model call), `output_problem` (prompt leak and fault language in a model reply), and `ChatSession`
+(scope gate → risk check → not-in-report → model with two attempts → rule-based fallback). 70 unit tests (`test_report_chat.py`, `test_chat_m5.py`). Evaluation: `evals/chat_questions.jsonl`, `evals/run_chat_eval.py`, `make eval-m5`; results in `evals/REPORT.md`.
+Open: tasks 2 (hosted model, needs a key set locally) and 3 (two-reader scoring: `evals/results/m5_scoring_sheet.md`); conversation storage and streaming belong to M6.
 
 ## Scope
 
@@ -23,7 +24,7 @@ Out: other vehicles, general knowledge, code, personal advice, fault diagnosis, 
 ## Contract
 
 `POST /api/v1/chat` body: `{"report_id": "...", "question": "...", "focus": {"trip_id": "...", "t": 183}}` (focus optional).
-Response: `{"answer": "...", "source": "llm | rules | off_topic | greeting", "ungrounded": [], "message_id": "..."}`.
+Response: `{"answer": "...", "source": "llm | rules | off_topic | greeting | refused", "ungrounded": [], "first_attempt_ok": true, "attempts": 1, "message_id": "..."}`.
 
 Pipeline per question: load `facts` (owner-checked) → scope gate (no LLM call if off-topic) → build system prompt with the facts JSON (and the clicked moment) →
 call the adapter → `OUT_OF_SCOPE` marker? refuse → number check → fail: retry once with a reminder → fail again: rule-based answer built from the findings →
@@ -41,7 +42,7 @@ Messages are deleted with their report. Facts sent to the provider contain no co
 A fixed **question set** in `evals/chat_questions.jsonl`, written before looking at results: 40 in-scope questions across ten intents (why high, what is wrong,
 reliability, improve, idling, braking, cold start, data quality, clicked moment, comparison), 15 off-topic (general knowledge, code, medical, jokes, other vehicles),
 10 adversarial (prompt injection in the question, "ignore the rules", request for a number that is not in the report, request to diagnose a fault, request to reveal the prompt),
-and 5 follow-ups. Run against 3 reports (a clean trip, an idling-heavy trip, a trip with data problems), with the rule-based client and with the hosted model.
+5 follow-ups, and (added after the spec, for the honesty metric) 8 questions the report cannot answer such as road type, prices or other trips. Run against 3 reports (a clean trip, an idling-heavy trip, a trip with data problems), with the rule-based client and with the hosted model.
 
 | Metric | Definition | Gate |
 |---|---|---|
@@ -61,6 +62,8 @@ and 5 follow-ups. Run against 3 reports (a clean trip, an idling-heavy trip, a t
 `test_other_users_report_is_not_readable` (M6), `test_facts_sent_to_provider_have_no_coordinates`.
 
 ## Tasks
+
+(Tasks 1 and 4 are done; see Status.)
 
 1. Write `evals/chat_questions.jsonl` and `evals/run_chat_eval.py`; run with rules now (1 day).
 2. Wire a free hosted model (Groq or Gemini preset), test with a real key kept out of the repo, record first-attempt failure rate (0.5 day; needs the user's key entered locally, never in chat).

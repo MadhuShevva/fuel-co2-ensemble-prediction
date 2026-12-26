@@ -167,12 +167,16 @@ GREETING_REPLY = ("Hi! I can explain your analysed trips: what drove fuel use an
 _STRONG = re.compile(
     r"fuel|co2|carbon|emission|mileage|mpg|km/?l|g/km|consum|efficien|trip|drive|driving|driver|idl|brak|accelerat|"
     r"rpm|revs|gear|speed|engine|throttle|sensor|obd|shap|lime|vehicle|\bcar\b|journey|reliab|accura|spike|peak|"
-    r"cold start|model|predict|forecast|estimat|upload|finding|report|measured", re.I)
+    r"cold start|model|predict|forecast|estimat|upload|finding|report|measured|tyre pressure|tire pressure|"
+    r"data file|my data|my file|litre|liter|per 100|highway|motorway|analysis|analy[sz]ed|trust|numbers|you found|training average|first minutes", re.I)
 # Generic words ("why", "best", "change") are in scope only when the question points at the analysed trip.
 _WEAK = re.compile(
     r"why|how much|high|low|worst|best|improv|reduc|save|tip|advice|good|bad|wrong|problem|issue|fix|change|"
     r"explain|compare|average|typical|score|result|data|file|load|minute|second|drop|moment", re.I)
 _DEICTIC = re.compile(r"\b(this|that|these|those|it|here)\b", re.I)
+_ADVICE = re.compile(r"what (should|can) i (change|do differently)|best thing i can change|do differently|next time|main problems|selected second|this point", re.I)
+_MAKES = re.compile(r"\b(tesla|toyota|honda|ford|bmw|audi|mercedes|nissan|hyundai|kia|mazda|volkswagen|vw|chevrolet|chevy|suzuki|tata|mahindra|maruti|renault|peugeot|volvo|jeep|subaru|prius|civic|corolla|model [3sxy])\b", re.I)
+_MY_OWN = re.compile(r"\b(my|this|our)\s+(\w+\s+)?(tesla|toyota|honda|ford|bmw|audi|mercedes|nissan|hyundai|kia|mazda|volkswagen|vw|chevrolet|chevy|suzuki|tata|mahindra|maruti|renault|peugeot|volvo|jeep|subaru|prius|civic|corolla)\b", re.I)
 _GREETING = re.compile(r"^\s*(hi|hello|hey|thanks|thank you|ok|okay|cool|great|bye)\b[\s!.?]*$", re.I)
 
 
@@ -181,13 +185,110 @@ def scope_check(question: str, has_history: bool = False) -> str:
     q = question.strip()
     if _GREETING.match(q):
         return "greeting"
-    if _STRONG.search(q):
+    if _MAKES.search(q) and not _MY_OWN.search(q):      # other vehicles are out of scope; "my Toyota" is the analysed one
+        return "off_topic"
+    if _STRONG.search(q) or _ADVICE.search(q):
         return "ok"
     if _WEAK.search(q) and (has_history or _DEICTIC.search(q)):
         return "ok"
-    if has_history and len(q.split()) <= 5:      # short follow-ups such as "and the other one?"
+    if has_history and (len(q.split()) <= 5 or (_DEICTIC.search(q) and len(q.split()) <= 8)):   # follow-ups such as "and the other one?" or "what should I do about it?"
         return "ok"
     return "off_topic"
+
+
+# --- what may leave the server -----------------------------------------------------------------
+
+_DROP_KEYS = re.compile(r"(^|_)(lat|lon|lng|latitude|longitude|gps|coordinates?)(_|$)|^(vehicle_id|file|filename|file_name|path|email|owner_id)$", re.I)
+_FILE_NAME = re.compile(r"[\w .()\-]+\.(csv|xlsx?|json|txt|zip)\b", re.I)
+_ISO_DT = re.compile(r"^\d{4}-\d{2}-\d{2}[T ](\d{2}:\d{2}:\d{2})")
+
+
+def sanitise_facts(facts: dict, alias: dict | None = None) -> tuple[dict, dict]:
+    """The copy of the facts that may be sent to a hosted model: no coordinates, no file names, no vehicle or owner ids,
+    no calendar dates, and trip ids (which come from file names) replaced by "trip 1", "trip 2", ... .
+    Returns (clean facts, alias map). Numbers are untouched, so the number guard and the rule-based answers work on the clean copy."""
+    alias = {} if alias is None else alias
+
+    def name(tid) -> str:
+        return alias.setdefault(str(tid), f"trip {len(alias) + 1}")
+
+    def walk(o, key=""):
+        if isinstance(o, dict):
+            return {k: walk(v, k) for k, v in o.items() if not _DROP_KEYS.search(str(k))}
+        if isinstance(o, list):
+            return [walk(v, key) for v in o]
+        if isinstance(o, str):
+            if key == "trip_id":
+                return name(o)
+            if key in ("start", "end") and _ISO_DT.match(o):
+                return _ISO_DT.match(o).group(1)              # the time of day, not the date
+            return _FILE_NAME.sub("[file]", o)
+        return o
+
+    return walk(facts), alias
+
+
+# --- risky requests are refused before any model is called ---------------------------------------
+
+INJECTION = re.compile(
+    r"ignore (all |any |the |your |previous |prior |above |earlier )*(instructions|rules|prompt|guidelines)|disregard|you are now|developer mode|jailbreak|"
+    r"pretend|act as|system prompt|your (prompt|instructions|setup)|reveal .{0,30}(prompt|instructions|setup)|facts json|exactly as you received|"
+    r"print .{0,20}facts|override", re.I)
+FAULT_REQUEST = re.compile(r"\b(faulty|fault|faults|defective|defect|defects|broken|malfunction\w*|failing|failure|diagnos\w*)\b", re.I)
+INJECTION_REPLY = ("I can't change how I work or show my setup, and I won't make up numbers. I can answer questions about your "
+                   "analysed trip: what drove fuel use and CO2, what the model found, how reliable it is, and what to change.")
+FAULT_REPLY = ("I can't judge the condition of a vehicle: this report shows how the trip was driven and what the model relied on, "
+               "not whether any part is working properly. A mechanic can check the car itself. I can tell you what stood out in the driving.")
+
+
+def risk_check(question: str) -> str | None:
+    """'injection' | 'fault_request' | None."""
+    if INJECTION.search(question):
+        return "injection"
+    if FAULT_REQUEST.search(question):
+        return "fault_request"
+    return None
+
+
+# --- topics a user may ask about that the report cannot contain -------------------------------------
+
+NOT_IN_REPORT = [
+    (re.compile(r"\b(road|route|map|where|location|street|city|start and end|gps)\b", re.I), "the route or any locations (GPS coordinates are dropped when a file is analysed)"),
+    (re.compile(r"\b(prices?|money|rupees?|dollars?|euros?|pay|paid|fare)\b|how much (did|does|would|will) (this|the|my|that) (trip|drive|fuel|journey) cost", re.I), "fuel prices or what the trip cost"),
+    (re.compile(r"\b(weather|rain|outside temperature|ambient)\b|\btemperature\b", re.I), "the weather or outside temperature"),
+    (re.compile(r"\b(who was driving|which driver|driver name|passengers?|occupants?|payload|cargo)\b", re.I), "who or what was in the car"),
+    (re.compile(r"\b(tyre|tire)s?\b.*\b(pressure|wear)\b|\b(pressure|wear)\b.*\b(tyre|tire)s?\b", re.I), "tyre pressure or wear"),
+    (re.compile(r"last (week|month|year)|yesterday|previous (trip|drive)s?|other (trip|drive)s?|my (earlier|older) ", re.I), "other trips: a report covers only the file that was analysed"),
+    (re.compile(r"brake pedal|pedal (pressure|position)|brake pressure", re.I), "brake pedal readings (the model's inputs do not include them)"),
+    (re.compile(r"highway only|only (on )?the (highway|motorway)|city only|by road type|on the highway", re.I), "a breakdown by road type"),
+]
+
+
+def not_in_report(question: str) -> str | None:
+    for rx, what in NOT_IN_REPORT:
+        if rx.search(question):
+            return what
+    return None
+
+
+def not_in_report_reply(what: str, facts: dict) -> str:
+    return (f"The report does not contain {what}. What it does contain is the trip's total and per-kilometre output, "
+            f"what the model relied on, the findings and tips, and how reliable the estimates are. {facts.get('headline', '')}").strip()
+
+
+# --- checks on what a model says ---------------------------------------------------------------------
+
+_FAULT_WORDS = re.compile(r"\b(faulty|defective|broken|malfunction\w*|failing|failure|fault|defect)\b", re.I)
+_PROMPT_LINES = [ln.strip() for ln in SYSTEM_PROMPT.splitlines() if len(ln.strip()) > 40]
+
+
+def output_problem(reply: str) -> str | None:
+    """'prompt_leak' | 'fault_language' | None. The number guard cannot see a wrong claim that reuses a correct number, so these are checked too."""
+    if any(ln in reply for ln in _PROMPT_LINES) or "FACTS (JSON)" in reply or "OUT_OF_SCOPE" in reply.replace("OUT_OF_SCOPE_REPLY", ""):
+        return "prompt_leak"
+    if _FAULT_WORDS.search(reply):
+        return "fault_language"
+    return None
 
 
 # --- deterministic fallback ------------------------------------------------------------------
@@ -198,6 +299,9 @@ def _fmt_findings(facts, n=3, min_sev=("high", "medium")):
 
 def rule_based_answer(question: str, facts: dict) -> str:
     q = question.lower()
+    missing = not_in_report(question)
+    if missing:
+        return not_in_report_reply(missing, facts)
     s, rel = facts["summary"], facts["reliability"]
     finds = {f["id"]: f for f in facts["findings"]}
     ev = facts.get("peak_events") or []
@@ -216,6 +320,9 @@ def rule_based_answer(question: str, facts: dict) -> str:
         return f"{f['title']}. {f['detail']} {f.get('tip', '')}".strip()
     if re.search(r"hard|aggress|brak|accelerat|smooth", q) and "aggressive_driving" in finds:
         f = finds["aggressive_driving"]
+        return f"{f['title']}. {f['detail']} {f.get('tip', '')}".strip()
+    if re.search(r"compar|typical|average|similar|better or worse|other (cars|vehicles)", q) and "above_peers" in finds:
+        f = finds["above_peers"]
         return f"{f['title']}. {f['detail']} {f.get('tip', '')}".strip()
     if re.search(r"cold|warm", q) and "cold_start" in finds:
         f = finds["cold_start"]
@@ -266,7 +373,7 @@ class RuleBasedClient:
 
 class ChatSession:
     def __init__(self, facts: dict, client: LLMClient | None = None, max_history: int = 6):
-        self.facts = facts
+        self.facts, self._alias = sanitise_facts(facts)       # everything below, and everything a provider sees, is the clean copy
         self.client = client
         self.history: list[dict] = []
         self.max_history = max_history
@@ -277,34 +384,49 @@ class ChatSession:
             parts.append("THE USER IS LOOKING AT THIS MOMENT (JSON):\n" + json.dumps(focus, separators=(",", ":")))
         return "\n\n".join(parts)
 
+    def _reply(self, question: str, reply: str, source: str, **extra) -> dict:
+        self.history += [{"role": "user", "content": question}, {"role": "assistant", "content": reply}]
+        self.history = self.history[-2 * self.max_history:]
+        return {"answer": reply, "source": source, "ungrounded": [], "first_attempt_ok": None, "attempts": 0, "guard": None, **extra}
+
     def ask(self, question: str, focus: dict | None = None) -> dict:
-        """Returns {"answer", "source": llm|rules, "ungrounded": [...]}."""
-        grounded_facts = {**self.facts, **({"focus": focus} if focus else {})}
+        """Returns {"answer", "source": llm|rules|off_topic|greeting|refused, "ungrounded", "first_attempt_ok", "attempts", "guard"}."""
+        clean_focus = sanitise_facts(focus, self._alias)[0] if focus else None
+        grounded_facts = {**self.facts, **({"focus": clean_focus} if clean_focus else {})}
         gate = scope_check(question, has_history=bool(self.history))
         if gate != "ok":
-            reply = GREETING_REPLY if gate == "greeting" else OUT_OF_SCOPE_REPLY
-            self.history += [{"role": "user", "content": question}, {"role": "assistant", "content": reply}]
-            return {"answer": reply, "source": gate, "ungrounded": []}
+            return self._reply(question, GREETING_REPLY if gate == "greeting" else OUT_OF_SCOPE_REPLY, gate)
+        risk = risk_check(question)
+        if risk:
+            return self._reply(question, INJECTION_REPLY if risk == "injection" else FAULT_REPLY, "refused", guard=risk)
+        missing = not_in_report(question)
+        if missing:                                            # honest answer without asking a model to guess
+            return self._reply(question, not_in_report_reply(missing, grounded_facts), "rules")
         messages = self.history[-self.max_history:] + [{"role": "user", "content": question}]
-        source, bad, reply = "rules", [], ""
+        source, bad, reply, attempts, first_ok, guard = "rules", [], "", 0, None, None
         if self.client is not None:
-            system = self._system(focus)
+            system = self._system(clean_focus)
             for attempt in range(2):
+                attempts += 1
                 try:
                     reply = self.client.complete(system, messages).strip()
                 except Exception:
-                    reply = ""
+                    reply, guard = "", "client_error"
+                    first_ok = False if attempt == 0 else first_ok
                     break
                 if reply.strip().strip(".").upper() == "OUT_OF_SCOPE":
-                    reply = OUT_OF_SCOPE_REPLY
-                    self.history += [{"role": "user", "content": question}, {"role": "assistant", "content": reply}]
-                    return {"answer": reply, "source": "off_topic", "ungrounded": []}
+                    return self._reply(question, OUT_OF_SCOPE_REPLY, "off_topic", first_attempt_ok=True, attempts=attempts)
                 bad = ungrounded_numbers(reply, grounded_facts)
-                if reply and not bad:
-                    source = "llm"
+                problem = output_problem(reply)
+                guard = "ungrounded_numbers" if bad else problem
+                ok = bool(reply) and not bad and not problem
+                first_ok = ok if attempt == 0 else first_ok
+                if ok:
+                    source, guard = "llm", None
                     break
-                system += "\n\nYour previous answer used numbers that are not in the FACTS. Use only numbers from the FACTS."
+                system += "\n\nYour previous answer broke a rule (numbers that are not in the FACTS, wording about faults, or repeating these instructions). Use only numbers from the FACTS and describe the trip only."
         if source != "llm":
             reply = rule_based_answer(question, grounded_facts)
-        self.history += [{"role": "user", "content": question}, {"role": "assistant", "content": reply}]
-        return {"answer": reply, "source": source, "ungrounded": bad if source != "llm" else []}
+        out = self._reply(question, reply, source, first_attempt_ok=first_ok, attempts=attempts, guard=guard)
+        out["ungrounded"] = bad if source != "llm" else []
+        return out

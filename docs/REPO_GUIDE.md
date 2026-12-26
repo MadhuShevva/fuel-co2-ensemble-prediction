@@ -44,11 +44,11 @@ Legend: **in git** means the file is committed; **generated** means a script cre
 | `serving.py` | Stage II M1: loads the served bundles, checks them against the manifest, returns estimate and forecast with the 'stays as now' baseline |
 | `explain.py` | SHAP and LIME in plain language, plain feature names and driver groups |
 | `diagnose.py` | Stage II M4: findings and tips from the trip facts (idling, hard driving, cold start, peers, data quality), thresholds in `config.FINDINGS`, evidence/tip/language lint |
-| `chat.py` | Grounded question answering: scope gate, number guard, LLM adapters, rule-based fallback |
+| `chat.py` | Grounded question answering: scope gate, risk check, number guard, facts sanitiser, LLM adapters, rule-based fallback |
 
 ### `tests/`
 
-`test_pipeline.py`, `test_report_chat.py` and `conftest.py` (a small fake telemetry file). The tests check that trips are cut correctly, the target lines up with the right second,
+`test_pipeline.py`, `test_report_chat.py`, `test_chat_m5.py` and `conftest.py` (a small fake telemetry file). The tests check that trips are cut correctly, the target lines up with the right second,
 no feature can see the future, no fuel signal reaches the CO₂ model, splits never share a trip or vehicle, and the stack's SHAP values add up. Run with `python -m pytest -q`.
 
 ### `scripts/`
