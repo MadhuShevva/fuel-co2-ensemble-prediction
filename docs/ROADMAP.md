@@ -25,7 +25,7 @@ Build order: backend and grounded chatbot first, then the frontend, then the col
 - [x] M8 Upload and validation (corpus, repair-fidelity, fuzz and speed gates pass; five-reader message check and vehicle-scope warning open)
 - [x] M9 Frontend (component, browser, axe, 360 px, key-scan and Lighthouse gates pass on a local stack; five-person usability study, real Supabase sign-in and Lighthouse on the free host open)
 - [x] M10 Column mapping (built; unit-conversion and swapped-speed/RPM gates pass; held-out name recall 71.4 % vs 75 %, value-based fallback and presets (1 of 3 apps) NOT met; usability study open)
-- [ ] M11 Deploy and CI
+- [ ] M11 Deploy and CI (deferred by Madhu until after the paper; the app runs locally with `make local`, see RUN_LOCALLY.md)
 
 Follow-ups found by M10 (not scheduled):
 - A reduced-signal model. The served model reads 15 signals; a typical phone-app log has about 8, so such a file is refused today. This is the largest limit on who can use the app.

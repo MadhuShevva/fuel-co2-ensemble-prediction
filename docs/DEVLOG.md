@@ -163,3 +163,10 @@ Workflow for every module: specification in `docs/stage2/` → build → unit te
 * **Deviations from the spec, with reasons:** no L/100 km (a consumption, not a rate); the swapped-columns gate is on speed and engine speed only; presets 1 of 3; a swapped speed and engine speed file now fails as `bad_numbers` instead of `too_many_out_of_range`; `uploads.mapping_id` is now a uuid with a composite foreign key; `catalog`, `detected_app` added to the suggest response. No new error code.
 * **Not done:** presets for Car Scanner and OBD Fusion (no real exports); the five-person usability check (sheet written); a reduced-signal model; value-based speed detection that separates speed from GPS speed; a second round of held-out names from apps the author has not read.
 
+### Local run path (26 Dec 2026)
+* **Change:** `scripts/run_local.sh` (`make local`) starts the API (development sign-in, own data folder `.local-data/`) and the web app together, waits until the API answers, and prints the address; it stops with a plain message if Python packages, Node or the model files are missing. `docs/RUN_LOCALLY.md` gives the one-time setup, a guided tour and the honest limits.
+* **Why:** Madhu decided to see the app working on his own computer first, and to deploy (M11) only after the paper. Deploy, CI and the free-host checks stay open and are not started.
+* **Check:** from a clean data folder, `make local`; through the web app's own proxy: sample report, vehicle created, a real trip uploaded and a fuel report produced (headline and totals returned), a Torque-style header gave a mapping suggestion at 0.93 to 0.97. The runner and its two servers were stopped afterwards.
+* **Found on the way:** the first version of the script's package check failed in a checkout that is not pip-installed (it used `PYTHONPATH` elsewhere); the check now uses the same path as the servers.
+* **Not done:** a browser run of this exact script on your Mac (I tested it on Linux); Windows; deploy.
+

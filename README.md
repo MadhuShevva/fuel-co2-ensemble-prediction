@@ -111,6 +111,8 @@ bash scripts/get_public_dataset.sh     # download the public data into Dataset/D
 python -m pytest -q                    # 387 tests
 ```
 
+**Run the whole app locally with one command:** `make local`, then open http://localhost:5173 ([docs/RUN_LOCALLY.md](docs/RUN_LOCALLY.md) has the one-time setup and a guided tour).
+
 **Run the API locally** (development sign-in only; needs the served models in `Models/serving/`):
 
 ```bash

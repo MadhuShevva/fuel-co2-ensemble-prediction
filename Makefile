@@ -1,4 +1,4 @@
-.PHONY: web-install web-dev web-test web-build help install data test stage1 notebooks eval eval-m1 eval-m2 eval-m3 eval-m4 eval-m5 eval-m6 eval-m7 eval-m8 eval-m9 eval-m10 api check-sql check-key test-pg
+.PHONY: local web-install web-dev web-test web-build help install data test stage1 notebooks eval eval-m1 eval-m2 eval-m3 eval-m4 eval-m5 eval-m6 eval-m7 eval-m8 eval-m9 eval-m10 api check-sql check-key test-pg
 help:      ## list the shortcuts
 	@grep -E '^[a-z0-9]+:.*##' Makefile | sed 's/:.*##/\t/'
 install:   ## install the package with every Stage I extra
@@ -48,6 +48,8 @@ check-sql: ## fail if a migration leaves a table without row-level security
 	python scripts/check_migrations.py
 test-pg:   ## run the API tests against the Postgres store on a throwaway server
 	FUELCO2_TEST_STORE=postgres python -m pytest tests/api tests/pg -q
+local:     ## run API and web app together on http://localhost:5173 (development sign-in, data in .local-data/)
+	bash scripts/run_local.sh
 api:       ## run the API locally on http://localhost:8000 (AUTH_MODE=dev accepts 'Bearer dev:<user>'; development only)
 	AUTH_MODE=dev PYTHONPATH=src:backend python -m uvicorn fuelco2_api.app:app_factory --factory --reload --port 8000
 eval:      ## run all module evaluations and write evals/REPORT.md
