@@ -1,0 +1,88 @@
+# Repository guide
+
+One page that explains every part of this repository: what it is, why it exists and whether it is stored in git.
+
+## Suggested reading order
+
+1. [`README.md`](../README.md): what the project does and the headline results.
+2. [`Co2_Notebook.ipynb`](../Co2_Notebook.ipynb) (or the fuel one): the whole analysis step by step, with plots, SHAP and LIME.
+3. [`docs/RESULTS.md`](RESULTS.md): the numbers in full, with the repeated-split check.
+4. [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) and `src/fuelco2/`: how the code works.
+5. [`docs/ROADMAP.md`](ROADMAP.md): what comes next (Stage II).
+
+## Map of the repository
+
+Legend: **in git** means the file is committed; **generated** means a script creates it and git ignores it.
+
+### Top level
+
+| Path | What it is | Status |
+|---|---|---|
+| `README.md` | Front page: summary, results, quick start | in git |
+| `Co2_Notebook.ipynb`, `Fuel_Notebook.ipynb` | Stage I analysis, one per target, executed with outputs | in git (rebuilt by `scripts/build_notebooks.py`) |
+| `pyproject.toml` | Package definition and optional dependency groups (`explain`, `dev`, `notebooks`, `stage2`) | in git |
+| `requirements.txt`, `requirements-stage2.txt` | Flat dependency lists for people who prefer `pip install -r` | in git |
+| `Makefile` | Shortcuts: `make install`, `data`, `test`, `stage1`, `notebooks` (`make help` lists them) | in git |
+| `LICENSE`, `CITATION.cff` | MIT licence; how to cite the project | in git |
+| `.gitignore` | Keeps data, models and caches out of git | in git |
+| `.github/workflows/ci.yml` | Runs the tests on every push | in git |
+
+### `src/fuelco2/`: the pipeline
+
+| File | Role |
+|---|---|
+| `config.py` | Constants: targets, limits, window sizes, lags, seed |
+| `data.py` | Load, clean, cut into trips |
+| `features.py` | Causal features and the future target |
+| `splits.py` | Unseen-trip and unseen-vehicle splits |
+| `models.py` | Base learners, Voting, Stacking, group-aware Extension Stacking |
+| `evaluate.py` | MAE, MSE, RMSE, R² |
+| `train.py` | Train one model from the command line and save it |
+| `predict.py` | Forecast from a saved model |
+| `explain.py` | SHAP and LIME in plain language |
+
+### `tests/`
+
+`test_pipeline.py` and `conftest.py` (a small fake telemetry file). The tests check that trips are cut correctly, the target lines up with the right second,
+no feature can see the future, no fuel signal reaches the CO₂ model, splits never share a trip or vehicle, and the stack's SHAP values add up. Run with `python -m pytest -q`.
+
+### `scripts/`
+
+Command-line experiments and setup helpers; table in [`scripts/README.md`](../scripts/README.md). `run_stage1.sh` runs everything in order.
+
+### `results/`
+
+All tables behind the reported numbers; index in [`results/README.md`](../results/README.md). **In git**, so every number can be checked without rerunning anything.
+
+### `docs/`
+
+| File | Content |
+|---|---|
+| `REPO_GUIDE.md` | This page |
+| `RESULTS.md` | Findings, repeated-split check, feature ablation, caveats |
+| `ARCHITECTURE.md` | Code structure and design decisions |
+| `ROADMAP.md` | Stage I checklist and Stage II plan |
+| `STAGE2_PLAN.md` | Stage II architecture options and the chosen approach |
+
+### `Dataset/`
+
+`README.md` describes the public IMaTS-McGill data. The CSV files go into `Dataset/Data/` via `bash scripts/get_public_dataset.sh`. **Generated, not in git.**
+
+### `Models/`
+
+Saved Extension Stacking models (`Co2/`, `Fuel/`, one file per split) created by training. **Generated, not in git** (tens of MB each). The notebooks need them for the SHAP/LIME sections.
+
+### `archive/synthetic_data_run/`
+
+A note explaining that an early run used synthetic data, so its R² of about 0.97 is **not** a result on the public dataset and must not be quoted. In git for the record only.
+
+## Common tasks
+
+| I want to... | Do this |
+|---|---|
+| Set everything up | `pip install -e ".[explain,dev,notebooks]"`, then `bash scripts/get_public_dataset.sh` |
+| Check nothing is broken | `python -m pytest -q` |
+| Reproduce all results | `bash scripts/run_stage1.sh` |
+| Add a new feature | edit `src/fuelco2/features.py`, add a test in `tests/test_pipeline.py`, rerun `scripts/compare_models.py` |
+| Add a new model | add it in `src/fuelco2/models.py` (`make_base` and `DEFAULT_PARAMS`), then rerun the comparison |
+| Refresh the notebooks | `python scripts/build_notebooks.py` then execute them (`make notebooks`) |

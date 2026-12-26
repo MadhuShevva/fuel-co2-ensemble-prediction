@@ -1,30 +1,45 @@
-# Vehicle Fuel & CO₂ Emission Estimation and Forecasting
+# Vehicle Fuel and CO₂ Emission Estimation and Forecasting
 
-Ensemble learning (Random Forest, Extra Trees, XGBoost, LightGBM, CatBoost, Voting, Stacking and Extension Stacking)
-to **estimate the current fuel and CO₂ emission rate** of a vehicle, and to **forecast it 5 seconds ahead**, from OBD/PEMS
-telemetry, with SHAP and LIME explanations.
+[![tests](https://github.com/MadhuShevva/fuel-co2-ensemble-prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/MadhuShevva/fuel-co2-ensemble-prediction/actions)
+![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/license-MIT-green)
+
+Machine-learning models that **estimate a vehicle's current fuel rate and CO₂ emission rate** and **forecast them 5 seconds ahead**
+from on-board (OBD) and portable-emissions (PEMS) telemetry. Five tree-based regressors are combined into Voting and Stacking
+ensembles and explained with SHAP and LIME.
 
 > B.Tech final-year project, CSE (Data Science), CVR College of Engineering, Hyderabad.
-> **Stage I (data, models, ensembles, explainability): complete.** Stage II (API, dashboard, chatbot, deployment): see [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Stage I (data, models, ensembles, explainability) is complete.** Stage II (API, dashboard, chatbot, deployment) is planned: see [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## Data
+## Results at a glance
 
-The public **IMaTS-McGill on-road dataset** ([repo](https://github.com/IMaTS-McGill/Vehicle-CO2-emissions), Alakus et al., 2024):
-1 Hz OBD + PEMS measurements, 34 experiments, 27 distinct vehicles, three classes (Class I ICEV, Class I HEV, Class II).
-After cleaning and trip segmentation: **74 trips, 287,718 usable rows** (`scripts/get_public_dataset.sh` downloads it).
+| | Fuel rate | CO₂ rate |
+|---|---|---|
+| **Estimate the current second** (R², unseen trips / unseen vehicles) | 0.95 / 0.90 | 0.91 / 0.92 |
+| **Forecast 5 seconds ahead** (R², unseen trips / unseen vehicles) | 0.35 / 0.41 | 0.43 / 0.35 |
 
-## What was done
+*Final model: Extension Stacking. Ensembles beat the best single model only slightly (about +0.01 to +0.03 R², mostly on unseen vehicles); see the table below and [docs/RESULTS.md](docs/RESULTS.md).*
 
-1. **Cleaning and trips.** Timestamps standardised; impossible values masked; gaps ≤ 3 s interpolated; a new trip starts after a gap of more than 60 s; trips shorter than 30 s dropped.
-2. **Leakage-free targets and features.** The target is the signal `h` seconds ahead inside the same trip. Every feature uses only the current and past seconds (unit-tested). The CO₂ model never sees any fuel signal.
-3. **Features.** The Stage I set (102 for CO₂, 106 for fuel) plus an **extended set** (146 / 150): air-flow physics (`MAF × Phi / 14.7`), longer rolling windows, exponential averages, longer lags and time/distance since the last stop.
-4. **Honest evaluation.** 20 % of the *trips* or of the *vehicles* held out (stratified by vehicle class); never random rows.
-5. **Models.** Five base regressors (XGBoost, LightGBM, CatBoost tuned with `RandomizedSearchCV` + `GroupKFold` on the training vehicles only; Random Forest and Extra Trees with fixed regularised settings), Voting, Stacking, and the Extension ensembles (the five plus a Decision Tree and Linear Regression, Ridge meta-model). **Stacking uses group-aware out-of-fold predictions**, so no trip or vehicle leaks between the base level and the meta-model.
-6. **Explainability.** SHAP (exact for the stack: the weighted sum of its members' SHAP values) and LIME, in the notebooks.
+## How it works
 
-## Results (public dataset, standard split)
+```mermaid
+flowchart LR
+    A["34 raw CSV files<br/>(public IMaTS-McGill data)"] --> B["Clean and cut into trips"]
+    B --> C["Causal features<br/>dynamics, lags, rolling, air-flow"]
+    C --> D["Target: value h seconds ahead<br/>(h = 0 or 5)"]
+    D --> E["Group-aware split<br/>unseen trips / unseen vehicles"]
+    E --> F["5 base models<br/>RF, ET, XGBoost, LightGBM, CatBoost"]
+    F --> G["Voting, Stacking,<br/>Extension Stacking"]
+    G --> H["MAE, MSE, RMSE, R²<br/>SHAP and LIME"]
+```
 
-R² on held-out data (standard split, seed 42; higher is better).
+1. **Data.** The public IMaTS-McGill on-road dataset ([source](https://github.com/IMaTS-McGill/Vehicle-CO2-emissions)): 1 Hz measurements, 34 experiments, 27 vehicles, three vehicle classes. After cleaning: **74 trips, 287,718 rows**.
+2. **No leakage.** Every feature uses only the current and past seconds of the same trip, and the CO₂ model never sees a fuel signal. Unit tests enforce both.
+3. **Features.** 102 (CO₂) / 106 (fuel) base features plus an extended set (146 / 150): air-flow physics, longer rolling windows, exponential averages, longer lags, time and distance since the last stop.
+4. **Honest evaluation.** 20 % of the *trips* or of the *vehicles* are held out, never random rows.
+5. **Models.** XGBoost, LightGBM and CatBoost are tuned with `RandomizedSearchCV` and `GroupKFold`; Random Forest and Extra Trees use fixed regularised settings. Extension Stacking adds a Decision Tree and Linear Regression and combines everything with a Ridge meta-model trained on group-aware out-of-fold predictions.
+6. **Explainability.** SHAP (exact for the stack) and LIME, shown in the notebooks.
+
+## Results (standard split, R², higher is better)
 
 | Task | Unseen | Best single | Voting | Stacking | Ext. Stacking | Best model |
 |---|---|---|---|---|---|---|
@@ -37,68 +52,77 @@ R² on held-out data (standard split, seed 42; higher is better).
 | CO₂, current second | trips | LightGBM 0.913 | 0.913 | 0.911 | 0.911 | **Voting 0.913** |
 | CO₂, current second | vehicles | Random Forest 0.904 | 0.904 | 0.904 | 0.920 | **Ext. Stacking (non-neg.) 0.924** |
 
-Full tables for every model: [`results/TABLES.md`](results/TABLES.md). Raw numbers: `results/public_dataset_comparison.csv`.
+More: [all models and metrics](results/TABLES.md), [findings, repeated-split check and feature ablation](docs/RESULTS.md).
 
-### Findings
+## Where to look
 
-1. **Estimating the current second works well; forecasting 5 s ahead is hard.** R² is about 0.90–0.96 for T+0 but only about 0.35–0.44 for T+5, for every model. The next few seconds depend on what the driver does next, which the past signals cannot tell.
-2. **Ensembles help only a little, and not always.** Across the 8 settings the best model was a Stacking variant in 3, Voting in 4 and a single model in 1. Extension Stacking vs the best single model: mean +0.000 R² (range -0.025 to +0.028); Voting: mean -0.001.
-3. **Where stacking helps most is on unseen vehicles:** Fuel, forecast 5 s ahead +0.028; Fuel, current second +0.002; CO₂, forecast 5 s ahead -0.025; CO₂, current second +0.017 (Extension Stacking minus best single). A plausible reason is that the Linear Regression member extrapolates the physical link between air flow and emissions to vehicles with different operating ranges, which trees cannot.
-4. **Repeated random splits (5 s forecast, mean ± sd):**
-   - CO₂ unseen trips: Ext. Stacking 0.497 ± 0.030 vs XGBoost 0.486 ± 0.027 and Voting 0.491 ± 0.027 (3 random splits; Ext. Stacking beat the best single in 2/3)
-   - CO₂ unseen vehicles: Ext. Stacking 0.443 ± 0.016 vs Random Forest 0.428 ± 0.016 and Voting 0.426 ± 0.026 (3 random splits; Ext. Stacking beat the best single in 3/3)
-   - Fuel unseen trips: Ext. Stacking 0.486 ± 0.029 vs Random Forest 0.477 ± 0.031 and Voting 0.481 ± 0.026 (3 random splits; Ext. Stacking beat the best single in 3/3)
-   - Fuel unseen vehicles: Ext. Stacking 0.415 ± 0.073 vs Random Forest 0.386 ± 0.043 and Voting 0.386 ± 0.043 (3 random splits; Ext. Stacking beat the best single in 2/3)
-5. **What the paper can honestly claim:** Extension Stacking is a competitive, sometimes best, model; its advantage is small and setting-dependent. The strongest, most defensible results are the leakage-free evaluation, the extended features and the accurate current-second estimate.
+| I want to... | Go to |
+|---|---|
+| See the analysis with plots, SHAP and LIME | [`Co2_Notebook.ipynb`](Co2_Notebook.ipynb), [`Fuel_Notebook.ipynb`](Fuel_Notebook.ipynb) |
+| Read the code | [`src/fuelco2/`](src/fuelco2/) (guide: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)) |
+| Check every number | [`results/`](results/) (index: [results/README.md](results/README.md)) |
+| Rerun an experiment | [`scripts/`](scripts/) (index: [scripts/README.md](scripts/README.md)) |
+| Understand the data | [`Dataset/README.md`](Dataset/README.md) |
+| Get a guide to every file in the repo | [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md) |
+| See what is next | [`docs/ROADMAP.md`](docs/ROADMAP.md) |
 
-### Do the new features help?
-LightGBM, same settings, base vs extended features ([`results/feature_ablation.csv`](results/feature_ablation.csv)): forecasting R² improves
-by about 0.01–0.04; estimating the current second is unchanged within noise.
+```
+.
+├── Co2_Notebook.ipynb          Stage I notebook for the CO₂ target (executed)
+├── Fuel_Notebook.ipynb         Stage I notebook for the fuel target (executed)
+├── src/fuelco2/                the pipeline: data, features, splits, models, evaluate, explain, train, predict
+├── tests/                      unit tests: trips, target alignment, no-leakage, splits, stacking, SHAP
+├── scripts/                    command-line experiments and setup helpers
+├── results/                    every table behind the numbers above
+├── docs/                       REPO_GUIDE, ARCHITECTURE, RESULTS, ROADMAP, STAGE2_PLAN
+├── Dataset/                    data folder (files downloaded by a script, not committed)
+├── Models/                     saved models (created by training, not committed)
+└── archive/                    notes on an earlier run that must not be quoted
+```
 
 ## Quick start
 
 ```bash
 git clone https://github.com/MadhuShevva/fuel-co2-ensemble-prediction.git
 cd fuel-co2-ensemble-prediction
-python -m venv .venv && source .venv/bin/activate
+python3.12 -m venv .venv && source .venv/bin/activate     # Python 3.10-3.12 recommended
 pip install -e ".[explain,dev,notebooks]"
 
-bash scripts/get_public_dataset.sh      # downloads the public data into Dataset/Data/
-pytest -q                               # unit tests (leakage, trips, splits, stacking, SHAP additivity)
-bash scripts/run_stage1.sh              # re-creates every result and re-runs the notebooks (STRIDE=1 for full resolution)
+bash scripts/get_public_dataset.sh     # download the public data into Dataset/Data/
+python -m pytest -q                    # 20 tests
 ```
 
-`STRIDE` uses every k-th second of the *training* rows (neighbouring seconds are near-duplicates). The reported numbers use `STRIDE=6`
-(`12` for the repeated-split check); running with `STRIDE=1` is slower and may change the third decimal.
+On macOS, XGBoost and LightGBM need `brew install libomp`. For everything including Stage II tools: `bash scripts/setup_mac.sh`.
 
-Train a single model: `python -m fuelco2.train --data-dir Dataset/Data --target co2 --horizon 5 --split vehicle --model ext_grouped_stacking --params results/tuned_params.json`
+**Reproduce all results** (about an hour on a laptop; `STRIDE=1` for full resolution, slower):
 
-## Repository structure
-
+```bash
+bash scripts/run_stage1.sh
 ```
-Co2_Notebook.ipynb, Fuel_Notebook.ipynb   Stage I notebooks (executed, with SHAP and LIME)
-src/fuelco2/       shared pipeline: data, features, splits, models, evaluate, explain, train, predict
-tests/             leakage, trip boundaries, split integrity, stacking and SHAP checks
-scripts/           get_public_dataset.sh, tune_models.py, compare_models.py, ablate_features.py, run_stage1.sh, ...
-results/           comparison tables, tuned parameters, feature ablation, robustness check
-docs/              roadmap
-Dataset/ Models/   data and saved models (git-ignored)
-archive/           first Stage I run on a synthetic folder, kept for the record (see its README)
+
+**Train and use one model:**
+
+```bash
+python -m fuelco2.train --data-dir Dataset/Data --target co2 --horizon 5 --split vehicle \
+       --model ext_grouped_stacking --params results/tuned_params.json
 ```
+
+`make help` lists the shortcuts.
 
 ## Limitations
 
-* The public data is small (74 trips, 27 vehicles), so held-out scores move by a few hundredths between random splits (see the robustness check).
+* The public data is small (74 trips, 27 vehicles), so single-split scores move by a few hundredths; the ranking of the ensembles should be read from the repeated-split check.
 * Forecasting 5 s ahead is intrinsically limited: the driver's next actions are not in the past signals.
 * SHAP and LIME describe what the model relies on, not physical causation.
-* Results come from `STRIDE=6` training subsamples on a 2-core machine; see Quick start to reproduce at full resolution.
+* Reported numbers use every 6th second of the training rows (`STRIDE=6`); test sets are complete.
 
 ## Team
 
-Shevva Madhusudhan Reddy · Kallu Abhinav Reddy · Modhumpelly Jayavardhan  
+Shevva Madhusudhan Reddy, Kallu Abhinav Reddy, Modhumpelly Jayavardhan.
 Guide: Dr. N. Satyanarayana, Professor, CVR College of Engineering, Hyderabad.
 
 ## Citation and licence
 
-Data: Alakus, C., Miranda-Moreno, L., Labbe, A., Perez Villasenor, A. & Sun, L. (2024), *Modeling Vehicle CO2 Emissions: Assessing Alternative Methods,
-Lag Effects, and Internal-External Factors*. Code: [MIT](LICENSE).
+Code: [MIT](LICENSE). Data: Alakus, C., Miranda-Moreno, L., Labbe, A., Perez Villasenor, A. & Sun, L. (2024),
+*Modeling Vehicle CO2 Emissions: Assessing Alternative Methods, Lag Effects, and Internal-External Factors*.
+To cite this repository, see [CITATION.cff](CITATION.cff).

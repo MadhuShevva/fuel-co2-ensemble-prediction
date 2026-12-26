@@ -1,12 +1,14 @@
-.PHONY: install data test stage1 notebooks
-install:
+.PHONY: help install data test stage1 notebooks
+help:      ## list the shortcuts
+	@grep -E '^[a-z0-9]+:.*##' Makefile | sed 's/:.*##/\t/'
+install:   ## install the package with every Stage I extra
 	pip install -e ".[explain,dev,notebooks]"
-data:
+data:      ## download the public dataset into Dataset/Data/
 	bash scripts/get_public_dataset.sh
-test:
-	pytest -q
-stage1:            ## reproduce every Stage I result (STRIDE=1 for full resolution, slow)
+test:      ## run the unit tests
+	python -m pytest -q
+stage1:    ## reproduce every Stage I result (STRIDE=1 for full resolution, slow)
 	bash scripts/run_stage1.sh
-notebooks:
+notebooks: ## rebuild and execute the two notebooks
 	python scripts/build_notebooks.py
-	jupyter nbconvert --to notebook --execute --inplace Co2_Notebook.ipynb Fuel_Notebook.ipynb
+	python -m jupyter nbconvert --to notebook --execute --inplace Co2_Notebook.ipynb Fuel_Notebook.ipynb

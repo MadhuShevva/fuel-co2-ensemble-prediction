@@ -15,4 +15,4 @@
 - [ ] Chatbot grounded on computed results (predictions, SHAP, LIME, findings); numbers checked against the facts
 - [ ] Docker + free cloud deployment, CI
 
-See `docs/` for the architecture options considered.
+Details and the architecture options considered: [STAGE2_PLAN.md](STAGE2_PLAN.md).

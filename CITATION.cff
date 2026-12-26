@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "Ensemble Learning Framework for Vehicle Fuel Consumption and CO2 Emission Prediction"
+type: software
+authors:
+  - family-names: Shevva
+    given-names: Madhusudhan Reddy
+  - family-names: Reddy
+    given-names: Kallu Abhinav
+  - family-names: Modhumpelly
+    given-names: Jayavardhan
+repository-code: "https://github.com/MadhuShevva/fuel-co2-ensemble-prediction"
+license: MIT

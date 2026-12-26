@@ -8,3 +8,6 @@ match the public files, and five of its Class II vehicles do not exist in the pu
 The R2 values in `legacy_notebook_*.csv` (about 0.97) are therefore **not results on the public dataset** and must
 not be quoted as such. They are kept only for the record. The reproducible Stage I results are in
 `results/` and in the notebooks at the repository root.
+
+The old notebooks are not kept here (they were about 13 MB of executed output); they remain in the repository's git history
+if they are ever needed.
