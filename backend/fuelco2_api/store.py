@@ -23,11 +23,13 @@ create table if not exists vehicles (id text primary key, owner_id text not null
 create table if not exists uploads (id text primary key, owner_id text not null, vehicle_id text not null, storage_path text, original_name_hash text,
   sha256 text not null, rows integer, status text not null, problems text not null default '[]', cleaning_log text not null default '[]', preview text not null default '{}',
   mapping_id text, report_ids text not null default '[]', created_at text not null, expires_at text);
+create table if not exists column_mappings (id text primary key, owner_id text not null, vehicle_id text not null, name text not null, mapping text not null, created_at text not null);
 create table if not exists reports (id text primary key, owner_id text not null, vehicle_id text not null, upload_id text not null, target text not null,
   model_manifest text not null, facts text not null, series_path text not null, features_path text not null, created_at text not null);
 create table if not exists messages (id text primary key, report_id text not null, owner_id text not null, role text not null, content text not null,
   source text, ungrounded text not null default '[]', created_at text not null);
 create index if not exists ix_uploads_owner on uploads(owner_id, vehicle_id, sha256);
+create index if not exists ix_mappings_owner on column_mappings(owner_id, vehicle_id, created_at);
 create index if not exists ix_reports_owner on reports(owner_id, vehicle_id, created_at);
 create index if not exists ix_messages_report on messages(report_id, owner_id, created_at);
 """
@@ -53,7 +55,11 @@ class Store(Protocol):
     def delete_vehicle(self, owner: str, vid: str) -> bool: ...
     def create_upload(self, owner: str, vehicle_id: str, sha256: str, original_name_hash: str, data: bytes | None) -> dict: ...
     def get_upload(self, owner: str, uid: str) -> dict | None: ...
-    def find_upload(self, owner: str, vehicle_id: str, sha256: str) -> dict | None: ...
+    def find_upload(self, owner: str, vehicle_id: str, sha256: str, mapping_id: str | None = None) -> dict | None: ...
+    def create_mapping(self, owner: str, vehicle_id: str, name: str, mapping: dict) -> dict | None: ...
+    def list_mappings(self, owner: str, vehicle_id: str) -> list[dict]: ...
+    def get_mapping(self, owner: str, mid: str) -> dict | None: ...
+    def delete_mapping(self, owner: str, mid: str) -> bool: ...
     def update_upload(self, owner: str, uid: str, **fields) -> None: ...
     def read_upload_bytes(self, owner: str, uid: str) -> bytes | None: ...
     def drop_upload_bytes(self, owner: str, uid: str) -> None: ...
@@ -143,6 +149,7 @@ class LocalStore:
         for u in self._q("select id from uploads where owner_id=? and vehicle_id=?", (owner, vid)):
             self.drop_upload_bytes(owner, u["id"])
         self._x("delete from uploads where owner_id=? and vehicle_id=?", (owner, vid))
+        self._x("delete from column_mappings where owner_id=? and vehicle_id=?", (owner, vid))
         return self._x("delete from vehicles where id=? and owner_id=?", (vid, owner)) > 0
 
     # -- uploads ------------------------------------------------------------------------
@@ -162,9 +169,10 @@ class LocalStore:
     def get_upload(self, owner, uid):
         return self._jload(self._q("select * from uploads where id=? and owner_id=?", (uid, owner), one=True), "problems", "cleaning_log", "preview", "report_ids")
 
-    def find_upload(self, owner, vehicle_id, sha256):
-        return self._jload(self._q("select * from uploads where owner_id=? and vehicle_id=? and sha256=? and status='done' order by created_at desc limit 1",
-                                   (owner, vehicle_id, sha256), one=True), "problems", "cleaning_log", "preview", "report_ids")
+    def find_upload(self, owner, vehicle_id, sha256, mapping_id=None):
+        """The same file with the same column choice is the same upload; the same file read with another mapping is a new analysis."""
+        return self._jload(self._q("select * from uploads where owner_id=? and vehicle_id=? and sha256=? and status='done' and coalesce(mapping_id,'')=? order by created_at desc limit 1",
+                                   (owner, vehicle_id, sha256, mapping_id or ""), one=True), "problems", "cleaning_log", "preview", "report_ids")
 
     def update_upload(self, owner, uid, **fields):
         for k in ("problems", "cleaning_log", "preview", "report_ids"):
@@ -181,6 +189,24 @@ class LocalStore:
         if row and row["storage_path"]:
             (self.root / row["storage_path"]).unlink(missing_ok=True)
             self._x("update uploads set storage_path=null where id=? and owner_id=?", (uid, owner))
+
+    # -- column mappings (module 10): names and units only, never values -----------------
+    def create_mapping(self, owner, vehicle_id, name, mapping):
+        if not self.get_vehicle(owner, vehicle_id):
+            return None
+        mid = new_id()
+        self._x("insert into column_mappings(id, owner_id, vehicle_id, name, mapping, created_at) values (?,?,?,?,?,?)", (mid, owner, vehicle_id, name, json.dumps(mapping), now()))
+        return self.get_mapping(owner, mid)
+
+    def list_mappings(self, owner, vehicle_id):
+        rows = self._q("select * from column_mappings where owner_id=? and vehicle_id=? order by created_at desc, id", (owner, vehicle_id))
+        return [self._jload(r, "mapping") for r in rows]
+
+    def get_mapping(self, owner, mid):
+        return self._jload(self._q("select * from column_mappings where id=? and owner_id=?", (mid, owner), one=True), "mapping")
+
+    def delete_mapping(self, owner, mid):
+        return self._x("delete from column_mappings where id=? and owner_id=?", (mid, owner)) > 0
 
     # -- reports ------------------------------------------------------------------------
     def add_report(self, owner, vehicle_id, upload_id, target, manifest, facts, series, features):
@@ -239,8 +265,8 @@ class LocalStore:
     # -- account ------------------------------------------------------------------------
     def delete_account_data(self, owner):
         """Everything of one user: rows and files. Returns counts, which is the receipt shown to the user."""
-        counts = {t: self._q(f"select count(*) as n from {t} where owner_id=?", (owner,), one=True)["n"] for t in ("vehicles", "uploads", "reports", "messages")}
-        for t in ("messages", "reports", "uploads", "vehicles"):
+        counts = {t: self._q(f"select count(*) as n from {t} where owner_id=?", (owner,), one=True)["n"] for t in ("vehicles", "uploads", "reports", "messages", "column_mappings")}
+        for t in ("messages", "reports", "column_mappings", "uploads", "vehicles"):
             self._x(f"delete from {t} where owner_id=?", (owner,))
         self._x("delete from profiles where id=?", (owner,))
         shutil.rmtree(self.root / "files" / owner, ignore_errors=True)

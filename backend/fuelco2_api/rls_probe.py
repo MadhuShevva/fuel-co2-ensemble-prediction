@@ -13,7 +13,7 @@ import uuid
 import psycopg
 from psycopg.types.json import Jsonb
 
-TABLES = ("profiles", "vehicles", "uploads", "reports", "chat_messages")
+TABLES = ("profiles", "vehicles", "uploads", "reports", "chat_messages", "column_mappings")
 OWNER_COL = {"profiles": "id"}
 BUCKETS = ("uploads", "reports")
 
@@ -23,6 +23,8 @@ def seed(admin: psycopg.Connection, user: uuid.UUID) -> dict:
     ids = {"user": user}
     ids["vehicle"] = admin.execute("insert into vehicles(owner_id, name, vehicle_class) values (%s,'car','Class I - ICEV') returning id", (user,)).fetchone()[0]
     ids["upload"] = admin.execute("insert into uploads(owner_id, vehicle_id, sha256) values (%s,%s,'abc') returning id", (user, ids["vehicle"])).fetchone()[0]
+    ids["mapping"] = admin.execute("insert into column_mappings(owner_id, vehicle_id, name, mapping) values (%s,%s,'my app',%s) returning id",
+                                   (user, ids["vehicle"], Jsonb({"speed": {"column": "Speed (OBD)(mph)", "unit": "mph"}}))).fetchone()[0]
     ids["report"] = admin.execute("insert into reports(owner_id, vehicle_id, upload_id, target, model_manifest, facts, series_path, features_path) values (%s,%s,%s,'co2',%s,%s,'s','f') returning id",
                                   (user, ids["vehicle"], ids["upload"], Jsonb({}), Jsonb({"secret": "private"}))).fetchone()[0]
     admin.execute("insert into chat_messages(owner_id, report_id, role, content) values (%s,%s,'user','hello')", (user, ids["report"]))
@@ -74,6 +76,11 @@ def run(dsn: str, a: dict, b: dict) -> dict:
     go("A", "authenticated", A, "reports", "attach to B's upload", "insert into reports(owner_id, vehicle_id, upload_id, target, model_manifest, facts, series_path, features_path) values (%s,%s,%s,'co2','{}','{}','s','f')",
        (A, a["vehicle"], b["upload"]))
     go("A", "authenticated", A, "chat_messages", "attach to B's report", "insert into chat_messages(owner_id, report_id, role, content) values (%s,%s,'user','x')", (A, b["report"]))
+    go("A", "authenticated", A, "column_mappings", "insert as B", "insert into column_mappings(owner_id, vehicle_id, name, mapping) values (%s,%s,'x','{}')", (B, b["vehicle"]))
+    go("A", "authenticated", A, "column_mappings", "attach to B's vehicle", "insert into column_mappings(owner_id, vehicle_id, name, mapping) values (%s,%s,'x','{}')", (A, b["vehicle"]))
+    go("anon", "anon", None, "column_mappings", "insert", "insert into column_mappings(owner_id, vehicle_id, name, mapping) values (%s,%s,'x','{}')", (B, b["vehicle"]))
+    go("A", "authenticated", A, "uploads", "point at B's mapping", "update uploads set mapping_id=%s where id=%s", (b["mapping"], a["upload"]))
+    go("A", "authenticated", A, "column_mappings", "hand own mapping to B", "update column_mappings set owner_id=%s where id=%s", (B, a["mapping"]))
     go("A", "authenticated", A, "vehicles", "hand own vehicle to B", "update vehicles set owner_id=%s where id=%s", (B, a["vehicle"]))
     for bucket in BUCKETS:
         for actor, role, user in (("A", "authenticated", A), ("anon", "anon", None)):

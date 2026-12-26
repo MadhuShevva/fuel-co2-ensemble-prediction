@@ -12,8 +12,8 @@ create policy "own" on public.t for all to authenticated using (owner_id = (sele
 
 def test_the_real_migrations_are_clean():
     r = lint_dir()
-    assert r["problems"] == [] and r["files"] == ["0001_schema.sql", "0002_storage.sql"]
-    assert set(r["tables"]) == {"profiles", "vehicles", "uploads", "reports", "chat_messages"}
+    assert r["problems"] == [] and r["files"] == ["0001_schema.sql", "0002_storage.sql", "0003_column_mappings.sql"]
+    assert set(r["tables"]) == {"profiles", "vehicles", "uploads", "reports", "chat_messages", "column_mappings"}
 
 
 def test_the_good_example_is_clean():

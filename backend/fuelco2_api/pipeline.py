@@ -15,6 +15,7 @@ import pandas as pd
 
 from fuelco2 import config as C
 from fuelco2 import diagnose, explain, ingest
+from fuelco2 import mapping as colmap
 from fuelco2.serving import ServingModels
 
 from .settings import Settings
@@ -141,11 +142,17 @@ def run_upload(store: Store, models: ServingModels, settings: Settings, owner: s
         data = store.read_upload_bytes(owner, upload_id)
         if data is None:
             return fail("internal", "The uploaded file is no longer available. Please upload it again.")
-        ing = ingest.read_upload(data)
+        mp = None
+        if up.get("mapping_id"):
+            saved = store.get_mapping(owner, up["mapping_id"])
+            if saved is None:
+                return fail("not_found", "The column choice saved for this upload no longer exists. Choose the columns again and upload the file again.")
+            mp = saved["mapping"]
+        ing = ingest.read_upload(data, mapping=mp, fuel_density=colmap.FUEL_DENSITY_G_PER_ML.get(vehicle.get("fuel_type", "petrol"), 0.745))
         missing = profile_check(models, ing.raw)
         if missing:
             raise ingest.IngestError("missing_columns", "Your file has no column for: " + ", ".join(missing[:8]) + (" and more" if len(missing) > 8 else "")
-                                     + ". Add them with these exact names and upload again.", {"missing": missing})
+                                     + ". Choose them in the column step, or add them with these exact names, and upload again.", {"missing": missing})
         _deadline_check(deadline, "validation")
         store.update_upload(owner, upload_id, status="analysing", rows=int(len(ing.raw)), preview=ing.preview, cleaning_log=ing.cleaning_log)
         problems = list(ing.problems)

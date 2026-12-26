@@ -138,10 +138,10 @@ class PostgresStore:
         u = self._id(uid)
         return self._run(owner, "select * from uploads where id=%s and owner_id=%s", (u, owner_uuid(owner)), one=True) if u else None
 
-    def find_upload(self, owner, vehicle_id, sha256):
-        v = self._id(vehicle_id)
-        return self._run(owner, "select * from uploads where owner_id=%s and vehicle_id=%s and sha256=%s and status='done' order by created_at desc limit 1",
-                         (owner_uuid(owner), v, sha256), one=True) if v else None
+    def find_upload(self, owner, vehicle_id, sha256, mapping_id=None):
+        v, m = self._id(vehicle_id), self._id(mapping_id) if mapping_id else None
+        return self._run(owner, "select * from uploads where owner_id=%s and vehicle_id=%s and sha256=%s and status='done' and mapping_id is not distinct from %s "
+                                "order by created_at desc limit 1", (owner_uuid(owner), v, sha256, m), one=True) if v else None
 
     def update_upload(self, owner, uid, **fields):
         for k in ("problems", "cleaning_log", "preview", "report_ids"):
@@ -158,6 +158,25 @@ class PostgresStore:
         if row and row["storage_path"]:
             self.blobs.delete("uploads", row["storage_path"])
             self._run(owner, "update uploads set storage_path=null where id=%s and owner_id=%s", (self._id(uid), owner_uuid(owner)))
+
+    # -- column mappings (module 10): names and units only, never values -----------------
+    def create_mapping(self, owner, vehicle_id, name, mapping):
+        v = self._id(vehicle_id)
+        if v is None or not self.get_vehicle(owner, vehicle_id):
+            return None
+        return self._run(owner, "insert into column_mappings(owner_id, vehicle_id, name, mapping) values (%s,%s,%s,%s) returning *", (owner_uuid(owner), v, name, Jsonb(mapping)), one=True)
+
+    def list_mappings(self, owner, vehicle_id):
+        v = self._id(vehicle_id)
+        return self._run(owner, "select * from column_mappings where owner_id=%s and vehicle_id=%s order by created_at desc, id", (owner_uuid(owner), v)) if v else []
+
+    def get_mapping(self, owner, mid):
+        m = self._id(mid)
+        return self._run(owner, "select * from column_mappings where id=%s and owner_id=%s", (m, owner_uuid(owner)), one=True) if m else None
+
+    def delete_mapping(self, owner, mid):
+        m = self._id(mid)
+        return bool(m) and self._run(owner, "delete from column_mappings where id=%s and owner_id=%s", (m, owner_uuid(owner))) > 0
 
     # -- reports ------------------------------------------------------------------------
     def add_report(self, owner, vehicle_id, upload_id, target, manifest, facts, series, features):
@@ -220,6 +239,7 @@ class PostgresStore:
         o = owner_uuid(owner)
         counts = {t: self._run(owner, f"select count(*) as n from {t} where owner_id=%s", (o,), one=True)["n"] for t in ("vehicles", "uploads", "reports")}
         counts["messages"] = self._run(owner, "select count(*) as n from chat_messages where owner_id=%s", (o,), one=True)["n"]
+        counts["column_mappings"] = self._run(owner, "select count(*) as n from column_mappings where owner_id=%s", (o,), one=True)["n"]
         counts["objects"] = self.blobs.delete_prefix("uploads", str(o)) + self.blobs.delete_prefix("reports", str(o))
         self._run(owner, "delete from vehicles where owner_id=%s", (o,))        # uploads, reports and messages follow by cascade
         self._run(owner, "delete from profiles where id=%s", (o,))
