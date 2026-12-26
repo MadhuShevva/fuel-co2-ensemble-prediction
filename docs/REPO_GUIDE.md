@@ -4,6 +4,7 @@ One page that explains every part of this repository: what it is, why it exists 
 
 ## Suggested reading order
 
+0. [`PROJECT_WALKTHROUGH.md`](PROJECT_WALKTHROUGH.md): the whole project in one read (folders, models tested, final model, modules, limits).
 1. [`README.md`](../README.md): what the project does and the headline results.
 2. [`Co2_Notebook.ipynb`](../Co2_Notebook.ipynb) (or the fuel one): the whole analysis step by step, with plots, SHAP and LIME.
 3. [`docs/RESULTS.md`](RESULTS.md): the numbers in full, with the repeated-split check.
