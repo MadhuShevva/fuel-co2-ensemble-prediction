@@ -74,3 +74,8 @@ React 18, TypeScript, Vite, TanStack Query for data, a small chart library (uPlo
 * Chart performance on long trips: downsample on the server with min-max buckets so extremes are kept.
 * Over-explaining: three levels of detail (headline, findings, advanced) with the advanced level collapsed.
 * A polished UI can hide model limits: the reliability panel is part of the report, not an optional link.
+
+
+## As built (slice 1 of 3)
+
+Done: scaffold and tooling, theme, API client and types, sign-in (developer mode and Supabase mode), landing, vehicles, vehicle page, upload with stage progress and problem list, a minimal report headline. See the DEVLOG entry "M9 Frontend, slice 1 of 3" for checks and the two deviations (three upload stages; developer sign-in only outside production builds). Everything else in this spec is still open and is built in slices 2 and 3.
