@@ -67,6 +67,34 @@ def m2_section(res: dict) -> str:
     return "\n".join(lines)
 
 
+def m3_section(res: dict) -> str:
+    g = res["gates"]
+    ok = lambda b: "pass" if b else "NOT MET"  # noqa: E731
+    rt = res["runtime"]
+    lines = [
+        "## M3 Explanations (SHAP and LIME)", "",
+        "Payload schema, LIME timeout/failure/weak-fit handling and the cache are unit tests in `tests/test_explain.py`. Gates on the four served bundles, held-out vehicles:", "",
+        "| Gate | Threshold | Status |", "|---|---|---|",
+        f"| SHAP additivity (base plus contributions equals model output) | max error under 1e-6 | {ok(g['additivity_under_1e-6'])} (worst {max(b['additivity_max_err'] for b in res['bundles']):.1e}) |",
+        f"| Every feature has a plain name and a cause group | none raw, none in 'Other' | {ok(g['every_feature_named_and_grouped'])} |",
+        f"| Group effects add up to the total contribution | within 1e-6 | {ok(g['group_effects_sum'])} |",
+        f"| SHAP for a 3,600 s trip | under 3 s | {ok(g['shap_3600s_under_3s'])} |",
+        f"| LIME for one moment | under 5 s | {ok(g['lime_one_moment_under_5s'])} |",
+        "", "Runtime (2 CPU cores):", "", "| Model | SHAP, 3,600 s trip | LIME, one moment |", "|---|---|---|"]
+    for k, v in rt.items():
+        lines.append(f"| {k} | {v['shap_3600s']} s | {v['lime_one_moment_s']} s |")
+    lines += ["", "Agreement and stability (reported, not gated):", "",
+              "| Bundle | Features | LIME top-8 inside SHAP top-8 | Same direction | LIME fits below R² 0.3 | Top-3 groups stable (n) |", "|---|---|---|---|---|---|"]
+    for b in res["bundles"]:
+        lines.append(f"| {b['file']} | {b['n_features']} | {b['lime_top8_in_shap_top8_mean']:.0%} | {b['lime_top8_same_direction_mean']:.0%} | {b['weak_lime_share']:.0%} | {b['stability_top3_within_one_place']:.0%} ({b['stability_n']}) |")
+    lines += ["", "**Exception (runtime gate).** Exact TreeSHAP on the two 5-second forecast models (500 trees, 63 leaves, 206 and 216 features) costs about 5 ms per second of driving on two cores, "
+              "so a 3,600 s trip takes 15 to 17 s, not under 3 s. The estimate models pass. The gate was not changed. Consequence for the design: contributions are computed once per report in a background job and cached "
+              "(`save_contributions`), and clicking a moment explains one row, which takes milliseconds.", "",
+              "Reading: LIME and SHAP agree on roughly half of the top eight features, and about two thirds of the LIME surrogates fit poorly (local R² under 0.3). "
+              "LIME is therefore a second opinion that the app labels as weak when it is, and SHAP is the explanation the app relies on. The top-3 cause groups of a trip do not move by more than one place when 20 % of its seconds are dropped.", ""]
+    return "\n".join(lines)
+
+
 def main() -> None:
     parts = [f"# Evaluation report", "", f"Generated {date.today().isoformat()} at commit `{_commit()}` by `evals/make_report.py`. "
              "Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.", ""]
@@ -76,6 +104,9 @@ def main() -> None:
     m2 = HERE / "results" / "m2.json"
     if m2.exists():
         parts.append(m2_section(json.loads(m2.read_text())))
+    m3 = HERE / "results" / "m3.json"
+    if m3.exists():
+        parts.append(m3_section(json.loads(m3.read_text())))
     (HERE / "REPORT.md").write_text("\n".join(parts))
     print("wrote", HERE / "REPORT.md")
 

@@ -9,10 +9,11 @@ how much a second method agrees. These are explanations of the **model**, not of
 
 ## Status
 
-`explain.py` is done: exact SHAP via LightGBM native contributions (additivity error about 1e-15), exact SHAP for the Extension
-Stacking model as a weighted sum, LIME, plain-language feature names for every base, extended and long-context feature, cause
-groups ("Acceleration and braking", "Engine load", "Vehicle speed", ...), `top_drivers`, `agreement`, `group_effects`, `global_importance`.
-A unit test covers additivity for the stack. A one-off check found a plain name and a cause group for every feature of the base, extended and long profiles (no "Other"); it is not yet a test.
+**Built and evaluated (see `evals/REPORT.md`, section M3).** `explain.py`: exact SHAP via LightGBM native contributions (additivity error about 1e-14), exact SHAP for the Extension Stacking model as a weighted sum, LIME, plain-language names and cause groups for every base, extended and long-context feature, `top_drivers`, `agreement`, `group_effects(nd=)`, `global_importance`, and since M3 `moment_payload` (the JSON in the contract below, with a LIME time limit and a stated `lime_status`), `save_contributions` / `load_contributions` (compressed cache), `CAVEAT`. `diagnose.TripReport.moment` builds its output through `moment_payload`. `tests/test_explain.py` has 15 tests covering all five acceptance tests.
+
+**Gate not met: runtime.** SHAP for a 3,600 s trip takes 15 to 17 s on the two 5-second forecast models (about 5 ms per second on two cores), against the gate of 3 s; the estimate models take 0.5 to 0.9 s. The gate was not changed. The design follows from it: contributions are computed once per report in a background job and cached, and a clicked moment explains one row.
+
+**Measured, not assumed:** LIME's top eight features overlap SHAP's top eight by 41 % to 54 % and about two thirds of LIME fits have local R² under 0.3, so the app labels LIME as a weak second opinion when it is. Top-3 cause groups of a trip are stable under dropping 20 % of its seconds.
 
 ## Scope
 

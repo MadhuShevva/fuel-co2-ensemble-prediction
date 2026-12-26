@@ -1,4 +1,4 @@
-.PHONY: help install data test stage1 notebooks eval eval-m1 eval-m2
+.PHONY: help install data test stage1 notebooks eval eval-m1 eval-m2 eval-m3
 help:      ## list the shortcuts
 	@grep -E '^[a-z0-9]+:.*##' Makefile | sed 's/:.*##/\t/'
 install:   ## install the package with every Stage I extra
@@ -17,7 +17,10 @@ eval-m1:   ## module 1 evaluation (needs the dataset; DATA=path)
 	PYTHONPATH=src python evals/run_m1.py --data-dir $(or $(DATA),Dataset/Data)
 eval-m2:   ## module 2 evaluation (needs the dataset; DATA=path)
 	PYTHONPATH=src:evals python evals/run_m2.py --data-dir $(or $(DATA),Dataset/Data)
+eval-m3:   ## module 3 evaluation (needs the dataset; DATA=path; about 10 min)
+	PYTHONPATH=src:evals python evals/run_m3.py --data-dir $(or $(DATA),Dataset/Data)
 eval:      ## run all module evaluations and write evals/REPORT.md
 	$(MAKE) eval-m1
 	$(MAKE) eval-m2
+	$(MAKE) eval-m3
 	python evals/make_report.py

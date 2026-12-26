@@ -1,0 +1,89 @@
+{
+  "bundles": [
+    {
+      "file": "Co2/lgbm_vehicle_h0.joblib",
+      "n_rows": 40341,
+      "n_features": 146,
+      "additivity_max_err": 1.1546319456101628e-14,
+      "names_missing": [],
+      "group_sum_err": 6.361577931102147e-14,
+      "shap_seconds_all_rows": 8.652,
+      "lime_moments": 200,
+      "lime_top8_in_shap_top8_mean": 0.463,
+      "lime_top8_same_direction_mean": 0.459,
+      "weak_lime_share": 0.665,
+      "stability_top3_within_one_place": 1.0,
+      "stability_n": 200
+    },
+    {
+      "file": "Co2/lgbm_vehicle_h5_win.joblib",
+      "n_rows": 40291,
+      "n_features": 206,
+      "additivity_max_err": 1.4210854715202004e-14,
+      "names_missing": [],
+      "group_sum_err": 4.634070904785403e-13,
+      "shap_seconds_all_rows": 173.338,
+      "lime_moments": 200,
+      "lime_top8_in_shap_top8_mean": 0.544,
+      "lime_top8_same_direction_mean": 0.541,
+      "weak_lime_share": 0.625,
+      "stability_top3_within_one_place": 1.0,
+      "stability_n": 200
+    },
+    {
+      "file": "Fuel/lgbm_vehicle_h0.joblib",
+      "n_rows": 40341,
+      "n_features": 146,
+      "additivity_max_err": 6.661338147750939e-15,
+      "names_missing": [],
+      "group_sum_err": 6.044886813327821e-13,
+      "shap_seconds_all_rows": 5.454,
+      "lime_moments": 200,
+      "lime_top8_in_shap_top8_mean": 0.41,
+      "lime_top8_same_direction_mean": 0.402,
+      "weak_lime_share": 0.675,
+      "stability_top3_within_one_place": 1.0,
+      "stability_n": 200
+    },
+    {
+      "file": "Fuel/lgbm_vehicle_h5_win.joblib",
+      "n_rows": 40291,
+      "n_features": 216,
+      "additivity_max_err": 4.884981308350689e-15,
+      "names_missing": [],
+      "group_sum_err": 9.305889392408062e-13,
+      "shap_seconds_all_rows": 160.065,
+      "lime_moments": 200,
+      "lime_top8_in_shap_top8_mean": 0.5,
+      "lime_top8_same_direction_mean": 0.497,
+      "weak_lime_share": 0.615,
+      "stability_top3_within_one_place": 0.995,
+      "stability_n": 200
+    }
+  ],
+  "gates": {
+    "additivity_under_1e-6": true,
+    "every_feature_named_and_grouped": true,
+    "group_effects_sum": true,
+    "shap_3600s_under_3s": false,
+    "lime_one_moment_under_5s": true
+  },
+  "runtime": {
+    "co2-estimate": {
+      "shap_3600s": 0.894,
+      "lime_one_moment_s": 0.18
+    },
+    "co2-forecast": {
+      "shap_3600s": 14.962,
+      "lime_one_moment_s": 0.11
+    },
+    "fuel-estimate": {
+      "shap_3600s": 0.485,
+      "lime_one_moment_s": 0.07
+    },
+    "fuel-forecast": {
+      "shap_3600s": 16.596,
+      "lime_one_moment_s": 0.12
+    }
+  }
+}

@@ -55,18 +55,12 @@ class TripReport:
             raise KeyError(f"unknown trip_id: {trip_id}")
         i = (sub["elapsed"] - elapsed_s).abs().idxmin()
         cols = self.predictor.feature_cols
-        out = {
-            "trip_id": trip_id, "elapsed_s": _r(f.loc[i, "elapsed"]),
-            "time": f.loc[i, "timestamp"].strftime("%H:%M:%S"),
-            "predicted": _r(f.loc[i, "pred"]), "typical_prediction": _r(self.base),
-            "drivers": explain.top_drivers(self.contrib[i], f.loc[i, cols].values.astype(float), cols, k),
-        }
-        if with_lime:
-            bg = self.predictor.bundle.get("background")
-            bg = bg if bg is not None else f[cols].values
-            lime = explain.lime_explain(self.predictor.model, f.loc[i, cols].values.astype(float), cols, bg, k=k)
-            out["lime"] = lime
-            out["agreement"] = explain.agreement(out["drivers"], lime)
+        bg = self.predictor.bundle.get("background")
+        bg = bg if bg is not None else f[cols].values
+        out = explain.moment_payload(
+            self.predictor.model, self.contrib[i], f.loc[i, cols].values.astype(float), cols, self.base, f.loc[i, "pred"],
+            background=bg, with_lime=with_lime, k=k)
+        out.update({"trip_id": trip_id, "elapsed_s": _r(f.loc[i, "elapsed"]), "time": f.loc[i, "timestamp"].strftime("%H:%M:%S")})
         return out
 
 

@@ -1,6 +1,6 @@
 # Evaluation report
 
-Generated 2026-12-26 at commit `2f806f0` by `evals/make_report.py`. Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.
+Generated 2026-12-26 at commit `b5f32ef` by `evals/make_report.py`. Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.
 
 ## M1 Model serving
 
@@ -74,3 +74,37 @@ Estimated against measured trip totals per held-out vehicle (mean relative bias 
 | fuel | Volkswagen_Jetta_2016 | 2 | +4.8% | 38.7 |
 
 Reading: totals are close for the petrol vehicles. The hybrid (Chevrolet Volt) is under-estimated by 41 % for CO₂ and 17 % for fuel: its engine is off for long stretches and the model, trained mostly on petrol cars, does not capture that. The app must warn on hybrids.
+
+## M3 Explanations (SHAP and LIME)
+
+Payload schema, LIME timeout/failure/weak-fit handling and the cache are unit tests in `tests/test_explain.py`. Gates on the four served bundles, held-out vehicles:
+
+| Gate | Threshold | Status |
+|---|---|---|
+| SHAP additivity (base plus contributions equals model output) | max error under 1e-6 | pass (worst 1.4e-14) |
+| Every feature has a plain name and a cause group | none raw, none in 'Other' | pass |
+| Group effects add up to the total contribution | within 1e-6 | pass |
+| SHAP for a 3,600 s trip | under 3 s | NOT MET |
+| LIME for one moment | under 5 s | pass |
+
+Runtime (2 CPU cores):
+
+| Model | SHAP, 3,600 s trip | LIME, one moment |
+|---|---|---|
+| co2-estimate | 0.894 s | 0.18 s |
+| co2-forecast | 14.962 s | 0.11 s |
+| fuel-estimate | 0.485 s | 0.07 s |
+| fuel-forecast | 16.596 s | 0.12 s |
+
+Agreement and stability (reported, not gated):
+
+| Bundle | Features | LIME top-8 inside SHAP top-8 | Same direction | LIME fits below R² 0.3 | Top-3 groups stable (n) |
+|---|---|---|---|---|---|
+| Co2/lgbm_vehicle_h0.joblib | 146 | 46% | 46% | 66% | 100% (200) |
+| Co2/lgbm_vehicle_h5_win.joblib | 206 | 54% | 54% | 62% | 100% (200) |
+| Fuel/lgbm_vehicle_h0.joblib | 146 | 41% | 40% | 68% | 100% (200) |
+| Fuel/lgbm_vehicle_h5_win.joblib | 216 | 50% | 50% | 62% | 100% (200) |
+
+**Exception (runtime gate).** Exact TreeSHAP on the two 5-second forecast models (500 trees, 63 leaves, 206 and 216 features) costs about 5 ms per second of driving on two cores, so a 3,600 s trip takes 15 to 17 s, not under 3 s. The estimate models pass. The gate was not changed. Consequence for the design: contributions are computed once per report in a background job and cached (`save_contributions`), and clicking a moment explains one row, which takes milliseconds.
+
+Reading: LIME and SHAP agree on roughly half of the top eight features, and about two thirds of the LIME surrogates fit poorly (local R² under 0.3). LIME is therefore a second opinion that the app labels as weak when it is, and SHAP is the explanation the app relies on. The top-3 cause groups of a trip do not move by more than one place when 20 % of its seconds are dropped.

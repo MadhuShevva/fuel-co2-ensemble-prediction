@@ -17,7 +17,7 @@ Build order: backend and grounded chatbot first, then the frontend, then the col
 
 - [x] M1 Model serving (all gates pass; Extension Stacking spread not done)
 - [x] M2 Analysis service (constructed-trip gates met; distance gate not met, documented)
-- [ ] M3 Explanations
+- [x] M3 Explanations (additivity, naming, group-sum gates met; SHAP runtime gate not met on the two forecast models, documented)
 - [ ] M4 Diagnosis (library done, spec gates open)
 - [ ] M5 Grounded chatbot (library done, spec gates open)
 - [ ] M6 Backend API, M7 Accounts, M8 Upload, M9 Frontend, M10 Column mapping, M11 Deploy and CI
