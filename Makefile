@@ -1,4 +1,4 @@
-.PHONY: help install data test stage1 notebooks eval eval-m1 eval-m2 eval-m3 eval-m4 eval-m5 eval-m6 api
+.PHONY: help install data test stage1 notebooks eval eval-m1 eval-m2 eval-m3 eval-m4 eval-m5 eval-m6 eval-m7 api check-sql check-key test-pg
 help:      ## list the shortcuts
 	@grep -E '^[a-z0-9]+:.*##' Makefile | sed 's/:.*##/\t/'
 install:   ## install the package with every Stage I extra
@@ -25,6 +25,14 @@ eval-m5:   ## module 5 evaluation: chat question set (needs the dataset; DATA=pa
 	PYTHONPATH=src:evals python evals/run_chat_eval.py --data-dir $(or $(DATA),Dataset/Data) $(if $(PROVIDER),--provider $(PROVIDER),)
 eval-m6:   ## module 6 evaluation: API end to end, latency, load (needs the dataset; DATA=path; about 3 min)
 	PYTHONPATH=src:backend:evals python evals/run_m6.py --data-dir $(or $(DATA),Dataset/Data)
+eval-m7:   ## module 7 evaluation: row-level security, store parity, account deletion (needs PostgreSQL binaries; about 1 min)
+	PYTHONPATH=src:backend python evals/run_m7.py
+check-key: ## fail if a frontend build contains the service-role key (usage: make check-key DIR=frontend/dist)
+	python scripts/check_no_service_key.py $(DIR)
+check-sql: ## fail if a migration leaves a table without row-level security
+	python scripts/check_migrations.py
+test-pg:   ## run the API tests against the Postgres store on a throwaway server
+	FUELCO2_TEST_STORE=postgres python -m pytest tests/api tests/pg -q
 api:       ## run the API locally on http://localhost:8000 (AUTH_MODE=dev accepts 'Bearer dev:<user>'; development only)
 	AUTH_MODE=dev PYTHONPATH=src:backend python -m uvicorn fuelco2_api.app:app_factory --factory --reload --port 8000
 eval:      ## run all module evaluations and write evals/REPORT.md
@@ -34,4 +42,5 @@ eval:      ## run all module evaluations and write evals/REPORT.md
 	$(MAKE) eval-m4
 	$(MAKE) eval-m5
 	$(MAKE) eval-m6
+	$(MAKE) eval-m7
 	python evals/make_report.py

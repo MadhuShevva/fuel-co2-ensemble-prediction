@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 SCHEMA = """
+create table if not exists profiles (id text primary key, display_name text not null default '', created_at text not null);
 create table if not exists vehicles (id text primary key, owner_id text not null, name text not null, vehicle_class text not null,
   fuel_type text not null default 'petrol', model_year integer, notes text not null default '', keep_raw_days integer not null default 0, created_at text not null);
 create table if not exists uploads (id text primary key, owner_id text not null, vehicle_id text not null, storage_path text, original_name_hash text,
@@ -43,6 +44,8 @@ def new_id() -> str:
 
 
 class Store(Protocol):
+    def get_profile(self, owner: str) -> dict | None: ...
+    def update_profile(self, owner: str, display_name: str) -> dict: ...
     def create_vehicle(self, owner: str, data: dict) -> dict: ...
     def list_vehicles(self, owner: str) -> list[dict]: ...
     def get_vehicle(self, owner: str, vid: str) -> dict | None: ...
@@ -104,6 +107,14 @@ class LocalStore:
             row[k] = json.loads(row[k])
         return row
 
+    # -- profile ------------------------------------------------------------------------
+    def get_profile(self, owner):
+        return self._q("select id, display_name, created_at from profiles where id=?", (owner,), one=True)
+
+    def update_profile(self, owner, display_name):
+        self._x("insert into profiles(id, display_name, created_at) values (?,?,?) on conflict(id) do update set display_name=excluded.display_name", (owner, display_name, now()))
+        return self.get_profile(owner)
+
     # -- vehicles -----------------------------------------------------------------------
     def create_vehicle(self, owner, data):
         vid = new_id()
@@ -136,6 +147,8 @@ class LocalStore:
 
     # -- uploads ------------------------------------------------------------------------
     def create_upload(self, owner, vehicle_id, sha256, original_name_hash, data):
+        if not self.get_vehicle(owner, vehicle_id):
+            raise ValueError("vehicle does not belong to this owner")
         uid = new_id()
         path = None
         if data is not None:
@@ -172,6 +185,8 @@ class LocalStore:
     # -- reports ------------------------------------------------------------------------
     def add_report(self, owner, vehicle_id, upload_id, target, manifest, facts, series, features):
         import numpy as np
+        if not self.get_vehicle(owner, vehicle_id) or not self.get_upload(owner, upload_id):
+            raise ValueError("vehicle or upload does not belong to this owner")
         rid = new_id()
         d = self._dir(owner, "reports")
         sp, fp = d / f"{rid}.series.npz", d / f"{rid}.features.npz"
@@ -227,6 +242,7 @@ class LocalStore:
         counts = {t: self._q(f"select count(*) as n from {t} where owner_id=?", (owner,), one=True)["n"] for t in ("vehicles", "uploads", "reports", "messages")}
         for t in ("messages", "reports", "uploads", "vehicles"):
             self._x(f"delete from {t} where owner_id=?", (owner,))
+        self._x("delete from profiles where id=?", (owner,))
         shutil.rmtree(self.root / "files" / owner, ignore_errors=True)
         return counts
 

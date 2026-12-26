@@ -175,6 +175,23 @@ def m6_section(res: dict) -> str:
     return "\n".join(lines)
 
 
+def m7_section(res: dict) -> str:
+    g, po, iso, d, api = res["gates"], res["policies"], res["isolation"], res["delete_account"], res["api_on_postgres"]
+    ok = lambda b: "pass" if b else "NOT MET"  # noqa: E731
+    sk = res["service_key"]
+    return "\n".join([
+        "## M7 Accounts and vehicles", "",
+        f"Run on PostgreSQL {res['server']} with a stand-in for Supabase's `auth` and `storage` schemas (`backend/migrations/_test/supabase_shim.sql`), the real migrations, and the real policies.", "",
+        "| Gate | Threshold | Measured | Status |", "|---|---|---|---|",
+        f"| Policies exist | no public table without row-level security or a policy, in the database and in the SQL files | {len(po['tables'])} tables, {po['policy_count']} policies; without RLS: {len(po['without_rls'])}; without policy: {len(po['without_policy'])}; lint problems: {len(po['lint_problems'])} | {ok(g['policies_exist'])} |",
+        f"| Two-user isolation | no attempt reads, changes or creates anything of the other user | {iso['attempts']} attempts ({iso['attempts_as_other_user']} as another user, {iso['attempts_as_anonymous']} as an anonymous visitor); breaches: {len(iso['breaches'])}; {iso['positive_controls']} positive controls, failed: {len(iso['controls_failed'])} | {ok(g['isolation'])} |",
+        f"| API suite on the Postgres store | passes unchanged | {api['passed']} passed, {api['failed']} failed (API and database tests) | {ok(g['api_suite_on_postgres'])} |",
+        f"| Delete account | every row and file gone; other user untouched; deleting the sign-in user cascades | files {d['files_before'][next(iter(d['files_before']))]} to {d['files_after'][next(iter(d['files_after']))]}; receipt {d['receipt']}; other user keeps {d['other_user_vehicles']} vehicles | {ok(g['delete_account'])} |",
+        f"| Service key not shipped | scanner finds nothing in the frontend build | {'no frontend exists before M9, so nothing was scanned (the scanner has its own tests)' if not sk['frontend_build_present'] else str(len(sk['found'])) + ' findings'} | {'not applicable yet' if not sk['frontend_build_present'] else ok(g['service_key_not_shipped'])} |", "",
+        "**Not measured here.** (1) The same tests against a real Supabase project: the stand-in copies Supabase's documented `auth.uid()`, roles and storage helpers, but it is not Supabase. `rls_probe.py` takes any connection string, but the harness that builds the test database applies the stand-in, so a variant that runs the probe against a real Supabase test project without it still has to be written and run before launch. "
+        "(2) The Supabase Storage client and the Auth admin call were checked against a mocked transport only. (3) The timed sign-up walkthrough (new user to first report in 5 minutes) is manual. (4) Email verification and the social login are Supabase settings and are tested in M9.", ""])
+
+
 def main() -> None:
     parts = [f"# Evaluation report", "", f"Generated {date.today().isoformat()} at commit `{_commit()}` by `evals/make_report.py`. "
              "Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.", ""]
@@ -196,6 +213,9 @@ def main() -> None:
     m6 = HERE / "results" / "m6.json"
     if m6.exists():
         parts.append(m6_section(json.loads(m6.read_text())))
+    m7 = HERE / "results" / "m7.json"
+    if m7.exists():
+        parts.append(m7_section(json.loads(m7.read_text())))
     (HERE / "REPORT.md").write_text("\n".join(parts))
     print("wrote", HERE / "REPORT.md")
 

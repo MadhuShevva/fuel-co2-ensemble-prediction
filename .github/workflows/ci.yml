@@ -8,5 +8,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -e ".[explain,dev]"
+      - run: pip install -e ".[explain,dev,stage2]"
+      - name: SQL migrations keep row-level security on every table
+        run: python scripts/check_migrations.py
+      # The database tests start their own throwaway PostgreSQL from the binaries on the runner. The serving models (*.joblib) are not in git,
+      # so the API tests that need them are skipped here; run them locally with `make test`.
       - run: pytest -q

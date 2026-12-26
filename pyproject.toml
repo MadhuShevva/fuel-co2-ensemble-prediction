@@ -17,7 +17,7 @@ dev = ["pytest"]
 notebooks = ["matplotlib", "seaborn", "jupyterlab", "nbconvert", "ipykernel"]
 stage2 = [
   "fastapi", "uvicorn[standard]", "pydantic", "httpx", "python-multipart",
-  "python-dotenv", "pyyaml", "anthropic", "openai", "pyjwt[crypto]",
+  "python-dotenv", "pyyaml", "anthropic", "openai", "pyjwt[crypto]", "psycopg[binary,pool]",
 ]
 
 [tool.setuptools.packages.find]

@@ -26,6 +26,11 @@ class Settings:
     jwt_audience: str = field(default_factory=lambda: _env("JWT_AUDIENCE", "authenticated"))
     cors_origins: list[str] = field(default_factory=lambda: [o for o in (_env("CORS_ORIGINS", "http://localhost:5173") or "").split(",") if o])
     # limits (the contract in docs/stage2/m06-backend-api.md)
+    # storage: "local" (SQLite and a folder) or "postgres" (Supabase Postgres, with files in Supabase Storage or a folder)
+    store: str = field(default_factory=lambda: _env("STORE", "local"))
+    database_url: str | None = field(default_factory=lambda: _env("DATABASE_URL"))
+    blobs: str = field(default_factory=lambda: _env("BLOBS", "supabase" if _env("STORE") == "postgres" else "local"))
+    supabase_service_key: str | None = field(default_factory=lambda: _env("SUPABASE_SERVICE_KEY"))   # server side only; never in the frontend
     max_upload_bytes: int = 25 * 1024 * 1024
     job_timeout_s: float = 120.0
     sync_jobs: bool = False                  # tests run the pipeline inline

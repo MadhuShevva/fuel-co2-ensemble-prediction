@@ -108,7 +108,7 @@ python3.12 -m venv .venv && source .venv/bin/activate     # Python 3.10-3.12 rec
 pip install -e ".[explain,dev,notebooks]"
 
 bash scripts/get_public_dataset.sh     # download the public data into Dataset/Data/
-python -m pytest -q                    # 273 tests
+python -m pytest -q                    # 350 tests
 ```
 
 **Run the API locally** (development sign-in only; needs the served models in `Models/serving/`):
@@ -117,7 +117,10 @@ python -m pytest -q                    # 273 tests
 pip install -e ".[stage2]"      # FastAPI, uvicorn, PyJWT
 make api                        # http://localhost:8000/docs ; sign in with the header  Authorization: Bearer dev:alice
 curl localhost:8000/api/v1/sample    # public example report, no sign-in
+make test-pg                    # the API tests again on the Postgres store (starts a throwaway PostgreSQL if its binaries are installed)
 ```
+
+Accounts, row-level security and storage rules are SQL in `backend/migrations/`; `backend/.env.example` lists the settings for a Supabase deployment (keys go in `backend/.env`, never in chat or git).
 
 On macOS, XGBoost and LightGBM need `brew install libomp`. For everything including Stage II tools: `bash scripts/setup_mac.sh`.
 

@@ -8,7 +8,18 @@ Let people sign in, keep their own vehicles and reports private, and compare tri
 
 ## Status
 
-Not started. Decision taken: Supabase for Auth, Postgres and Storage.
+Built and evaluated on a real PostgreSQL server with a stand-in for Supabase's `auth` and `storage` schemas (see `evals/REPORT.md`). Decision taken: Supabase for Auth, Postgres and Storage.
+
+What exists: `backend/migrations/0001_schema.sql` (profiles, vehicles, uploads, reports, chat_messages, constraints, row-level security, sign-up trigger), `0002_storage.sql` (two private buckets and folder policies), `fuelco2_api/pgstore.py` (the Postgres store; every statement runs under the signed-in user's role so RLS also protects the backend's own queries), `blobs.py` (local folder or Supabase Storage), `migrations_lint.py` and `scripts/check_migrations.py` (static RLS check, runs in CI), `scripts/check_no_service_key.py` (frontend build scan), `rls_probe.py` (the attack matrix), `GET/PATCH /me`, `DELETE /account` with a receipt (also removes the sign-in user when Supabase is configured), `backend/.env.example`.
+
+What differs from the first draft, and why:
+
+* **Composite foreign keys.** Child tables reference `(id, owner_id)` of their parents, so a row cannot point at another user's vehicle, upload or report even when the service role is used by mistake (foreign-key checks ignore RLS).
+* **`column_mappings` is not created yet.** It arrives with M10; `uploads.mapping_id` is plain text until then. The lint treats any table added later the same way.
+* **Fuel types** are `petrol`, `diesel`, `other`; the API warns for the last two as specified.
+* **The backend's second lock.** The spec said RLS protects the browser; the backend uses the service connection. It now also switches to the `authenticated` role per statement, so a forgotten owner filter returns nothing. `mark_interrupted` is the one statement that runs unswitched.
+* **Not Supabase itself.** The stand-in copies `auth.uid()`, the three API roles and the storage helpers from Supabase's documentation. A variant of the harness that runs the attack matrix against a real Supabase test project is still to be written and run before launch.
+* **Not done here:** frontend auth screens and the social login (M9); the timed sign-up walkthrough; a keep-alive check for free-tier pausing (M11); the frontend-bundle key scan has no bundle to scan before M9.
 
 ## Scope
 

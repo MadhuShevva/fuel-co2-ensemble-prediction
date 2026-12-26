@@ -72,16 +72,16 @@ def test_raw_upload_is_deleted_after_processing_by_default(client, vehicle, sett
     assert not list((settings.data_dir / "files" / "alice" / "uploads").glob("*"))
 
 
-def test_raw_upload_is_kept_when_the_vehicle_says_so(client, vehicle, settings):
+def test_raw_upload_is_kept_when_the_vehicle_says_so(client, vehicle, stored_files):
     client.patch(f"/api/v1/vehicles/{vehicle['id']}", json={"keep_raw_days": 3}, headers=H())
     done(client, upload(client, vehicle["id"], csv_bytes(seed=7)))
-    assert len(list((settings.data_dir / "files" / "alice" / "uploads").glob("*"))) == 1
+    assert len(stored_files("alice", "uploads")) == 1
 
 
-def test_delete_removes_files_and_messages(client, vehicle, settings):
+def test_delete_removes_files_and_messages(client, vehicle, stored_files):
     rid = done(client, upload(client, vehicle["id"], csv_bytes(seed=8)))["report_ids"][0]
     client.post("/api/v1/chat", json={"report_id": rid, "question": "Why was my CO2 high?"}, headers=H())
-    files = lambda: list((settings.data_dir / "files" / "alice" / "reports").glob("*"))      # noqa: E731
+    files = lambda: stored_files("alice", "reports")      # noqa: E731
     assert len(files()) == 4
     assert client.delete(f"/api/v1/reports/{rid}", headers=H()).status_code == 204
     assert len(files()) == 2                                                                  # the other target's report remains

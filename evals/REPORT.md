@@ -1,6 +1,6 @@
 # Evaluation report
 
-Generated 2026-12-26 at commit `2544639` by `evals/make_report.py`. Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.
+Generated 2026-12-26 at commit `4e2f760` by `evals/make_report.py`. Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.
 
 ## M1 Model serving
 
@@ -182,3 +182,17 @@ Contract, isolation, limit and error-message gates are unit tests (`tests/api`, 
 | Ford_Transit_250_2023_(July_2023) | Class II | 7.95 | 16760.0 | 1 |
 
 **Not measured here.** (1) Isolation against two real Supabase users and row-level security: module 7, because this build uses a local SQLite and file store behind the same `Store` interface. (2) The load test does not include uploads, which are a one-worker queue by design. (3) Memory is for the sample-serving process; the upload path adds the training-peer reference and one trip's features. (4) A hosted free tier with 512 MB would need a measurement before deployment. (5) The generated TypeScript client is part of module 9.
+
+## M7 Accounts and vehicles
+
+Run on PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) with a stand-in for Supabase's `auth` and `storage` schemas (`backend/migrations/_test/supabase_shim.sql`), the real migrations, and the real policies.
+
+| Gate | Threshold | Measured | Status |
+|---|---|---|---|
+| Policies exist | no public table without row-level security or a policy, in the database and in the SQL files | 5 tables, 7 policies; without RLS: 0; without policy: 0; lint problems: 0 | pass |
+| Two-user isolation | no attempt reads, changes or creates anything of the other user | 63 attempts (30 as another user, 24 as an anonymous visitor); breaches: 0; 9 positive controls, failed: 0 | pass |
+| API suite on the Postgres store | passes unchanged | 147 passed, 0 failed (API and database tests) | pass |
+| Delete account | every row and file gone; other user untouched; deleting the sign-in user cascades | files 10 to 0; receipt {'vehicles': 2, 'uploads': 2, 'reports': 4, 'messages': 4, 'objects': 10}; other user keeps 2 vehicles | pass |
+| Service key not shipped | scanner finds nothing in the frontend build | no frontend exists before M9, so nothing was scanned (the scanner has its own tests) | not applicable yet |
+
+**Not measured here.** (1) The same tests against a real Supabase project: the stand-in copies Supabase's documented `auth.uid()`, roles and storage helpers, but it is not Supabase. `rls_probe.py` takes any connection string, but the harness that builds the test database applies the stand-in, so a variant that runs the probe against a real Supabase test project without it still has to be written and run before launch. (2) The Supabase Storage client and the Auth admin call were checked against a mocked transport only. (3) The timed sign-up walkthrough (new user to first report in 5 minutes) is manual. (4) Email verification and the social login are Supabase settings and are tested in M9.
