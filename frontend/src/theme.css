@@ -170,3 +170,11 @@ dialog::backdrop { background: rgba(16, 24, 40, 0.5); }
   .report-grid { grid-template-columns: minmax(0, 1fr) 380px !important; align-items: start; }
   .report-chat { position: sticky; top: 76px; }
 }
+
+/* Column mapping table (module 10): scrolls inside its panel on a phone, never the page */
+table.mapper { width: 100%; border-collapse: collapse; min-width: 640px; }
+table.mapper th, table.mapper td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.mapper thead th { font-size: 0.85rem; color: var(--text-dim); font-weight: 600; }
+table.mapper tbody th { font-weight: 600; min-width: 150px; }
+table.mapper select { min-width: 150px; }
+.attention { color: #8a4b00; font-weight: 600; }

@@ -326,7 +326,14 @@ def detect_app(columns: list[str]) -> str | None:
 
 
 # -- the suggester -----------------------------------------------------------------------------------------------------------------------------
-def suggest(columns: list[str], sample_rows: list[list[str]] | None = None) -> dict:
+def catalog(needed: list[str] | None = None) -> dict:
+    """What the mapping screen offers: every signal with its plain name, whether it is required to read the file, whether the served models need it
+    (`model_needs`: the list comes from the serving profile, `config.INPUT_SIGNALS` when not given) and the units that can be chosen (one source of truth for the UI)."""
+    needed_keys = {CANON_TO_KEY[c] for c in (C.INPUT_SIGNALS if needed is None else needed) if c in CANON_TO_KEY}
+    return {s: {"label": PLAIN[s], "required": s in REQUIRED_KEYS, "model_needs": s in needed_keys or s in REQUIRED_KEYS, "units": list(UNITS[s])} for s in SIGNALS}
+
+
+def suggest(columns: list[str], sample_rows: list[list[str]] | None = None, needed: list[str] | None = None) -> dict:
     """Propose a mapping. `sample_rows` are the first rows of the file (at most 50); without them only names are read."""
     columns = [str(c).strip() for c in columns][:400]
     rows = [list(map(str, r)) for r in (sample_rows or [])[:50]]
@@ -361,7 +368,8 @@ def suggest(columns: list[str], sample_rows: list[list[str]] | None = None) -> d
     for sig, (conf, c, why) in sorted(chosen.items(), key=lambda kv: list(SIGNALS).index(kv[0])):
         suggestions.append({"signal": sig, "column": c, "confidence": round(max(0.0, min(1.0, conf)), 2), "reason": why, "unit_guess": _unit_guess(sig, c, stats.get(c))})
     return {"suggestions": suggestions, "unmapped_columns": [c for c in columns if c not in used][:200],
-            "missing_signals": [s for s in SIGNALS if s not in chosen and (s in REQUIRED_KEYS or s != "fuel_rate")], "detected_app": detect_app(columns)}
+            "missing_signals": [s for s in SIGNALS if s not in chosen and (s in REQUIRED_KEYS or s != "fuel_rate")], "detected_app": detect_app(columns),
+            "catalog": catalog(needed)}
 
 
 def _looks_like(st: Stats) -> str:

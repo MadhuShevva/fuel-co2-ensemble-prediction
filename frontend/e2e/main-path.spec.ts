@@ -39,15 +39,29 @@ test("main path", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("a bad file is explained in words and nothing is analysed", async ({ page }) => {
+test("a file with other column names is not guessed at: the person is asked, and nothing is analysed", async ({ page }) => {
   await signIn(page);
   await addVehicle(page, "Bad file car");
   await page.getByRole("link", { name: "Bad file car" }).click();
   await page.getByRole("link", { name: "Upload a log" }).click();
   await page.getByLabel("Choose a CSV file").setInputFiles({ name: "notes.csv", mimeType: "text/csv", buffer: Buffer.from("name,colour\nbob,red\n".repeat(80)) });
+  await expect(page.getByRole("heading", { name: "Match your columns" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Use these columns/ })).toBeDisabled();
+  await expect(page.getByRole("link", { name: "Open your report" })).toHaveCount(0);
+});
+
+test("a file the model cannot use is explained in words and nothing is analysed", async ({ page }) => {
+  await signIn(page);
+  await addVehicle(page, "Thin file car");
+  await page.getByRole("link", { name: "Thin file car" }).click();
+  await page.getByRole("link", { name: "Upload a log" }).click();
+  const thin = "DateTime,Vehicle Speed [km.h-1],Engine Speed [rpm]\n" + Array.from({ length: 60 }, (_, i) => `2022-01-01 08:00:${String(i).padStart(2, "0")},${i % 30},${900 + i}`).join("\n") + "\n";
+  await page.getByLabel("Choose a CSV file").setInputFiles({ name: "thin.csv", mimeType: "text/csv", buffer: Buffer.from(thin) });
   const box = page.getByRole("alert", { name: /Problems that stopped/ });
   await expect(box).toBeVisible();
-  await expect(box).toContainText(/Upload a CSV file|rename|add a column/i);   // the message itself says what to do
+  await expect(box).toContainText(/has no column for/);
+  await expect(box).toContainText(/Choose them in the column step/);                       // the message itself says what to do
+  await expect(page.getByRole("button", { name: "Match the columns myself" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open your report" })).toHaveCount(0);
 });
 

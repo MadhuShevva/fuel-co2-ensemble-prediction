@@ -31,7 +31,11 @@ test("signed-in screens", async ({ page }) => {
   await page.getByRole("link", { name: "A11y car" }).click(); await page.getByRole("heading", { name: "Reports", exact: true }).waitFor();
   await check(page, "vehicle page");
   await page.getByRole("link", { name: "Upload a log" }).click(); await check(page, "upload");
+  // a file with an unfamiliar header opens the column-matching screen; one with the three basic names but little else is refused with a list of what is missing
   await page.getByLabel("Choose a CSV file").setInputFiles({ name: "x.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n1,2\n".repeat(80)) });
+  await page.getByRole("heading", { name: "Match your columns" }).waitFor(); await check(page, "column matching");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByLabel("Choose a CSV file").setInputFiles({ name: "thin.csv", mimeType: "text/csv", buffer: Buffer.from("DateTime,Vehicle Speed [km.h-1],Engine Speed [rpm]\n" + Array.from({ length: 60 }, (_, i) => `2022-01-01 08:00:${String(i).padStart(2, "0")},${i % 30},${900 + i}`).join("\n") + "\n") });
   await page.getByRole("alert", { name: /Problems that stopped/ }).waitFor(); await check(page, "upload with problems");
   await page.goto("/account"); await page.getByRole("heading", { name: "Account", exact: true }).waitFor(); await check(page, "account");
   await page.goto("/vehicles"); await page.getByRole("link", { name: "A11y car" }).click();

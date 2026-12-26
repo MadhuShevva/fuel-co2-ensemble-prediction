@@ -11,6 +11,7 @@ from collections import OrderedDict, defaultdict, deque
 from contextlib import asynccontextmanager
 
 import numpy as np
+import pandas as pd
 from fastapi import Depends, FastAPI, File, Form, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -294,7 +295,8 @@ def create_app(settings: Settings | None = None, verifier: auth_mod.Verifier | N
         request.app.state.limiter.check(f"suggest:{uid}", 240)
         if any(len(c) > 200 for c in body.columns) or any(len(r) > 400 or any(len(x) > 200 for x in r) for r in body.sample_rows):
             raise ApiError("invalid_request", "A column name or a cell is too long to be part of a log.")
-        return colmap.suggest(body.columns, body.sample_rows)
+        needed = request.app.state.models.predictor("co2", "estimate").missing_columns(pd.DataFrame())     # every signal the served model reads
+        return colmap.suggest(body.columns, body.sample_rows, needed)
 
     @app.post(API + "/mappings", status_code=201, tags=["mappings"])
     def create_mapping(body: MappingIn, request: Request, uid: str = Depends(user)):

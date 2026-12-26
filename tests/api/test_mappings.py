@@ -142,3 +142,16 @@ def test_a_mapping_deleted_before_the_job_runs_gives_a_plain_failure(client, veh
     else:
         pipeline.run_upload(s, client.app.state.models, settings, "alice", up["id"])
         assert s.get_upload("alice", up["id"])["status"] == "failed"
+
+
+def test_suggest_catalog_says_what_the_served_model_needs(client):
+    """The mapping screen must tell people up front which signals the analysis cannot do without; the list is the served profile's, not a copy."""
+    r = client.post("/api/v1/mappings/suggest", json={"columns": ["Device Time", "Speed (OBD)(mph)", "Engine RPM(rpm)"], "sample_rows": []}, headers=H())
+    assert r.status_code == 200
+    cat = r.json()["catalog"]
+    assert set(cat) >= {"time", "speed", "rpm", "maf", "map", "fuel_rate"}
+    needed = {k for k, v in cat.items() if v["model_needs"]}
+    assert {"time", "speed", "rpm", "maf", "map", "baro", "phi", "slope"} <= needed
+    assert not cat["fuel_rate"]["model_needs"]                                  # only the fuel report's history needs it, and that report is optional
+    assert all(v["required"] <= v["model_needs"] for v in cat.values())         # required to read the file always implies needed
+    assert {k for k, v in cat.items() if v["required"]} == {"time", "speed", "rpm"}

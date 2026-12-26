@@ -1,4 +1,4 @@
-import type { ChatAnswer, CompareRow, Focus, Me, Moment, Report, ReportSummary, Series, UploadState, Vehicle, VehicleIn } from "./types";
+import type { ChatAnswer, CompareRow, Focus, Me, MappingChoice, Moment, Report, ReportSummary, SavedMapping, Series, SuggestResponse, UploadState, Vehicle, VehicleIn } from "./types";
 
 // One small place for every call to the server. Errors always come back as ApiError with the server's plain-language message.
 export class ApiError extends Error {
@@ -57,8 +57,13 @@ export const api = {
   vehicles: () => request<Vehicle[]>("/vehicles"),
   addVehicle: (v: VehicleIn) => request<Vehicle>("/vehicles", { method: "POST", ...json(v) }),
   deleteVehicle: (id: string) => request<void>(`/vehicles/${id}`, { method: "DELETE" }),
+  // column mapping
+  suggestMapping: (columns: string[], sample_rows: string[][]) => request<SuggestResponse>("/mappings/suggest", { method: "POST", ...json({ columns, sample_rows }) }),
+  createMapping: (vehicle_id: string, name: string, mapping: MappingChoice) => request<SavedMapping & { mapping_id: string }>("/mappings", { method: "POST", ...json({ vehicle_id, name, mapping }) }),
+  mappings: (vid: string) => request<SavedMapping[]>(`/vehicles/${vid}/mappings`),
+  deleteMapping: (id: string) => request<void>(`/mappings/${id}`, { method: "DELETE" }),
   // uploads and reports
-  upload: (vid: string, file: File) => { const f = new FormData(); f.append("file", file); return request<{ upload_id: string; status: string; reused?: boolean }>(`/vehicles/${vid}/uploads`, { method: "POST", body: f }); },
+  upload: (vid: string, file: File, mappingId?: string) => { const f = new FormData(); f.append("file", file); if (mappingId) f.append("mapping_id", mappingId); return request<{ upload_id: string; status: string; reused?: boolean }>(`/vehicles/${vid}/uploads`, { method: "POST", body: f }); },
   getUpload: (id: string) => request<UploadState>(`/uploads/${id}`),
   reports: (vid: string) => request<ReportSummary[]>(`/vehicles/${vid}/reports`),
   report: (id: string) => request<Report>(`/reports/${id}`),
