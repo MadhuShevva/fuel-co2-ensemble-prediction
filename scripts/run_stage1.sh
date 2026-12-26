@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Reproduce all Stage I results on the public dataset.
 #   bash scripts/get_public_dataset.sh      # once
-#   bash scripts/run_stage1.sh              # STRIDE=1 for full resolution (slow), default 3
+#   bash scripts/run_stage1.sh              # STRIDE=1 for full resolution (slow), default 6 (the reported numbers; the robustness check uses 2x)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DATA="${DATA:-Dataset/Data}"
-STRIDE="${STRIDE:-3}"          # use every k-th second of the TRAINING rows (neighbouring seconds are near-duplicates)
+STRIDE="${STRIDE:-6}"          # use every k-th second of the TRAINING rows (neighbouring seconds are near-duplicates)
 export PYTHONPATH=src
 
 if [ "${SKIP_TUNE:-0}" != "1" ]; then

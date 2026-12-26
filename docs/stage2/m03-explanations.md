@@ -1,0 +1,69 @@
+# M3: Explanations (SHAP and LIME)
+
+**Depends on:** M1, M2. **Used by:** M4, M5, M9.
+
+## Purpose
+
+Say, for any second or any trip, which inputs the model relied on to produce its number, in words a driver understands, and say
+how much a second method agrees. These are explanations of the **model**, not of physical causes.
+
+## Status
+
+`explain.py` is done: exact SHAP via LightGBM native contributions (additivity error about 1e-15), exact SHAP for the Extension
+Stacking model as a weighted sum, LIME, plain-language feature names for every base, extended and long-context feature, cause
+groups ("Acceleration and braking", "Engine load", "Vehicle speed", ...), `top_drivers`, `agreement`, `group_effects`, `global_importance`.
+A unit test covers additivity for the stack. A one-off check found a plain name and a cause group for every feature of the base, extended and long profiles (no "Other"); it is not yet a test.
+
+## Scope
+
+In: per-second contributions, per-trip group effects, global importance, "moment" explanations (SHAP plus optional LIME) for one click,
+a stable JSON shape, caching of contributions per report.
+Out: counterfactual advice ("if you had braked later you would have saved X"). That would claim causation.
+
+## Contract
+
+`GET /api/v1/reports/{id}/moment?trip_id=&t=` (see M6) returns:
+
+```json
+{
+  "time": "08:03:10", "predicted": 3.41, "typical_prediction": 1.52,
+  "drivers": [{"meaning": "average engine load over the last 5 s", "effect": 0.8, "direction": "raised", "group": "Engine load"}],
+  "lime": {"local_r2": 0.41, "items": [{"meaning": "stop-and-go driving", "effect": 0.6}]},
+  "agreement": {"n_shared": 3, "n_lime": 8, "shared": ["average engine load over the last 5 s"]},
+  "caveat": "These are the factors the model relied on, not proven causes."
+}
+```
+
+Effects are in the target's units (g/s). `local_r2` is the fit of the LIME surrogate; when it is below 0.3 the response says the second method is weak and the agreement line is omitted from chat answers.
+
+## Data
+
+Contributions are computed on demand for the whole trip once per report and stored compressed in Storage (`reports/{id}/contrib.npz`), because the matrix is large (rows × features). Per-second moments are recomputed from it; LIME is computed only for the highest moment and for clicked moments, with a 5 s time limit.
+
+## Evaluation
+
+| Check | Gate |
+|---|---|
+| Additivity: base value plus contributions equals the model output | max error under 1e-6 on every served bundle (exists for the stack; add for LightGBM bundles) |
+| No "Other" group: every feature of every served bundle has a plain name and a cause group | test fails on any raw `x_` or `lc_` label |
+| SHAP versus LIME agreement | reported: mean share of LIME's top-8 found in SHAP's top-8 over 200 random held-out moments (this is the Stage II number to quote, not an assumption) |
+| Stability | the top-3 groups of a trip change by at most one position when the trip is resampled to 80 % of its seconds (bootstrap of seconds), reported |
+| Group effects sum | the signed group effects add up to the trip's total contribution within 1e-6 |
+| Runtime | trip of 3,600 s: SHAP under 3 s; LIME for one moment under 5 s |
+
+## Acceptance tests
+
+`test_shap_additivity_lightgbm_bundles`, `test_every_feature_has_plain_name_in_all_profiles` (to write; the one-off check passed),
+`test_group_effects_sum`, `test_moment_payload_schema`, `test_lime_timeout_returns_payload_without_lime`.
+
+## Tasks
+
+1. Add additivity and naming tests for the four serving bundles (0.5 day).
+2. Contribution cache (npz) and moment endpoint payload (0.5 day).
+3. SHAP-versus-LIME agreement and stability evaluation scripts (1 day).
+4. Wording review of the 40 or so feature descriptions with a non-expert reader (0.5 day).
+
+## Risks
+
+* Correlated inputs (engine load and manifold pressure) split their credit: always present groups first, single features second.
+* SHAP shows attribution on one model; two models with similar scores can disagree. Never present an explanation as a cause.

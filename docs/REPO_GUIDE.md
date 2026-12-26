@@ -8,7 +8,8 @@ One page that explains every part of this repository: what it is, why it exists 
 2. [`Co2_Notebook.ipynb`](../Co2_Notebook.ipynb) (or the fuel one): the whole analysis step by step, with plots, SHAP and LIME.
 3. [`docs/RESULTS.md`](RESULTS.md): the numbers in full, with the repeated-split check.
 4. [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) and `src/fuelco2/`: how the code works.
-5. [`docs/ROADMAP.md`](ROADMAP.md): what comes next (Stage II).
+5. [`docs/FORECAST.md`](FORECAST.md): how the 5-second forecast was chosen and tested.
+6. [`docs/ROADMAP.md`](ROADMAP.md) and [`docs/stage2/`](stage2/README.md): what comes next (Stage II, module by module).
 
 ## Map of the repository
 
@@ -39,11 +40,13 @@ Legend: **in git** means the file is committed; **generated** means a script cre
 | `evaluate.py` | MAE, MSE, RMSE, R² |
 | `train.py` | Train one model from the command line and save it |
 | `predict.py` | Forecast from a saved model |
-| `explain.py` | SHAP and LIME in plain language |
+| `explain.py` | SHAP and LIME in plain language, plain feature names and driver groups |
+| `diagnose.py` | Findings and tips from a trip's numbers (idling, hard driving, cold start, peers, data quality) |
+| `chat.py` | Grounded question answering: scope gate, number guard, LLM adapters, rule-based fallback |
 
 ### `tests/`
 
-`test_pipeline.py` and `conftest.py` (a small fake telemetry file). The tests check that trips are cut correctly, the target lines up with the right second,
+`test_pipeline.py`, `test_report_chat.py` and `conftest.py` (a small fake telemetry file). The tests check that trips are cut correctly, the target lines up with the right second,
 no feature can see the future, no fuel signal reaches the CO₂ model, splits never share a trip or vehicle, and the stack's SHAP values add up. Run with `python -m pytest -q`.
 
 ### `scripts/`
@@ -61,8 +64,10 @@ All tables behind the reported numbers; index in [`results/README.md`](../result
 | `REPO_GUIDE.md` | This page |
 | `RESULTS.md` | Findings, repeated-split check, feature ablation, caveats |
 | `ARCHITECTURE.md` | Code structure and design decisions |
-| `ROADMAP.md` | Stage I checklist and Stage II plan |
-| `STAGE2_PLAN.md` | Stage II architecture options and the chosen approach |
+| `FORECAST.md` | The search for a stronger 5-second forecast, selected by CV and tested once |
+| `ROADMAP.md` | Stage I checklist, Stage II pointer and research track |
+| `STAGE2_PLAN.md` | Short pointer to `stage2/` |
+| `stage2/` | Stage II specification: overview, modules M1 to M11, privacy and security, evaluation framework, research track |
 
 ### `Dataset/`
 
@@ -70,7 +75,7 @@ All tables behind the reported numbers; index in [`results/README.md`](../result
 
 ### `Models/`
 
-Saved Extension Stacking models (`Co2/`, `Fuel/`, one file per split) created by training. **Generated, not in git** (tens of MB each). The notebooks need them for the SHAP/LIME sections.
+Saved Extension Stacking models (`Co2/`, `Fuel/`, one file per split) created by training, and the small serving bundles in `Models/serving/` (current-second and 5-second-average LightGBM models used by the app). **Generated, not in git.** The notebooks need them for the SHAP/LIME sections.
 
 ### `archive/synthetic_data_run/`
 

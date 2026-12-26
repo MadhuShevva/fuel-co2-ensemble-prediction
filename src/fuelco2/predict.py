@@ -17,6 +17,7 @@ class Predictor:
         self.feature_cols = bundle["feature_cols"]
         self.target = bundle["target"]
         self.horizon = bundle["horizon"]
+        self.target_kind = bundle.get("target_kind", "point")
 
     @classmethod
     def load(cls, path: str | Path) -> "Predictor":
@@ -27,7 +28,8 @@ class Predictor:
         return bool(self.bundle.get("target_history", self.target == "fuel"))
 
     def missing_columns(self, raw: pd.DataFrame) -> list[str]:
-        return data.missing_input_signals(raw, need_fuel_history=self.needs_fuel_history)
+        return data.missing_input_signals(raw, need_fuel_history=self.needs_fuel_history,
+                                          need_geo=not self.bundle.get("drop_geo", False))
 
     def build_features(self, raw: pd.DataFrame, vehicle_class: str,
                        vehicle_id: str = "uploaded_vehicle") -> pd.DataFrame:
@@ -40,7 +42,8 @@ class Predictor:
         if trips.empty:
             raise ValueError("No usable trips: need at least 30 s of continuous data.")
         feats = features.add_features(trips, with_fuel_history=self.needs_fuel_history,
-                                      extended=bool(self.bundle.get("extended", False)))
+                                      extended=bool(self.bundle.get("extended", False)),
+                                      long_context=bool(self.bundle.get("long_context", False)))
         return feats.dropna(subset=self.feature_cols).copy()
 
     def predict(self, raw: pd.DataFrame, vehicle_class: str,
@@ -57,4 +60,5 @@ class Predictor:
             "predicted": pred,
             "target": C.TARGETS[self.target],
             "horizon_s": self.horizon,
+            "target_kind": self.target_kind,
         })

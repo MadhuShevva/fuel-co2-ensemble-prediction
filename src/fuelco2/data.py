@@ -99,6 +99,7 @@ def prepare_upload_frame(
     return segment_trips(clean(raw, C.INFERENCE_REQUIRED))
 
 
-def missing_input_signals(raw: pd.DataFrame, need_fuel_history: bool = False) -> list[str]:
-    needed = list(C.INPUT_SIGNALS) + ([C.FUEL_HISTORY_SIGNAL] if need_fuel_history else [])
+def missing_input_signals(raw: pd.DataFrame, need_fuel_history: bool = False, need_geo: bool = True) -> list[str]:
+    needed = [c for c in C.INPUT_SIGNALS if need_geo or c not in C.DROP_GEO]
+    needed += [C.FUEL_HISTORY_SIGNAL] if need_fuel_history else []
     return [c for c in needed if c not in raw.columns]

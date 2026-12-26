@@ -12,7 +12,8 @@ def _safe_name(col: str) -> str:
     return col.replace("[", "").replace("]", "").replace(".", "_").replace(" ", "_")
 
 
-def add_features(df: pd.DataFrame, with_fuel_history: bool = False, extended: bool = False) -> pd.DataFrame:
+def add_features(df: pd.DataFrame, with_fuel_history: bool = False, extended: bool = False,
+                 long_context: bool = False) -> pd.DataFrame:
     """Add engineered columns. `df` must already carry `trip_id` (see data.segment_trips)."""
     df = df.sort_values(["trip_id", "timestamp"]).reset_index(drop=True)
     g = df.groupby("trip_id")
@@ -67,6 +68,8 @@ def add_features(df: pd.DataFrame, with_fuel_history: bool = False, extended: bo
 
     if extended:
         df = _add_extended(df)
+    if long_context:
+        df = add_long_context(df, with_fuel_history)
 
     if with_fuel_history:
         gg = df.groupby("trip_id")[C.FUEL_HISTORY_SIGNAL]
@@ -116,15 +119,91 @@ def _add_extended(df: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([df, pd.DataFrame(new, index=df.index).drop(columns=[c for c in new if c in df.columns])], axis=1)
 
 
-def add_target(df: pd.DataFrame, target: str, horizon: int) -> pd.DataFrame:
-    """`y` = the target signal `horizon` seconds into the future, within the same trip."""
+TARGET_KINDS = ("point", "window")
+
+
+# Feature profiles: which engineered inputs a model uses. "long" is what the 5-second forecast app serves.
+PROFILES = {
+    "base": dict(extended=False, long_context=False, drop_geo=False),      # the 102/106 Stage I features
+    "extended": dict(extended=True, long_context=False, drop_geo=False),   # + air-flow physics, longer history
+    "long": dict(extended=True, long_context=True, drop_geo=True),         # + 1-2 minute context, no coordinates
+}
+
+
+def add_long_context(df: pd.DataFrame, with_fuel_history: bool = False) -> pd.DataFrame:
+    """Causal 15 s to 2 min context: rolling max/min, long means and spreads, speed and RPM change, recent
+    acceleration, braking, idling and stopping shares, stop count, hard events, altitude change.
+    With `with_fuel_history` it also adds rolling statistics of the fuel rate (names start with `fuel_`, so a CO2
+    model, which must never see fuel signals, drops them). Uses the current and past seconds of one trip only."""
+    spd, acc, rpm, maf = "Vehicle Speed [km.h-1]", "Acceleration [m.s-2]", "Engine Speed [rpm]", "Mass Air Flow Rate [g.s-1]"
+    src = {"spd": df[spd], "acc": df[acc], "rpm": df[rpm], "load": df["engine_load"], "maf": df[maf]}
+    tmp = pd.DataFrame({"trip_id": df["trip_id"], **{f"s_{k}": v for k, v in src.items()}})
+    tg = tmp.groupby("trip_id")
+    new = {}
+    for k in ("spd", "rpm", "load", "maf"):
+        for w in C.LC_MAXMIN_WINDOWS:
+            new[f"lc_{k}_rmax_{w}"] = tg[f"s_{k}"].transform(lambda s, w=w: s.rolling(w, min_periods=1).max())
+            new[f"lc_{k}_rmin_{w}"] = tg[f"s_{k}"].transform(lambda s, w=w: s.rolling(w, min_periods=1).min())
+    for k in src:
+        for w in C.LC_LONG_WINDOWS:
+            new[f"lc_{k}_rmean_{w}"] = tg[f"s_{k}"].transform(lambda s, w=w: s.rolling(w, min_periods=1).mean())
+            new[f"lc_{k}_rstd_{w}"] = tg[f"s_{k}"].transform(lambda s, w=w: s.rolling(w, min_periods=2).std()).fillna(0)
+    for w in (5, 10, 15, 30):
+        new[f"lc_dspd_{w}"] = df[spd] - tg["s_spd"].shift(w)
+    for w in (10, 30):
+        new[f"lc_drpm_{w}"] = df[rpm] - tg["s_rpm"].shift(w)
+    flags = pd.DataFrame({
+        "trip_id": df["trip_id"],
+        "accel": (df[acc] > 0.3).astype(float), "brake": (df[acc] < -0.3).astype(float),
+        "idle": df["is_idle"].astype(float), "low": (df[spd] < 20).astype(float),
+        "hard": (df["hard_accel"] + df["hard_brake"]).astype(float),
+    })
+    stopped = df[spd] < C.STOP_SPEED
+    flags["stop_event"] = (stopped & ~stopped.groupby(df["trip_id"]).shift(1, fill_value=False)).astype(float)
+    fg = flags.groupby("trip_id")
+    for w in (30, 60):
+        for k in ("accel", "brake", "idle", "low"):
+            new[f"lc_{k}_frac_{w}"] = fg[k].transform(lambda s, w=w: s.rolling(w, min_periods=1).mean())
+    new["lc_stops_60"] = fg["stop_event"].transform(lambda s: s.rolling(60, min_periods=1).sum())
+    new["lc_hard_60"] = fg["hard"].transform(lambda s: s.rolling(60, min_periods=1).sum())
+    if "Altitude [m]" in df:
+        for w in (15, 30):
+            new[f"lc_dalt_{w}"] = df["Altitude [m]"] - df.groupby("trip_id")["Altitude [m]"].shift(w)
+    if with_fuel_history:
+        fg2 = df.groupby("trip_id")[C.FUEL_HISTORY_SIGNAL]
+        for w in (15, 30, 60):
+            new[f"fuel_lc_mean_{w}"] = fg2.transform(lambda s, w=w: s.rolling(w, min_periods=1).mean())
+        new["fuel_lc_std_15"] = fg2.transform(lambda s: s.rolling(15, min_periods=2).std())
+        new["fuel_lc_max_30"] = fg2.transform(lambda s: s.rolling(30, min_periods=1).max())
+        new["fuel_lc_trend_10"] = (fg2.transform(lambda s: s.rolling(5, min_periods=1).mean())
+                                   - fg2.transform(lambda s: s.shift(5).rolling(5, min_periods=1).mean()))
+    add = pd.DataFrame(new, index=df.index).fillna(0).astype("float32")
+    return pd.concat([df, add.drop(columns=[c for c in add if c in df.columns])], axis=1)
+
+
+def add_target(df: pd.DataFrame, target: str, horizon: int, kind: str = "point") -> pd.DataFrame:
+    """`y` = what the model must predict, within the same trip.
+
+    kind="point":  the signal exactly `horizon` seconds ahead (Stage I definition).
+    kind="window": the MEAN of the signal over the next `horizon` seconds (t+1 .. t+horizon).
+                   Averages out second-to-second noise nobody can foresee, so it is far more predictable
+                   and is what a driver actually cares about ("how much will I burn in the next 5 s?").
+    """
+    if kind not in TARGET_KINDS:
+        raise ValueError(f"kind must be one of {TARGET_KINDS}")
     df = df.copy()
-    df["y"] = df.groupby("trip_id")[C.TARGETS[target]].shift(-horizon)
+    g = df.groupby("trip_id")[C.TARGETS[target]]
+    if kind == "window" and horizon > 0:
+        df["y"] = sum(g.shift(-k) for k in range(1, horizon + 1)) / horizon
+    else:
+        df["y"] = g.shift(-horizon)
     return df
 
 
-def feature_columns(df: pd.DataFrame, target: str) -> list[str]:
+def feature_columns(df: pd.DataFrame, target: str, drop_geo: bool = False) -> list[str]:
     drop = set(C.NON_FEATURES)
+    if drop_geo:
+        drop |= set(C.DROP_GEO)
     if target == "co2":
         drop |= set(C.CO2_EXTRA_NON_FEATURES)
     cols = []
@@ -152,12 +231,13 @@ def resolve_history(target: str, horizon: int, target_history: bool | None) -> b
 
 
 def build_training_frame(trips: pd.DataFrame, target: str, horizon: int,
-                         target_history: bool | None = None, extended: bool = False):
+                         target_history: bool | None = None, extended: bool = False, target_kind: str = "point",
+                         long_context: bool = False, drop_geo: bool = False):
     """Return (model_df, feature_cols): rows with a complete feature vector and a known target."""
     use_history = resolve_history(target, horizon, target_history)
-    feats = add_features(trips, with_fuel_history=use_history, extended=extended)
-    feats = add_target(feats, target, horizon)
-    cols = feature_columns(feats, target)
+    feats = add_features(trips, with_fuel_history=use_history, extended=extended, long_context=long_context)
+    feats = add_target(feats, target, horizon, target_kind)
+    cols = feature_columns(feats, target, drop_geo)
     if target == "fuel" and not use_history:
         cols = [c for c in cols if c != C.FUEL_HISTORY_SIGNAL and not c.startswith("fuel_lag")]
     model_df = feats.dropna(subset=cols + ["y", "trip_id"]).copy()

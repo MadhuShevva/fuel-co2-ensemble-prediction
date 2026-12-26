@@ -20,8 +20,10 @@ train / test
 bundle (.joblib: model, feature list, background rows, reference statistics)
    │  predict.py     raw telemetry in, forecast out
    │  explain.py     SHAP / LIME contributions in plain language
+   │  diagnose.py    trip report: findings, drivers, reliability, data warnings (JSON "facts")
+   │  chat.py        grounded chatbot: answers only from the facts, number guard, scope gate
    ▼
-metrics (evaluate.py)  ·  explanations
+metrics (evaluate.py)  ·  explanations  ·  trip report  ·  chat
 ```
 
 ## Modules
@@ -30,22 +32,27 @@ metrics (evaluate.py)  ·  explanations
 |---|---|
 | `config.py` | Constants: targets, limits for impossible values, windows, lags, seed |
 | `data.py` | Load, clean (timestamps, duplicates, invalid values, short gaps) and segment into trips |
-| `features.py` | Causal features (base and extended) and the future target; guarantees nothing leaks across trips |
+| `features.py` | Causal features (base, extended and long-context profiles) and the future target (single second or 5-second average); guarantees nothing leaks across trips |
 | `splits.py` | Group-aware train/test splits |
 | `models.py` | Model zoo, default and tuned parameters, `GroupedStacking` (Ridge meta-model on out-of-fold predictions) |
 | `evaluate.py` | MAE, MSE, RMSE, R² |
 | `train.py` | Command-line training of one model and saving its bundle |
 | `predict.py` | Inference from a saved bundle |
-| `explain.py` | Exact SHAP contributions (also for the stack), LIME, feature descriptions |
+| `explain.py` | Exact SHAP contributions (also for the stack), LIME, plain-language feature names and cause groups |
+| `diagnose.py` | Turns a trip's predictions and SHAP into a JSON report ("facts"): peer comparison, idling, cold start, speed, data-quality warnings, reliability |
+| `chat.py` | Grounded chat over that report: plug-in LLM clients, rule-based fallback, number guard (`ungrounded_numbers`), scope gate (`scope_check`) |
 
 ## Design decisions worth knowing
 
 * **Why group-aware everything.** Neighbouring seconds are almost identical, so a random row split would put near-copies of test rows in training and inflate scores. Splits and cross-validation keep whole trips or vehicles together.
 * **Why the stack is group-aware.** The meta-model is trained on out-of-fold predictions made by `GroupKFold`, so no trip or vehicle leaks between the base level and the meta level.
 * **Why SHAP is exact for the stack.** The meta-model is linear, so the SHAP values of the stack equal the weighted sum of its members' SHAP values.
+* **Two serving models.** The current-second estimate is the Extension Stacking bundle (R² about 0.9). The forecast is a tuned LightGBM on long-context features that predicts the 5-second average; the choice and its limits are in [FORECAST.md](FORECAST.md).
+* **The chatbot never computes.** It reads a fixed report; every number in a reply is checked against that report, and a failing reply is replaced by a rule-based answer.
 * **Fuel history.** The 5-second fuel forecast uses the recent fuel history; the current-second fuel model and the CO₂ models never see a fuel signal as input.
 
-## Tests (`tests/test_pipeline.py`)
+## Tests (`tests/`)
 
-Trip boundaries, target alignment, feature causality (changing future rows must not change earlier features), no fuel columns in
-CO₂ features, split integrity, ensemble construction, stacking training and SHAP additivity.
+63 tests: trip boundaries, target alignment (single-second and window targets), feature causality (changing future rows must not
+change earlier features, long-context features included), no fuel columns in CO₂ features, no GPS in the served profile, split integrity,
+ensemble construction, stacking training, SHAP additivity, report generation, the number guard and the scope gate.

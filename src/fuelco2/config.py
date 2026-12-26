@@ -85,3 +85,10 @@ EXT_STD_WINDOWS = (20, 30)
 EXT_LAGS = (8, 10)
 AIR_FUEL_RATIO = 14.7            # stoichiometric petrol; fuel ~ MAF * Phi / 14.7
 STOP_SPEED = 3                   # km/h below which the vehicle counts as stopped
+
+# Location inputs: dropped by the "long" feature profile. The public data were all recorded around Montreal, so
+# coordinates only let a model recognise places it saw, and would be out of range for a driver anywhere else.
+DROP_GEO = ["Latitude [deg]", "Longitude [deg]"]
+# Windows (seconds) used by the long-context features.
+LC_MAXMIN_WINDOWS = (15, 30, 60)
+LC_LONG_WINDOWS = (90, 120)

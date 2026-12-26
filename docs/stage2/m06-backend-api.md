@@ -1,0 +1,86 @@
+# M6: Backend API and report store
+
+**Depends on:** M1 to M5, M7, M8. **Used by:** M9.
+
+## Purpose
+
+A FastAPI service that owns the pipeline: it accepts an uploaded log for one of the user's vehicles, runs it through validation, analysis, models,
+explanations and diagnosis, stores a report, and serves the report, its time series, per-moment explanations and chat. It is also the **single source of truth for the contract** (OpenAPI).
+
+## Status
+
+Not started. Everything it calls exists as library code in `src/fuelco2/`.
+
+## Scope
+
+In: REST endpoints below, JWT verification of Supabase tokens, owner-scoped queries, background processing of uploads, report storage, OpenAPI file, request limits, structured logs.
+Out: user management (Supabase), the frontend, column mapping (M10; the API accepts an optional `mapping_id` from the start).
+
+## Contract (v1)
+
+All paths start with `/api/v1`. All except `/health` and `/sample` need `Authorization: Bearer <Supabase access token>`.
+
+| Method | Path | Purpose | Success |
+|---|---|---|---|
+| GET | `/health` | liveness, model manifest summary, package version | 200 |
+| GET | `/vehicles`, POST `/vehicles`, PATCH/DELETE `/vehicles/{id}` | vehicle CRUD (M7) | 200/201/204 |
+| POST | `/vehicles/{id}/uploads` | multipart CSV (max 25 MB, 200,000 rows), optional `mapping_id` | 202 `{upload_id, status}` |
+| GET | `/uploads/{id}` | status `queued | validating | analysing | done | failed` with `problems[]` | 200 |
+| GET | `/vehicles/{id}/reports` | list with headline, tone, totals, date | 200 |
+| GET | `/reports/{id}` | full `facts` JSON (M2 to M4) plus model manifest | 200 |
+| GET | `/reports/{id}/series?trip_id=&downsample=` | arrays: time, estimate, forecast, stays_as_now, measured (if any), speed | 200 |
+| GET | `/reports/{id}/moment?trip_id=&t=&lime=` | M3 payload | 200 |
+| POST | `/chat` | M5 request and response | 200 |
+| GET | `/reports/{id}/chat` | stored conversation | 200 |
+| DELETE | `/reports/{id}` | delete report, series, contributions, messages | 204 |
+| GET | `/sample` | cached report of the bundled sample trip, no login | 200 |
+| GET | `/compare?vehicle_id=&report_ids=` | trip-by-trip comparison of totals (M9 chart) | 200 |
+
+Errors use one shape: `{"error": {"code": "unsupported_columns", "message": "...plain words...", "details": {...}}}` with codes
+`unauthorised`, `not_found`, `too_large`, `not_csv`, `missing_columns`, `bad_sampling_rate`, `too_few_rows`, `unsupported_vehicle_class`, `rate_limited`, `internal`.
+Plain-language messages are part of the contract and tested.
+
+## Data
+
+Tables are defined in [m07-auth-and-vehicles.md](m07-auth-and-vehicles.md) (users, vehicles) and here:
+
+```
+uploads  (id, owner_id, vehicle_id, storage_path, original_name_hash, sha256, rows, status, problems jsonb, mapping_id, created_at, expires_at)
+reports  (id, owner_id, vehicle_id, upload_id, target, model_manifest jsonb, facts jsonb, series_path, contrib_path, created_at)
+```
+
+Series and contributions are files in Storage (Parquet or npz), not rows. Processing runs in a background task with a hard 120 s limit; a failed run stores `problems`, never a half report.
+Raw uploads are deleted after processing by default (setting per vehicle; maximum 30 days).
+
+## Evaluation
+
+| Check | Gate |
+|---|---|
+| Contract: OpenAPI schema validated; frontend client generated from it; contract tests for every endpoint | 100 % of endpoints have a success and a failure test |
+| Isolation: user A's token against user B's vehicle, upload, report, chat and sample deletes | always 404, never 403 or data; tested with two real Supabase test users |
+| End to end on the 14 held-out trips as uploads | all produce a report; totals equal the library result exactly |
+| Latency: 60-minute log from upload to `done` on the 2-core container | p95 under 30 s |
+| Limits: 26 MB file, 200,001 rows, wrong delimiter, binary file, empty file, BOM, semicolons, decimal commas | each gives the specified error code and message |
+| Load: 20 concurrent users with the sample | no 5xx, memory under the container limit |
+| Idempotence: same file uploaded twice | second upload reuses the sha256 and returns the same report |
+
+## Acceptance tests
+
+`tests/api/` with FastAPI `TestClient` and a fake JWT verifier for unit runs; a separate `make test-integration` runs against a Supabase test project (see M7). Includes
+`test_every_endpoint_requires_auth_except_health_and_sample`, `test_cross_user_access_returns_404`, `test_errors_have_plain_messages`, `test_upload_too_large`, `test_report_roundtrip_matches_library`, `test_delete_removes_files`.
+
+## Tasks
+
+1. Project layout `backend/` with settings, dependency-injected `ServingModels`, report builder using the library (1 day).
+2. Auth dependency: verify Supabase JWT (JWKS), extract user id (0.5 day).
+3. Upload endpoint and background pipeline with status and problems (1.5 days).
+4. Report, series, moment and chat endpoints (1.5 days).
+5. Report store: Postgres rows plus Storage files, deletion, expiry job (1 day).
+6. Error model, OpenAPI export, generated TypeScript client (0.5 day).
+7. Contract, isolation and limit tests; load test (1.5 days).
+
+## Risks
+
+* Long requests on free hosts: use background tasks and polling, keep the pipeline under 30 s for typical logs.
+* Free hosts restart often: keep no state in memory except the loaded models.
+* Row-level security mistakes are silent: the two-user isolation test is mandatory, not optional.

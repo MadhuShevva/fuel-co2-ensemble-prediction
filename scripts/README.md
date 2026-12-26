@@ -12,4 +12,6 @@ Run from the repository root with the environment active (`pip install -e ".[exp
 | `compare_models.py` | Train and score all models and ensembles; supports `--seeds`, `--stride`, `--horizons` |
 | `make_tables.py` | Turn the comparison CSV into `results/TABLES.md` |
 | `baseline.py` | Simple reference baselines |
-| `build_notebooks.py` | Regenerate the two Stage I notebooks from templates |
+| `forecast_experiments.py` | Early forecast experiments (feature sets, losses, targets) that led to the search |
+| `forecast_search.py` | The 5-second-average forecast search: grouped CV for selection, test scored once, bootstrap, serving bundles |
+| `build_notebooks.py` | Regenerate the two Stage I notebooks from templates (`FUELCO2_DATA` sets the data folder) |

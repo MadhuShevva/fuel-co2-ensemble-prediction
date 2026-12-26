@@ -158,3 +158,84 @@ def test_grouped_stacking_trains_and_shap_adds_up(raw_frame):
     g = train["trip_id"].values
     for tr, va in GroupKFold(3).split(train, groups=g):
         assert not set(g[tr]) & set(g[va])
+
+
+@pytest.mark.parametrize("target", ["co2", "fuel"])
+def test_window_target_is_mean_of_next_seconds_and_never_crosses_trips(trips, target):
+    """kind='window': y(t) = mean of the signal over t+1..t+5, inside one trip only; no input sees the future."""
+    model_df, cols = features.build_training_frame(trips, target, 5, target_kind="window")
+    col = C.TARGETS[target]
+    assert not model_df.empty and "y" not in cols
+    sig = trips.set_index(["trip_id", "timestamp"])[col]
+    for _, row in model_df.sample(min(40, len(model_df)), random_state=0).iterrows():
+        future = [sig.loc[(row["trip_id"], row["timestamp"] + pd.Timedelta(seconds=k))] for k in range(1, 6)]
+        assert row["y"] == pytest.approx(np.mean(future))
+
+
+def test_window_and_point_targets_differ_but_share_rows_count_logic(trips):
+    pt, _ = features.build_training_frame(trips, "co2", 5, target_kind="point")
+    wn, _ = features.build_training_frame(trips, "co2", 5, target_kind="window")
+    assert len(pt) == len(wn)                               # same availability: both need 5 s of future
+    assert not np.allclose(pt["y"].values, wn["y"].values)  # but not the same quantity
+    assert wn["y"].std() < pt["y"].std()                    # averaging removes noise
+
+
+# ---- long-context profile (the 5-second forecast app) ----------------------------------
+
+def test_long_context_features_are_causal(raw_frame):
+    """Changing signals AFTER second t must not change any long-context feature at or before t."""
+    from fuelco2 import data, features
+
+    trips = data.segment_trips(data.clean(raw_frame))
+    base = features.add_features(trips.copy(), with_fuel_history=True, extended=True, long_context=True)
+    trip = base["trip_id"].iloc[0]
+    ts = base.loc[base["trip_id"] == trip, "timestamp"]
+    cut = ts.iloc[len(ts) // 2]
+    altered = trips.copy()
+    m = (altered["trip_id"] == trip) & (altered["timestamp"] > cut)
+    rng = np.random.RandomState(2)
+    for c in ["Vehicle Speed [km.h-1]", "Engine Speed [rpm]", "Acceleration [m.s-2]", "Mass Air Flow Rate [g.s-1]",
+              "Altitude [m]", "Fuel Rate1 [g.s-1]"]:
+        altered.loc[m, c] = altered.loc[m, c] * rng.uniform(0.5, 1.5, m.sum())
+    new = features.add_features(altered, with_fuel_history=True, extended=True, long_context=True)
+    a = base[(base["trip_id"] == trip) & (base["timestamp"] <= cut)].set_index("timestamp")
+    b = new[(new["trip_id"] == trip) & (new["timestamp"] <= cut)].set_index("timestamp")
+    cols = [c for c in a.columns if c.startswith(("lc_", "fuel_lc_"))]
+    assert len(cols) > 60
+    np.testing.assert_allclose(a[cols].values.astype(float), b[cols].values.astype(float), equal_nan=True)
+
+
+def test_long_profile_co2_has_no_fuel_or_location_inputs(trips):
+    prof = features.PROFILES["long"]
+    _, cols = features.build_training_frame(trips, "co2", 5, None, prof["extended"], "window",
+                                            prof["long_context"], prof["drop_geo"])
+    assert not any(c.startswith(("fuel_", "fuel_lc")) or c == "Fuel Rate1 [g.s-1]" for c in cols)
+    assert not set(C.DROP_GEO) & set(cols)
+    assert any(c.startswith("lc_") for c in cols)
+
+
+def test_long_profile_fuel_uses_fuel_history_but_not_location(trips):
+    prof = features.PROFILES["long"]
+    _, cols = features.build_training_frame(trips, "fuel", 5, None, prof["extended"], "window",
+                                            prof["long_context"], prof["drop_geo"])
+    assert any(c.startswith("fuel_lc_") for c in cols) and "fuel_lag1" in cols
+    assert not set(C.DROP_GEO) & set(cols)
+
+
+def test_long_profile_trains_and_predicts_without_gps_columns(raw_frame, tmp_path):
+    csv_dir = tmp_path / "Dataset"
+    for (cls, exp), g in raw_frame.groupby(["vehicle_class", "experiment_id"]):
+        (csv_dir / cls).mkdir(parents=True, exist_ok=True)
+        g.drop(columns=["vehicle_class", "vehicle_id", "experiment_id"]).to_csv(csv_dir / cls / f"{exp}.csv", index=False)
+    args = parse(["--data-dir", str(csv_dir), "--target", "co2", "--horizon", "5", "--split", "trip", "--model", "lgbm",
+                  "--features", "long", "--target-kind", "window", "--out-dir", str(tmp_path / "Models")])
+    result = run(args)
+    assert result["metrics"]["R2"] > 0.5 and result["target_kind"] == "window"
+    predictor = Predictor.load(tmp_path / "Models" / "Co2" / "lgbm_trip_h5_win.joblib")
+    assert predictor.target_kind == "window" and predictor.bundle["drop_geo"] is True
+    upload = raw_frame[raw_frame["vehicle_id"] == "B"].drop(
+        columns=["vehicle_class", "vehicle_id", "experiment_id", "CO2 Rate [g.s-1]", "CO2 Conc. [%]", "CO2 Conc. [ppm]",
+                 "CO2 Conc. [mg.m-3]", "CO2 Rate [kg.s-1]", "Latitude [deg]", "Longitude [deg]"])
+    assert predictor.missing_columns(upload) == []          # a log without coordinates is accepted
+    out = predictor.predict(upload, C.VEHICLE_CLASSES[0])
+    assert (out["target_kind"] == "window").all() and (out["predicted"] >= 0).all() and len(out) > 300

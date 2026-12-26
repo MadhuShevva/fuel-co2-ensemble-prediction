@@ -1,0 +1,63 @@
+{
+  "reference": {
+    "all": {
+      "mean_rate": 1.1516182067458138,
+      "p90_rate": 2.9879193951952683,
+      "per_km": 177.3845831024914,
+      "n_rows": 286600
+    },
+    "Class I - HEV": {
+      "mean_rate": 0.46920405208190635,
+      "p90_rate": 2.1613982793655255,
+      "per_km": 68.524366545297,
+      "n_rows": 125534
+    },
+    "Class I - ICEV": {
+      "mean_rate": 1.5565514537742517,
+      "p90_rate": 3.1660964872057,
+      "per_km": 279.6770544985219,
+      "n_rows": 141187
+    },
+    "Class II": {
+      "mean_rate": 2.585033778121379,
+      "p90_rate": 5.284249314931173,
+      "per_km": 238.65451867087432,
+      "n_rows": 19879
+    }
+  },
+  "target": "co2",
+  "horizon": 5,
+  "target_kind": "window",
+  "split": "vehicle",
+  "model_name": "lgbm",
+  "metrics": {
+    "MSE": 0.5910559633504445,
+    "RMSE": 0.7688016410950516,
+    "MAE": 0.5256260914983267,
+    "R2": 0.5950614932511528
+  },
+  "tuned_params": {
+    "lgbm": {
+      "num_leaves": 63,
+      "n_estimators": 500,
+      "max_depth": 10,
+      "learning_rate": 0.02,
+      "min_child_samples": 100,
+      "subsample": 0.7,
+      "colsample_bytree": 0.3,
+      "reg_lambda": 5.0,
+      "subsample_freq": 1
+    }
+  },
+  "quick": false,
+  "grouped_stacking": false,
+  "target_history": false,
+  "features": "long",
+  "extended": true,
+  "long_context": true,
+  "drop_geo": true,
+  "package_version": "0.1.0",
+  "n_train": 123155,
+  "n_test": 40291,
+  "seconds": 15.2
+}

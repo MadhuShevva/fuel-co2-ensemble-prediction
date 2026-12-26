@@ -37,7 +37,9 @@ def run(args) -> dict:
     t0 = time.time()
     trips = data.prepare_training_frame(args.data_dir)
     history = {"default": None, "on": True, "off": False}[args.target_history]
-    model_df, cols = features.build_training_frame(trips, args.target, args.horizon, history, args.features == "extended")
+    prof = features.PROFILES[args.features]
+    model_df, cols = features.build_training_frame(trips, args.target, args.horizon, history, prof["extended"], args.target_kind,
+                                                   prof["long_context"], prof["drop_geo"])
     use_history = features.resolve_history(args.target, args.horizon, history)
     if args.max_trips:
         keep = model_df["trip_id"].drop_duplicates().head(args.max_trips)
@@ -71,16 +73,17 @@ def run(args) -> dict:
     metrics = regression_metrics(y_test, pred)
     print("  metrics:", {k: round(v, 5) for k, v in metrics.items()})
 
-    tag = f"{args.model}_{args.split}_h{args.horizon}"
+    tag = f"{args.model}_{args.split}_h{args.horizon}" + ("_win" if args.target_kind == "window" and args.horizon > 0 else "")
     out_dir = Path(args.out_dir) / args.target.upper().replace("CO2", "Co2").replace("FUEL", "Fuel")
     out_dir.mkdir(parents=True, exist_ok=True)
     bundle = {
         "background": X_train.sample(min(500, len(X_train)), random_state=C.SEED).values,
         "reference": reference_stats(model_df),
-        "model": model, "feature_cols": cols, "target": args.target, "horizon": args.horizon,
+        "model": model, "feature_cols": cols, "target": args.target, "horizon": args.horizon, "target_kind": args.target_kind,
         "split": args.split, "model_name": args.model, "metrics": metrics,
         "test_groups": list(test_groups), "tuned_params": tuned, "quick": args.quick,
-        "grouped_stacking": args.grouped_stacking, "target_history": use_history, "extended": args.features == "extended", "package_version": __version__,
+        "grouped_stacking": args.grouped_stacking, "target_history": use_history, "features": args.features, "extended": prof["extended"], "long_context": prof["long_context"],
+        "drop_geo": prof["drop_geo"], "package_version": __version__,
         "n_train": int(len(X_train)), "n_test": int(len(X_test)),
     }
     if not args.no_save:
@@ -99,13 +102,16 @@ def parse(argv=None):
     p.add_argument("--data-dir", required=True)
     p.add_argument("--target", choices=list(C.TARGETS), required=True)
     p.add_argument("--horizon", type=int, default=5, choices=C.SUPPORTED_HORIZONS)
+    p.add_argument("--target-kind", choices=features.TARGET_KINDS, default="point",
+                   help="point = value exactly h s ahead (Stage I); window = mean over the next h s (more predictable)")
     p.add_argument("--split", choices=["trip", "vehicle"], default="vehicle")
     p.add_argument("--model", choices=models.ALL_MODELS, default="ext_stacking")
     p.add_argument("--out-dir", default="Models")
     p.add_argument("--target-history", choices=["default", "on", "off"], default="default",
                    help="fuel model only: feed recent fuel-rate history (default: on, as in the notebooks)")
-    p.add_argument("--features", choices=["base", "extended"], default="extended",
-                   help="base = the 102/106 Stage 1 features; extended adds air-flow physics and longer history")
+    p.add_argument("--features", choices=list(features.PROFILES), default="extended",
+                   help="base = the 102/106 Stage 1 features; extended adds air-flow physics and longer history; "
+                        "long adds 1-2 minute context and drops GPS coordinates (the 5-second forecast app uses this)")
     p.add_argument("--tune", action="store_true", help="random-search the base learners first")
     p.add_argument("--grouped-stacking", action="store_true",
                    help="use trip-grouped folds for the stacking meta-learner (notebooks used plain 3-fold)")

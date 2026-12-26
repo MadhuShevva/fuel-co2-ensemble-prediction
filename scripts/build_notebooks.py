@@ -23,13 +23,14 @@ Two tasks are evaluated for **{label}**:
 
 | Task | Horizon | Meaning |
 |---|---|---|
-| Forecast | T+5 s | the rate five seconds ahead (the report's main task) |
+| Forecast | T+5 s | the rate in the single second five seconds ahead (the report's main task; sections 1 to 7) |
 | Estimate | T+0 s | the rate in the current second, from the current sensor signals |
+| Forecast, 5-second average | T+1..T+5 s | the mean rate over the next five seconds, which is what the app serves (section 8) |
 
 Everything is evaluated on **unseen trips** and on **unseen vehicles**; random row splits are never used.
 """
 
-SETUP = '''import sys, json, warnings
+SETUP = '''import os, sys, json, warnings
 from pathlib import Path
 import numpy as np, pandas as pd, matplotlib.pyplot as plt, joblib
 
@@ -40,7 +41,7 @@ from fuelco2 import config as C, data, features, splits, models, explain
 from fuelco2.evaluate import regression_metrics
 
 TARGET = "{target}"
-DATA_PATH = Path("Dataset/Data")          # public Processed Data (see scripts/get_public_dataset.sh)
+DATA_PATH = Path(os.environ.get("FUELCO2_DATA", "Dataset/Data"))   # public data (see scripts/get_public_dataset.sh)
 HIST = {hist}                              # fuel forecast sees recent fuel-rate history (as in the report)
 plt.rcParams.update({{"figure.dpi": 110, "axes.spines.top": False, "axes.spines.right": False}})
 '''
@@ -201,9 +202,54 @@ print(f"Highest-emission moment in the sample ({kind}-wise model): measured {sam
 shap_top = explain.top_drivers(contrib[i], row, b["feature_cols"], k=8)
 display(pd.DataFrame({"LIME": [f"{x['meaning']}: {x['effect']:+.3f}" for x in lime["items"]],
                       "SHAP": [f"{x['meaning']}: {x['effect']:+.3f}" for x in shap_top][:len(lime["items"])]}))
-print("agreement:", explain.agreement(shap_top, lime))'''
+agr = explain.agreement(shap_top, lime)
+print(f"agreement: {agr['n_shared']} of the {agr['n_lime']} top LIME factors are also top SHAP factors:")
+for c in agr["shared_features"]:
+    print("  -", explain.describe_feature(c))'''
 
-CONC_MD = """## 8. Conclusions
+WIN_MD = """## 8. Forecasting the 5-second average (what the app serves)
+Section 6 forecasts a *single second* 5 s ahead, which depends on a driver action that is not in the past signals. The app
+forecasts the **mean rate over the next 5 seconds** instead. The search over target designs, long-context features, tuning,
+model families and blends is documented in `docs/FORECAST.md`; models were chosen by grouped cross-validation on the training
+split only and scored **once** on the held-out data. R2 on different targets is not comparable with section 6."""
+
+WIN_CODE = '''ft = pd.read_csv("results/forecast_search_test.csv")
+ft = ft[ft["target"] == TARGET].copy()
+names_w = {"naive_now": "Stays as now (persistence)", "stage1_point": "Stage I model, single-second target",
+           "stage1_window": "Stage I model, 5-second-average target"}
+ft["Model"] = ft["model"].map(lambda m: names_w.get(m, "Served model (" + m + ")"))
+ft = ft.rename(columns={"R2_w5": "R2 on 5-s average", "MAE_w5": "MAE on 5-s average (g/s)", "R2_y5": "R2 on single second"})
+display(ft.set_index(["split", "Model"])[["R2 on 5-s average", "MAE on 5-s average (g/s)", "R2 on single second"]].round(3))'''
+
+WIN_BOOT_CODE = '''bt = pd.read_csv("results/forecast_search_test_bootstrap.csv")
+bt = bt[(bt["target"] == TARGET) & (bt["cluster"] == "trip_id")]
+bt = bt.rename(columns={"winner_minus": "served model minus", "scored_on": "scored on", "gain": "R2 gain", "ci_lo": "CI low", "ci_hi": "CI high"})
+display(bt[["split", "served model minus", "scored on", "R2 gain", "CI low", "CI high"]].round(3).set_index(["split", "served model minus", "scored on"]))
+print("A gain is clear only when its interval excludes zero (cluster bootstrap over trips).")'''
+
+WIN_FIG_CODE = '''from IPython.display import Image
+Image(filename="results/forecast_search_cv_vs_test.png", width=760)'''
+
+WIN_SHAP_CODE = '''kind_ = "Co2" if TARGET == "co2" else "Fuel"
+f = Path("Models/serving") / kind_ / "lgbm_vehicle_h5_win.joblib"
+if f.exists():
+    b = joblib.load(f)
+    prof = features.PROFILES["long"]
+    mdf, cols_w = features.build_training_frame(trips, TARGET, 5, None, prof["extended"], "window", prof["long_context"], prof["drop_geo"])
+    _, te, _, _ = splits.split(mdf, "vehicle")
+    smp = te.sample(min(2000, len(te)), random_state=0)
+    Xs = smp[b["feature_cols"]].values
+    contrib_w, base_w = explain.contributions(b["model"], Xs)
+    err = float(np.abs(contrib_w.sum(1) + base_w - b["model"].predict(Xs)).max())
+    print(f"served forecast model: {len(b['feature_cols'])} inputs, no GPS; SHAP additivity error {err:.1e}")
+    ge = pd.DataFrame(contrib_w, columns=b["feature_cols"]).abs().mean().groupby(explain.group_of).sum()
+    (ge / ge.sum()).sort_values().plot.barh(figsize=(7, 4), color="#3B82F6")
+    plt.xlabel("share of total SHAP effect (unseen-vehicle sample)"); plt.title("What drives the 5-second-average forecast")
+    plt.tight_layout(); plt.show()
+else:
+    print("serving model not found; create it with the command in docs/FORECAST.md")'''
+
+CONC_MD = """## 9. Conclusions
 * The pipeline is leakage-checked (unit tests), evaluated on unseen trips **and** unseen vehicles, and reproducible
   from the public dataset with the commands in the README.
 * **Estimating the current second is accurate; forecasting 5 s ahead is much harder.** Short-horizon driver actions
@@ -211,7 +257,9 @@ CONC_MD = """## 8. Conclusions
 * The ensembles are compared with the best single model above; the size and sign of the difference are reported
   exactly as measured, including over repeated random splits.
 * SHAP and LIME show which operating-state signals drive the predictions. They describe the model, not physical causation.
-* **Stage II** will serve this model through a FastAPI backend, a dashboard and a chatbot grounded in these results."""
+* **The app forecasts the 5-second average**, not a single second (section 8): about R2 0.6 to 0.65 on held-out data, with most of
+  the gain coming from the change of target rather than the model, and a plain "stays as now" baseline that is hard to beat on some vehicles.
+* **Stage II** (accounts, vehicle logs, API, dashboard, grounded chatbot) is specified in `docs/stage2/`."""
 
 
 def build(target: str, label: str, title: str, hist: bool):
@@ -222,7 +270,7 @@ def build(target: str, label: str, title: str, hist: bool):
     c += [md(DATA_MD), code(DATA_CODE), md(EDA_MD), code(EDA_CODE), md(FEAT_MD), code(FEAT_CODE)]
     c += [md(SPLIT_MD), code(SPLIT_CODE), md(TUNE_MD), code(TUNE_CODE), md(RES_MD), code(RES_CODE), code(RES0_CODE),
           code(PLOT_CODE), code(FIND_CODE), md(ROB_MD), code(ROB_CODE), md(XAI_MD), code(XAI_CODE), code(GROUP_CODE),
-          code(LIME_CODE), md(CONC_MD)]
+          code(LIME_CODE), md(WIN_MD), code(WIN_CODE), code(WIN_BOOT_CODE), code(WIN_FIG_CODE), code(WIN_SHAP_CODE), md(CONC_MD)]
     nb["cells"] = c
     nb["metadata"] = {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"}}
     return nb

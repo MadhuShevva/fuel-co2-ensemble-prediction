@@ -55,7 +55,19 @@ ENGINEERED_WORDS = {
     "elapsed": "time since the trip started",
     "cold_start": "cold-start period (first 3 minutes)",
     "hour": "hour of day",
+    # extended features
+    "air_fuel_est": "fuel flow estimated from air intake",
+    "maf_per_rpm": "air intake per engine revolution",
+    "speed_sq": "speed squared (air-drag demand)",
+    "accel_pos": "acceleration (only when speeding up)",
+    "accel_neg": "braking (only when slowing down)",
+    "x_acc_max_10": "strongest acceleration in the last 10 s",
+    "x_spd_max_30": "highest speed in the last 30 s",
+    "x_secs_since_stop": "time since the last stop",
+    "x_dist_since_stop": "distance since the last stop",
 }
+EXT_KEYS = {"spd": "Vehicle Speed [km.h-1]", "acc": "Acceleration [m.s-2]", "rpm": "Engine Speed [rpm]",
+            "load": "engine_load", "afe": "air_fuel_est"}
 
 # Feature -> cause group, used to say "most of the extra emission comes from X".
 GROUP_OF = {
@@ -79,6 +91,10 @@ GROUP_OF = {
     "Longitude [deg]": "Road and environment", "hour": "Road and environment",
     "trip_distance": "Road and environment",
     "Fuel Rate1 [g.s-1]": "Recent fuel rate",
+    "air_fuel_est": "Engine load and air flow", "maf_per_rpm": "Engine load and air flow",
+    "speed_sq": "Vehicle speed", "accel_pos": "Acceleration and braking", "accel_neg": "Acceleration and braking",
+    "x_acc_max_10": "Acceleration and braking", "x_spd_max_30": "Vehicle speed",
+    "x_secs_since_stop": "Stops and idling", "x_dist_since_stop": "Stops and idling",
 }
 
 
@@ -88,10 +104,14 @@ def _safe(col: str) -> str:
 
 _SAFE_TO_RAW = {_safe(c): c for c in list(SIGNAL_WORDS) + list(C.LAG_SOURCE_COLUMNS)}
 _SUFFIX = re.compile(r"^(?P<base>.+?)_(?:(?P<kind>lag|rmean|rstd)_(?P<n>\d+))$")
+_EXT = re.compile(r"^x_(?P<key>spd|acc|rpm|load|afe)_(?P<kind>lag|rmean|rstd|ewm)_(?P<n>\d+)$")
 
 
 def parse_feature(name: str) -> tuple[str, str | None, int | None]:
     """Split a feature name into (base signal, kind, n); kind is lag/rmean/rstd or None."""
+    e = _EXT.match(name)
+    if e:
+        return EXT_KEYS[e["key"]], e["kind"], int(e["n"])
     m = _SUFFIX.match(name)
     if m:
         base = _SAFE_TO_RAW.get(m["base"], m["base"])
@@ -101,10 +121,49 @@ def parse_feature(name: str) -> tuple[str, str | None, int | None]:
     return name, None, None
 
 
+_LC_SIGNAL = {"spd": ("vehicle speed", "Vehicle speed"), "acc": ("acceleration", "Acceleration and braking"),
+              "rpm": ("engine speed", "Engine speed / gear choice"), "load": ("engine load", "Engine load and air flow"),
+              "maf": ("air intake flow", "Engine load and air flow")}
+_LC_STAT = {"rmax": "highest {w} over the last {n} s", "rmin": "lowest {w} over the last {n} s",
+            "rmean": "average {w} over the last {n} s", "rstd": "variability of {w} over the last {n} s"}
+_LC_SIGNAL_RE = re.compile(r"^lc_(?P<k>spd|acc|rpm|load|maf)_(?P<s>rmax|rmin|rmean|rstd)_(?P<n>\d+)$")
+_LC_FRAC = {"accel": ("speeding up", "Acceleration and braking"), "brake": ("braking", "Acceleration and braking"),
+            "idle": ("idling", "Idling"), "low": ("driving slower than 20 km/h", "Vehicle speed")}
+_LC_FRAC_RE = re.compile(r"^lc_(?P<k>accel|brake|idle|low)_frac_(?P<n>\d+)$")
+_LC_DELTA_RE = re.compile(r"^lc_d(?P<k>spd|rpm|alt)_(?P<n>\d+)$")
+_LC_DELTA = {"spd": ("speed", "Acceleration and braking"), "rpm": ("engine speed", "Engine speed / gear choice"),
+             "alt": ("altitude (hills)", "Road and environment")}
+_FUEL_LC_RE = re.compile(r"^fuel_lc_(?P<s>mean|std|max|trend)_(?P<n>\d+)$")
+_FUEL_LC = {"mean": "average fuel rate over the last {n} s", "std": "variability of the fuel rate over the last {n} s",
+            "max": "highest fuel rate in the last {n} s", "trend": "recent trend of the fuel rate (last 5 s vs the 5 s before)"}
+
+
+def _lc(name: str) -> tuple[str, str] | None:
+    """Plain-language description and cause group of the long-context features (see features.add_long_context)."""
+    if m := _LC_SIGNAL_RE.match(name):
+        word, group = _LC_SIGNAL[m["k"]]
+        return _LC_STAT[m["s"]].format(w=word, n=m["n"]), group
+    if m := _LC_FRAC_RE.match(name):
+        word, group = _LC_FRAC[m["k"]]
+        return f"share of the last {m['n']} s spent {word}", group
+    if m := _LC_DELTA_RE.match(name):
+        word, group = _LC_DELTA[m["k"]]
+        return f"change in {word} over the last {m['n']} s", group
+    if name == "lc_stops_60":
+        return "number of stops in the last minute", "Stops and idling"
+    if name == "lc_hard_60":
+        return "hard accelerations and brakings in the last minute", "Acceleration and braking"
+    if m := _FUEL_LC_RE.match(name):
+        return _FUEL_LC[m["s"]].format(n=m["n"]), "Recent fuel rate"
+    return None
+
+
 def describe_feature(name: str) -> str:
     """'Vehicle_Speed_km_h-1_rmean_5' -> 'average vehicle speed over the last 5 s'."""
     if name.startswith("class_"):
         return f"vehicle type ({name[6:]})"
+    if (lc := _lc(name)):
+        return lc[0]
     base, kind, n = parse_feature(name)
     word = SIGNAL_WORDS.get(base) or ENGINEERED_WORDS.get(base) or base
     if kind == "lag":
@@ -113,12 +172,16 @@ def describe_feature(name: str) -> str:
         return f"average {word} over the last {n} s"
     if kind == "rstd":
         return f"variability of {word} over the last {n} s"
+    if kind == "ewm":
+        return f"smoothed {word} (recent seconds weighted most, span {n} s)"
     return word
 
 
 def group_of(name: str) -> str:
     if name.startswith("class_"):
         return "Vehicle type"
+    if (lc := _lc(name)):
+        return lc[1]
     base, _, _ = parse_feature(name)
     return GROUP_OF.get(base, "Other")
 

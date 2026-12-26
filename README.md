@@ -8,7 +8,8 @@ from on-board (OBD) and portable-emissions (PEMS) telemetry. Five tree-based reg
 ensembles and explained with SHAP and LIME.
 
 > B.Tech final-year project, CSE (Data Science), CVR College of Engineering, Hyderabad.
-> **Stage I (data, models, ensembles, explainability) is complete.** Stage II (API, dashboard, chatbot, deployment) is planned: see [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Stage I (data, models, ensembles, explainability, the 5-second-average forecast and the grounded explanation/chat layer) is complete.**
+> **Stage II** (accounts, vehicle logs, API, dashboard, chatbot, deployment) is specified module by module in [docs/stage2/](docs/stage2/README.md); see also [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Results at a glance
 
@@ -17,7 +18,24 @@ ensembles and explained with SHAP and LIME.
 | **Estimate the current second** (R², unseen trips / unseen vehicles) | 0.95 / 0.90 | 0.91 / 0.92 |
 | **Forecast 5 seconds ahead** (R², unseen trips / unseen vehicles) | 0.35 / 0.41 | 0.43 / 0.35 |
 
+*The forecast row is the Stage I single-second target. The app forecasts the **average of the next 5 seconds** (R² 0.59-0.65 on its own target); see the next section and [docs/FORECAST.md](docs/FORECAST.md).*
+
 *Final model: Extension Stacking. Ensembles beat the best single model only slightly (about +0.01 to +0.03 R², mostly on unseen vehicles); see the table below and [docs/RESULTS.md](docs/RESULTS.md).*
+
+## The 5-second-average forecast (what the app serves)
+
+A single second 5 s ahead depends on a driver action that is not in the past signals, so it is a poor target. The app forecasts the **mean rate over the next 5 seconds** instead. Models were chosen by 5-fold grouped cross-validation inside the training split and scored **once** on the held-out data ([docs/FORECAST.md](docs/FORECAST.md), [results/forecast_search_test.csv](results/forecast_search_test.csv)).
+
+R² on the 5-second-average target, held-out data (cluster-bootstrap CIs in [docs/FORECAST.md](docs/FORECAST.md)):
+
+| Target, unseen | "Stays as now" | Stage I single-second model | Stage I model, window target | **Served model** (tuned LightGBM, long context, no GPS) |
+|---|---|---|---|---|
+| CO₂, vehicles | 0.554 | 0.500 | 0.585 | **0.593** |
+| CO₂, trips | 0.498 | 0.638 | 0.654 | **0.654** |
+| Fuel, vehicles | 0.573 | 0.519 | 0.657 | **0.652** |
+| Fuel, trips | 0.378 | 0.550 | 0.614 | **0.634** |
+
+Most of the gain over the Stage I model comes from changing the target; the search over losses, features, model families and blends added at most +0.02 and only one of the four gains is statistically clear. On a plug-in hybrid (Chevrolet Volt) simply persisting the current rate beats the model, which is the starting point of the planned regime-aware work.
 
 ## How it works
 
@@ -64,17 +82,18 @@ More: [all models and metrics](results/TABLES.md), [findings, repeated-split che
 | Rerun an experiment | [`scripts/`](scripts/) (index: [scripts/README.md](scripts/README.md)) |
 | Understand the data | [`Dataset/README.md`](Dataset/README.md) |
 | Get a guide to every file in the repo | [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md) |
-| See what is next | [`docs/ROADMAP.md`](docs/ROADMAP.md) |
+| Understand the 5-second forecast and how it was chosen | [`docs/FORECAST.md`](docs/FORECAST.md) |
+| See what is next (Stage II specs) | [`docs/stage2/`](docs/stage2/README.md), [`docs/ROADMAP.md`](docs/ROADMAP.md) |
 
 ```
 .
 ├── Co2_Notebook.ipynb          Stage I notebook for the CO₂ target (executed)
 ├── Fuel_Notebook.ipynb         Stage I notebook for the fuel target (executed)
-├── src/fuelco2/                the pipeline: data, features, splits, models, evaluate, explain, train, predict
+├── src/fuelco2/                the pipeline: data, features, splits, models, evaluate, explain, diagnose, chat, train, predict
 ├── tests/                      unit tests: trips, target alignment, no-leakage, splits, stacking, SHAP
 ├── scripts/                    command-line experiments and setup helpers
 ├── results/                    every table behind the numbers above
-├── docs/                       REPO_GUIDE, ARCHITECTURE, RESULTS, ROADMAP, STAGE2_PLAN
+├── docs/                       REPO_GUIDE, ARCHITECTURE, RESULTS, FORECAST, ROADMAP, stage2/ (module specs)
 ├── Dataset/                    data folder (files downloaded by a script, not committed)
 ├── Models/                     saved models (created by training, not committed)
 └── archive/                    notes on an earlier run that must not be quoted
@@ -89,7 +108,7 @@ python3.12 -m venv .venv && source .venv/bin/activate     # Python 3.10-3.12 rec
 pip install -e ".[explain,dev,notebooks]"
 
 bash scripts/get_public_dataset.sh     # download the public data into Dataset/Data/
-python -m pytest -q                    # 20 tests
+python -m pytest -q                    # 63 tests
 ```
 
 On macOS, XGBoost and LightGBM need `brew install libomp`. For everything including Stage II tools: `bash scripts/setup_mac.sh`.
@@ -112,7 +131,7 @@ python -m fuelco2.train --data-dir Dataset/Data --target co2 --horizon 5 --split
 ## Limitations
 
 * The public data is small (74 trips, 27 vehicles), so single-split scores move by a few hundredths; the ranking of the ensembles should be read from the repeated-split check.
-* Forecasting 5 s ahead is intrinsically limited: the driver's next actions are not in the past signals.
+* Forecasting 5 s ahead is intrinsically limited: the driver's next actions are not in the past signals. A search of target designs, long-context features, tuning, blends and a small MLP found the gain comes from the 5-second-average target, not the model ([docs/FORECAST.md](docs/FORECAST.md)).
 * SHAP and LIME describe what the model relies on, not physical causation.
 * Reported numbers use every 6th second of the training rows (`STRIDE=6`); test sets are complete.
 
