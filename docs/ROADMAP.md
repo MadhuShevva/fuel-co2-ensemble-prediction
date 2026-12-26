@@ -24,7 +24,14 @@ Build order: backend and grounded chatbot first, then the frontend, then the col
 - [x] M7 Accounts and vehicles (all gates pass on PostgreSQL with a Supabase stand-in; real Supabase project run and auth screens open)
 - [x] M8 Upload and validation (corpus, repair-fidelity, fuzz and speed gates pass; five-reader message check and vehicle-scope warning open)
 - [x] M9 Frontend (component, browser, axe, 360 px, key-scan and Lighthouse gates pass on a local stack; five-person usability study, real Supabase sign-in and Lighthouse on the free host open)
-- [ ] M10 Column mapping, M11 Deploy and CI
+- [x] M10 Column mapping (built; unit-conversion and swapped-speed/RPM gates pass; held-out name recall 71.4 % vs 75 %, value-based fallback and presets (1 of 3 apps) NOT met; usability study open)
+- [ ] M11 Deploy and CI
+
+Follow-ups found by M10 (not scheduled):
+- A reduced-signal model. The served model reads 15 signals; a typical phone-app log has about 8, so such a file is refused today. This is the largest limit on who can use the app.
+- Value-based speed detection (speed found in 41 % of files with names scrambled; vehicle speed and GPS speed look the same by value). Sampling rows across the head of the file instead of the first 50 lifts engine speed to 100 % in a post-hoc check but not speed.
+- Presets for Car Scanner and OBD Fusion need real exports from those apps.
+- More held-out column names from apps not in the set, to test the recall gate again with names the author has not read.
 
 ## Research track (after Stage II)
 1. Leakage-controlled benchmark: random rows vs unseen trips vs unseen vehicles.

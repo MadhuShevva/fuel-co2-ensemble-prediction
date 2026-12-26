@@ -244,6 +244,42 @@ def m9_section(res: dict) -> str:
         "**Not measured here.** Lighthouse ran on this machine's localhost against the production build, not on the free host (re-run after M11). Sign-in with a real Supabase project was not exercised (the app was tested with the developer sign-in, which production builds refuse). The usability study needs five people and a stopwatch. The hosted language model was never called from the browser tests: the chat shows rule-based answers.", ""])
 
 
+GATE_PRESET = 0.02
+
+
+def m10_section(res: dict) -> str:
+    g, nm, vf, vs, un, sw, tq = res["gates"], res["names"], res["value_fallback"], res["value_fallback_spread_post_hoc"], res["units"], res["swapped"], res["torque"]
+    ok = lambda b: "pass" if b else "NOT MET"  # noqa: E731
+    pc = lambda x: f"{x * 100:.1f} %"  # noqa: E731
+    t, d, ft = nm["test"], nm["dev"], nm["first_test_run"]["result"]
+    mr = nm["test_miss_reasons"]
+    worst_torque = max(r["rel_error"] for r in tq["files"])
+    return "\n".join([
+        "## M10 Column mapping", "",
+        "Suggestions are read from column names (and units in the header), then from the first values; nothing is applied until the person confirms. What is stored is a name and a unit for each signal, never values.", "",
+        "| Gate | Threshold | Measured | Status |", "|---|---|---|---|",
+        f"| Names, held-out half | top-1 at least {pc(nm['gate']['top1_test'])}, precision above 0.8 confidence at least {pc(nm['gate']['precision_confident_test'])}, recall of definite positives at least {pc(nm['gate']['recall_definite_test'])} "
+        f"({t['names']} names from other apps than the tuning half) | top-1 {pc(t['top1'])}; precision {pc(t['precision_confident'])} ({t['confident_predictions']} confident); recall {pc(t['recall_definite'])} ({t['definite_positives']} definite positives) | {ok(g['names'])} |",
+        f"| Value fallback (names scrambled, first 50 rows) | speed and engine speed both found in at least {pc(vf['gate'])} of {vf['files']} real files | speed {pc(vf['speed'])}, engine speed {pc(vf['rpm'])}, both {pc(vf['both'])}; never above 0.7 confidence: {vf['never_above_0_7']} | {ok(g['value_fallback'])} |",
+        f"| Unit conversions | every unit against its definition, and a real trip written in each unit and read back, within {un['gate'] * 100:.1f} % | {un['pairs_against_reference']} unit pairs against the definitions (worst {un['worst_reference_error'] * 100:.6f} %); {un['trip_cases']} real-trip round trips (worst {un['worst_trip_error'] * 100:.6f} %) | {ok(g['unit_conversions'])} |",
+        f"| Swapped columns | speed and engine speed swapped on purpose are flagged in at least {pc(sw['gate'])} of {sw['files']} real files, and no clean file is flagged | {pc(sw['speed_rpm_flagged'])} flagged; clean files wrongly flagged: {len(sw['clean_files_wrongly_flagged'])} | {ok(g['swapped_columns'])} |",
+        f"| Presets | the three most common free apps import with zero manual steps and the CO2 total is within {pc(GATE_PRESET)} | Torque (Android) only: {sum(r['all_columns_zero_step'] for r in tq['files'])}/{len(tq['files'])} files with every Torque-named column right at 0.8 or more, worst total change {worst_torque * 100:.4f} %; 1 of 3 apps tested | {ok(g['presets'])} |",
+        f"| Usability | five people map an unfamiliar file in under 2 minutes | {res['usability']['status']} (`{res['usability']['sheet']}`) | open |", "",
+        "**Names.** The held-out half was run once, at commit " + f"`{nm['first_test_run']['commit']}`" + f" (top-1 {pc(ft['top1'])}, precision {pc(ft['precision_confident'])}, recall {pc(ft['recall_definite'])}); the held-out result is " + ("different now" if nm["code_changed_since_first_test_run"] else "unchanged since") +
+        f". The tuning half scores top-1 {pc(d['top1'])}, which says nothing about new names because it was used to tune. The author had read every source before writing the aliases, so the held-out half is not blind. "
+        f"The recall gate is missed by one name (20 of 28 found, 21 needed). All {len(mr['second_column_for_a_signal_already_assigned'])} missed definite positives are of one kind: a header row that holds a second column for a signal that went to another column "
+        f"({'; '.join(x.split('  (')[0] for x in mr['second_column_for_a_signal_already_assigned'])}). The suggester assigns a signal to one column, so a twin is counted missed; a person would leave it or choose. "
+        "That is how the protocol counts and the gate was not changed. One non-signal (" + "; ".join(mr["wrong_signal_for_a_non_signal"]) + ") was proposed as engine temperature at low confidence (0.57, so it would be asked, not applied).", "",
+        f"**Value fallback.** Engine speed is found in {pc(vf['rpm'])} of files but vehicle speed in {pc(vf['speed'])} (as speed or its GPS twin: {pc(vf['speed_or_gps_twin'])}). "
+        "Vehicle speed and GPS speed hold nearly the same numbers, so they cannot be told apart by values, and the first 50 rows are often a car standing still. "
+        f"Post hoc (chosen after this run failed, so it is evidence and not a result): 50 rows spread over the first 800 rows give engine speed {pc(vs['rpm'])} but speed only {pc(vs['speed'])} (speed or GPS twin {pc(vs['speed_or_gps_twin'])}). "
+        "Files with no readable names will mostly need the person to choose speed by hand; that is what the screen asks for.", "",
+        f"**Swapped columns.** Speed and engine speed are caught by range (the front door refuses the file and says so). Other swaps are not: air flow with manifold pressure {pc(sw['maf_map_flagged'])} flagged, intake air with ambient air temperature {pc(sw['intake_ambient_flagged'])} flagged (similar ranges; the file is accepted). These pairs are measured, not gated.", "",
+        f"**Presets.** A real Torque export has no entry for acceleration, Phi, road slope or engine temperature, which the served model reads, so today such a file is still refused at analysis with the list of what is missing. "
+        "In this test those four stayed under the models' own names. Only Torque's real header names were collected; Car Scanner and OBD Fusion were not tested, so the preset gate is not met.", "",
+        "**Not measured here.** The five-person usability check. The set of names comes from public sources and is small; it says nothing about coverage of apps not in it.", ""])
+
+
 def main() -> None:
     parts = [f"# Evaluation report", "", f"Generated {date.today().isoformat()} at commit `{_commit()}` by `evals/make_report.py`. "
              "Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.", ""]
@@ -274,6 +310,9 @@ def main() -> None:
     m9 = HERE / "results" / "m9.json"
     if m9.exists():
         parts.append(m9_section(json.loads(m9.read_text())))
+    m10 = HERE / "results" / "m10.json"
+    if m10.exists():
+        parts.append(m10_section(json.loads(m10.read_text())))
     (HERE / "REPORT.md").write_text("\n".join(parts))
     print("wrote", HERE / "REPORT.md")
 

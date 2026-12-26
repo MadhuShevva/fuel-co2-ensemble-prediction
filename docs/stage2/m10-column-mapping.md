@@ -8,7 +8,7 @@ Real OBD logs rarely use the column names of the training data. This module lets
 
 ## Status
 
-Not started. Decision taken: separate module, built after the core app works, so the core can be evaluated on clean data first. The upload contract already accepts an optional `mapping_id` so the module plugs in without changes to M6.
+Built (26 Dec 2026). Decision taken: separate module, built after the core app worked, so the core could be evaluated on clean data first. Gates met: unit conversions, swapped speed/RPM. Gates NOT met, reported as such: held-out name recall (71.4 % against 75 %), value-based fallback (speed 41 %, engine speed 82 % against 80 % for both), presets (1 of 3 apps tested). Usability study open. Details in [As built](#as-built) and `evals/REPORT.md`.
 
 ## Scope
 
@@ -60,3 +60,25 @@ Suggestions never auto-apply: the user sees a table (their column, our signal, u
 * A confident wrong suggestion is worse than none: confirm-by-user is mandatory and the preview shows values.
 * Units are guessed from ranges and can be ambiguous (kPa versus bar): ask when the guess is below 0.8 confidence.
 * The labelled set is small and from public sources: say so in the evaluation and do not claim general coverage.
+
+## As built
+
+**Files.** `src/fuelco2/mapping.py` (suggester, units, validation, application), `ingest.py` (reads a saved mapping before name matching), `backend/fuelco2_api/{app,store,pgstore,pipeline}.py`, `backend/migrations/0003_column_mappings.sql`, `frontend/src/{lib/csvPeek.ts,components/ColumnMapper.tsx,pages/Upload.tsx}`, `evals/{m10_names.py,run_m10.py,data/m10_labelled_names.json}`.
+
+**How it works.** The browser reads the header and up to 50 rows of the chosen file (nothing leaves the device at this point), sends them to `POST /mappings/suggest`, and shows the result. If every required signal is already found under the models' own names at 0.8 confidence or more, the file is uploaded as before. Otherwise the person sees a table (signal, their column, unit, first values, a status written as an icon, a word and a colour) and confirms once. The confirmed choice is saved for the vehicle (`POST /mappings`: names and units only; unknown keys, values and duplicate columns are refused) and the upload carries its `mapping_id`. Next time the saved choice can be picked and the header check is skipped. A failed upload for missing columns or swapped columns offers "Match the columns myself" with the same file still in the page.
+
+**Suggester.** Names are read as tokens (each signal has a rule with needed words, vocabulary, forbidden words and a base confidence; extra words lower it), the unit in the header is read only when it is a known unit, then values are checked (a column named speed whose values contradict it is capped at 0.45 with a reason). A column with no usable name can be proposed from its values alone, never above 0.7. One column serves one signal and one signal one column. Below 0.8 the screen says "Please check" and shows the reason.
+
+**Units.** Speed (km/h, mph, m/s, knots), pressure (kPa, bar, psi, hPa, mbar, Pa, inHg, mmHg), temperature (°C, °F, K), air flow (g/s, kg/h, lb/min, g/min), altitude (m, ft), acceleration (m/s², g, km/h per s), time (date and time, elapsed s or ms), fuel rate (g/s; mL/s, L/h, L/min, gal/h, gal/min using the density of the vehicle's fuel type). Each conversion is written to the `cleaning_log`.
+
+**What the served model needs.** The catalog returned with every suggestion marks which signals the served CO2 model reads (`model_needs`, taken from the serving profile, not a copy). The three signals required to read a file (time, vehicle speed, engine speed) are not all the model needs: it reads 15 signals. The screen therefore treats all of them as needed and will not continue with one missing, instead of letting the analysis stop afterwards. A log with only speed and engine speed is still refused; a model that needs fewer signals is not part of this module (see ROADMAP).
+
+**Deviations from the spec, with reasons.**
+1. L/100 km is not an accepted fuel-rate unit: it is a consumption per distance, not a rate, and converting it needs the speed of the same row.
+2. The swapped-columns gate is gated on speed and engine speed only (the case the spec names). Air flow with manifold pressure, and intake with ambient air temperature, have similar ranges, are not caught (0 % flagged, measured and reported).
+3. The preset gate asks for the three most common free apps. Only Torque (Android) has real header names collected; Car Scanner and OBD Fusion are not built, because there are no real exports to test them against. The gate is reported as not met.
+4. A swapped speed/RPM file now fails with `bad_numbers` (message says the columns look swapped) where it used to fail with `too_many_out_of_range`. No new error code was added.
+5. `uploads.mapping_id` changed from text to uuid with a composite foreign key (`on delete set null (mapping_id)`), so a deleted mapping cannot leave a dangling id.
+6. The suggest response gained `catalog` and `detected_app` (additive; the TypeScript client was regenerated).
+
+**Evaluation protocol and its limits.** The labelled set (305 names, from 11 public sources) was written before the suggester and split by source into a tuning half (113 names) and a held-out half (192 names). The author had read every source before writing the aliases, so the held-out half is not blind; it is a check against new apps, not a blind test. The held-out half was run once (`evals/results/m10_first_test_run.json`, with the commit). Most names are not signals, so accuracy is reported next to recall of the names that are.

@@ -42,6 +42,7 @@ metrics (evaluate.py)  ·  explanations  ·  trip report  ·  chat
 | `explain.py` | Exact SHAP contributions (also for the stack), LIME, plain-language feature names and cause groups |
 | `facts.py` | Every number about a trip, computed once (`TripFacts`): totals, idle, events, peaks, peer comparison, data quality; findings and answers quote only these |
 | `diagnose.py` | Turns `TripFacts` and SHAP into a JSON report ("facts"): `build_findings` (peer comparison, idling, hard driving, cold start, speed, measured-versus-model, data warnings; thresholds from `config.FINDINGS`), `check_findings` (evidence and language lint), reliability |
+| `mapping.py` | Stage II M10: matches an upload's columns to the signals the models read. `suggest` reads names (tokens, header units) and then values and never applies anything; `validate` keeps only names and units; `apply` renames and converts units before `ingest` checks the numbers; `catalog` tells the screen which signals the served model needs |
 | `chat.py` | Grounded chat over that report: plug-in LLM clients, rule-based fallback, number guard (`ungrounded_numbers`), scope gate (`scope_check`), injection and fault-request refusal (`risk_check`), honest not-in-report answers, facts sanitiser (`sanitise_facts`) |
 
 ## Frontend (`frontend/`, Stage II M9)
@@ -54,6 +55,7 @@ React 18, TypeScript and Vite; TanStack Query for server data; React Router; Rec
 | `src/components/` | `TimeChart` (four lines, show/hide, zoom, keyboard path), `MomentPanel` (SHAP drivers of one second, optional LIME check), `ChatPanel`, `ReportSections` |
 | `src/auth/AuthProvider.tsx` | Supabase sign-in when built with a public URL and key (lazy chunk); a development sign-in only outside production builds |
 | `src/data/source.ts` | One interface over the public sample and signed-in reports, so every screen works for both |
+| `src/components/ColumnMapper.tsx`, `src/lib/csvPeek.ts` | M10: reads the header and first rows of the chosen file in the browser, asks the server for suggestions, and shows the table the person confirms; a saved choice skips it |
 | `src/lib/downsample.ts` | At most 1,500 points per line, keeping each bucket's lowest and highest point |
 | `e2e/` | Playwright in real Chrome: main path, axe on every screen, 360 px |
 
@@ -70,6 +72,6 @@ Rules the code follows: the screens never compute new figures (they format, conv
 
 ## Tests (`tests/`)
 
-387 Python tests plus 46 component tests and 9 browser tests in `frontend/` (including `tests/test_ingest_m8.py`: the 45-kind damaged-file corpus on a synthetic trip, repair fidelity, escaping, random corruptions, a 200,000-row speed check; `tests/pg`: the SQL schema, constraints and cascades, a 63-attempt row-level-security attack matrix, both stores under one contract test, the Supabase storage client on a mocked transport; and including `tests/api`: contract, authentication, isolation between users, upload limits and error messages, chat and sample; a coverage test fails if any endpoint lacks a success and a failure test): trip boundaries, target alignment (single-second and window targets), feature causality (changing future rows must not
+454 Python tests plus 70 component tests and 13 browser tests in `frontend/` (the 454 include `tests/test_mapping.py`, 57 tests of the M10 column suggester, units and mapping application, and `tests/api/test_mappings.py`) (including `tests/test_ingest_m8.py`: the 45-kind damaged-file corpus on a synthetic trip, repair fidelity, escaping, random corruptions, a 200,000-row speed check; `tests/pg`: the SQL schema, constraints and cascades, a 63-attempt row-level-security attack matrix, both stores under one contract test, the Supabase storage client on a mocked transport; and including `tests/api`: contract, authentication, isolation between users, upload limits and error messages, chat and sample; a coverage test fails if any endpoint lacks a success and a failure test): trip boundaries, target alignment (single-second and window targets), feature causality (changing future rows must not
 change earlier features, long-context features included), no fuel columns in CO₂ features, no GPS in the served profile, split integrity,
 ensemble construction, stacking training, SHAP additivity (stack and the four served bundles), plain names for every feature, explanation payloads (LIME timeout, failure, weak fit), the contribution cache, findings on constructed trips with injected behaviour and the evidence/tip/language lint, report generation, the number guard and the scope gate.

@@ -125,8 +125,8 @@ make test-pg                    # the API tests again on the Postgres store (sta
 ```bash
 make web-install                # once
 make web-dev                    # http://localhost:5173 ; "Try the sample" needs no sign-in; a development sign-in appears only outside production builds
-make web-test                   # type-check, lint, 46 component tests
-make eval-m9                    # 9 browser tests in real Chrome (axe, 360 px, main path), Lighthouse, key scan; needs the model bundles
+make web-test                   # type-check, lint, 70 component tests
+make eval-m9                    # 13 browser tests in real Chrome (axe, 360 px, main path, column matching), Lighthouse, key scan; needs the model bundles
 ```
 
 Accounts, row-level security and storage rules are SQL in `backend/migrations/`; `backend/.env.example` lists the settings for a Supabase deployment (keys go in `backend/.env`, never in chat or git).
@@ -153,6 +153,7 @@ python -m fuelco2.train --data-dir Dataset/Data --target co2 --horizon 5 --split
 * The public data is small (74 trips, 27 vehicles), so single-split scores move by a few hundredths; the ranking of the ensembles should be read from the repeated-split check.
 * Forecasting 5 s ahead is intrinsically limited: the driver's next actions are not in the past signals. A search of target designs, long-context features, tuning, blends and a small MLP found the gain comes from the 5-second-average target, not the model ([docs/FORECAST.md](docs/FORECAST.md)).
 * SHAP and LIME describe what the model relies on, not physical causation.
+* The app can match differently named columns and units (mph, psi, °F, ...), but the served model reads 15 signals; a log with only speed, engine speed and a few more is refused with the list of what is missing. A model for such logs is not built yet.
 * Reported numbers use every 6th second of the training rows (`STRIDE=6`); test sets are complete.
 
 ## Team

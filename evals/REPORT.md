@@ -1,6 +1,6 @@
 # Evaluation report
 
-Generated 2026-12-26 at commit `4bc1008` by `evals/make_report.py`. Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.
+Generated 2026-12-26 at commit `02d09e9` by `evals/make_report.py`. Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.
 
 ## M1 Model serving
 
@@ -218,14 +218,37 @@ The React app, tested in a real Chrome against the real API with the real model 
 
 | Gate | Threshold | Measured | Status |
 |---|---|---|---|
-| Component tests | every Vitest test passes (loading, empty, error and success states from fixtures) | 46/46 (downsample.test.ts 6, more.test.tsx 11, pages.test.tsx 14, report.test.tsx 15) | pass |
-| End to end | sign in, add a vehicle, upload, see the report, click a moment, ask three questions (one off topic), reload keeps the chat, delete the report; a bad file is explained in words; another user cannot open the report | a11y.spec.ts 4/4, main-path.spec.ts 3/3, responsive.spec.ts 2/2 | pass |
+| Component tests | every Vitest test passes (loading, empty, error and success states from fixtures) | 70/70 (csvPeek.test.ts 9, downsample.test.ts 6, mapping.test.tsx 15, more.test.tsx 11, pages.test.tsx 14, report.test.tsx 15) | pass |
+| End to end | sign in, add a vehicle, upload, see the report, click a moment, ask three questions (one off topic), reload keeps the chat, delete the report; a bad file is explained in words; another user cannot open the report | a11y.spec.ts 4/4, main-path.spec.ts 4/4, mapping.spec.ts 3/3, responsive.spec.ts 2/2 | pass |
 | Accessibility | axe (WCAG 2.0/2.1 A and AA, contrast included) finds no serious or critical issue on every screen; keyboard-only run; chart has a text alternative | a11y.spec.ts 4 tests | pass |
 | Responsive | no horizontal scroll at 360 px on every screen, signed in and out | responsive.spec.ts 2 tests | pass |
 | Number integrity | every number on the report screen is found in the API payloads | passed, passed | pass |
 | Down-sampling | at most 1,500 points per series; the highest and lowest points are kept | downsample.test.ts 6 tests | pass |
-| Service key not shipped | the production build holds no service-role key | scan clean; script and style total 187.6 kB gzip | pass |
+| Service key not shipped | the production build holds no service-role key | scan clean; script and style total 190.8 kB gzip | pass |
 | Performance | Lighthouse mobile on /sample: performance at least 85, first contentful paint under 2 s | median performance 100 (runs 100, 100, 100), first contentful paint 0.75 s, largest contentful paint 0.75 s, accessibility 100, best practices 96 | pass |
 | Usability | five people finish "upload this file and tell me the worst finding" unaided in under 5 minutes | open: five people, manual | open |
 
 **Not measured here.** Lighthouse ran on this machine's localhost against the production build, not on the free host (re-run after M11). Sign-in with a real Supabase project was not exercised (the app was tested with the developer sign-in, which production builds refuse). The usability study needs five people and a stopwatch. The hosted language model was never called from the browser tests: the chat shows rule-based answers.
+
+## M10 Column mapping
+
+Suggestions are read from column names (and units in the header), then from the first values; nothing is applied until the person confirms. What is stored is a name and a unit for each signal, never values.
+
+| Gate | Threshold | Measured | Status |
+|---|---|---|---|
+| Names, held-out half | top-1 at least 90.0 %, precision above 0.8 confidence at least 97.0 %, recall of definite positives at least 75.0 % (192 names from other apps than the tuning half) | top-1 95.3 %; precision 100.0 % (22 confident); recall 71.4 % (28 definite positives) | NOT MET |
+| Value fallback (names scrambled, first 50 rows) | speed and engine speed both found in at least 80.0 % of 34 real files | speed 41.2 %, engine speed 82.4 %, both 35.3 %; never above 0.7 confidence: True | NOT MET |
+| Unit conversions | every unit against its definition, and a real trip written in each unit and read back, within 0.1 % | 38 unit pairs against the definitions (worst 0.000009 %); 37 real-trip round trips (worst 0.000009 %) | pass |
+| Swapped columns | speed and engine speed swapped on purpose are flagged in at least 80.0 % of 34 real files, and no clean file is flagged | 100.0 % flagged; clean files wrongly flagged: 0 | pass |
+| Presets | the three most common free apps import with zero manual steps and the CO2 total is within 2.0 % | Torque (Android) only: 3/3 files with every Torque-named column right at 0.8 or more, worst total change 0.0041 %; 1 of 3 apps tested | NOT MET |
+| Usability | five people map an unfamiliar file in under 2 minutes | open: five people, median under 2 minutes (`evals/results/m10_usability_sheet.md`) | open |
+
+**Names.** The held-out half was run once, at commit `02d09e9` (top-1 95.3 %, precision 100.0 %, recall 71.4 %); the held-out result is unchanged since. The tuning half scores top-1 100.0 %, which says nothing about new names because it was used to tune. The author had read every source before writing the aliases, so the held-out half is not blind. The recall gate is missed by one name (20 of 28 found, 21 needed). All 8 missed definite positives are of one kind: a header row that holds a second column for a signal that went to another column (Longitude; Latitude; Barometric pressure (from vehicle)(psi); GPS Altitude(ft); Speed (GPS)(mph); Speed(OBD)(mph); MPH; KPH). The suggester assigns a signal to one column, so a twin is counted missed; a person would leave it or choose. That is how the protocol counts and the gate was not changed. One non-signal (DPF Bank 1 Inlet Temperature(°F)) was proposed as engine temperature at low confidence (0.57, so it would be asked, not applied).
+
+**Value fallback.** Engine speed is found in 82.4 % of files but vehicle speed in 41.2 % (as speed or its GPS twin: 73.5 %). Vehicle speed and GPS speed hold nearly the same numbers, so they cannot be told apart by values, and the first 50 rows are often a car standing still. Post hoc (chosen after this run failed, so it is evidence and not a result): 50 rows spread over the first 800 rows give engine speed 100.0 % but speed only 38.2 % (speed or GPS twin 67.6 %). Files with no readable names will mostly need the person to choose speed by hand; that is what the screen asks for.
+
+**Swapped columns.** Speed and engine speed are caught by range (the front door refuses the file and says so). Other swaps are not: air flow with manifold pressure 0.0 % flagged, intake air with ambient air temperature 0.0 % flagged (similar ranges; the file is accepted). These pairs are measured, not gated.
+
+**Presets.** A real Torque export has no entry for acceleration, Phi, road slope or engine temperature, which the served model reads, so today such a file is still refused at analysis with the list of what is missing. In this test those four stayed under the models' own names. Only Torque's real header names were collected; Car Scanner and OBD Fusion were not tested, so the preset gate is not met.
+
+**Not measured here.** The five-person usability check. The set of names comes from public sources and is small; it says nothing about coverage of apps not in it.

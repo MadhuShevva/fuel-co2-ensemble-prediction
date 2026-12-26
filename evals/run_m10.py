@@ -75,6 +75,22 @@ def read_trip(f: Path, rows: int | None = None) -> pd.DataFrame:
 
 
 # -- 1. names -------------------------------------------------------------------------------------------------------------------------------------
+def explain_misses(errors: list[dict]) -> dict:
+    """Why each missed definite positive was missed. A header row can hold two columns for one signal (Longitude and GPS Longitude(°)); the suggester assigns a signal
+    to one column only, so the second is counted missed by this protocol although a person would simply leave it. Reported next to the gate, not used to change it."""
+    doc = m10_names.load()
+    out = {"second_column_for_a_signal_already_assigned": [], "not_recognised": [], "wrong_signal_for_a_non_signal": []}
+    for e in errors:
+        if "none" in e["label"]:
+            out["wrong_signal_for_a_non_signal"].append(e["name"])
+            continue
+        items = [i["name"] for i in doc["items"] if i["source"] == e["source"]]
+        got = {x["column"]: x["signal"] for x in M.suggest(items)["suggestions"]}
+        twin = [c for c, sig in got.items() if sig in e["label"] and c != e["name"]]
+        (out["second_column_for_a_signal_already_assigned"] if twin else out["not_recognised"]).append(e["name"] + (f"  (the signal went to: {twin[0]})" if twin else ""))
+    return out
+
+
 def run_names() -> dict:
     dev = m10_names.score("dev")
     test = m10_names.score("test")
@@ -86,16 +102,23 @@ def run_names() -> dict:
     gate = cur["top1"] >= g["top1_test"] and cur["precision_confident"] >= g["precision_confident_test"] and cur["recall_definite"] >= g["recall_definite_test"]
     first_gate = (first["result"]["top1"] >= g["top1_test"] and first["result"]["precision_confident"] >= g["precision_confident_test"]
                   and first["result"]["recall_definite"] >= g["recall_definite_test"])
-    return {"gate": g, "dev": {k: dev[k] for k in cur}, "test": cur, "test_errors": test["errors"], "first_test_run": first, "first_test_gate_pass": first_gate,
+    return {"gate": g, "dev": {k: dev[k] for k in cur}, "test": cur, "test_errors": test["errors"], "test_miss_reasons": explain_misses(test["errors"]), "first_test_run": first, "first_test_gate_pass": first_gate,
             "code_changed_since_first_test_run": first["result"] != cur, "gate_pass": gate}
 
 
 # -- 2. value fallback ----------------------------------------------------------------------------------------------------------------------------
-def run_value_fallback(files) -> dict:
+SPREAD_ROWS = 800                                  # about what the browser reads of the head of a file (256 kB of an 24-column log)
+
+
+def run_value_fallback(files, spread: bool = False) -> dict:
+    """spread=False is the gated protocol (the first 50 rows). spread=True is a post-hoc variant chosen after the first run failed: 50 rows spaced evenly over the
+    first 800 rows. It is measured, not gated, and says so in the report."""
     rng = np.random.RandomState(20261226)
     rows = []
     for f, cls in files:
-        df = read_trip(f, PEEK)
+        df = read_trip(f, SPREAD_ROWS if spread else PEEK)
+        if spread and len(df) > PEEK:
+            df = df.iloc[np.linspace(0, len(df) - 1, PEEK).round().astype(int)].reset_index(drop=True)
         cols = list(df.columns)
         order = rng.permutation(len(cols))
         scr = {cols[j]: f"c{i + 1}" for i, j in enumerate(order)}
@@ -103,13 +126,14 @@ def run_value_fallback(files) -> dict:
         sug = {s["signal"]: s for s in M.suggest(list(shown.columns), shown.astype(str).values.tolist())["suggestions"]}
         sp, rp = sug.get("speed"), sug.get("rpm")
         sp_ok, rp_ok = bool(sp and sp["column"] == scr[ingest.SPEED]), bool(rp and rp["column"] == scr[ingest.RPM])
-        rows.append({"file": f.stem, "class": cls, "speed_ok": sp_ok, "rpm_ok": rp_ok, "both": sp_ok and rp_ok,
+        sp_twin = bool(sp and sp["column"] in (scr[ingest.SPEED], scr["GPS Speed [km.h-1]"]))          # the GPS speed column holds nearly the same numbers
+        rows.append({"file": f.stem, "class": cls, "speed_or_gps_twin": sp_twin, "speed_ok": sp_ok, "rpm_ok": rp_ok, "both": sp_ok and rp_ok,
                      "speed_conf": sp["confidence"] if sp else None, "rpm_conf": rp["confidence"] if rp else None,
                      "speed_got": None if not sp else ("(the right column)" if sp_ok else "another column"), "rpm_got": None if not rp else ("(the right column)" if rp_ok else "another column"),
                      "max_conf": max([s["confidence"] for s in sug.values()], default=0.0)})
     n = len(rows)
     by_class = {c: {"files": sum(r["class"] == c for r in rows), "both": sum(r["class"] == c and r["both"] for r in rows)} for c in sorted({r["class"] for r in rows})}
-    return {"files": n, "speed": sum(r["speed_ok"] for r in rows) / n, "rpm": sum(r["rpm_ok"] for r in rows) / n, "both": sum(r["both"] for r in rows) / n,
+    return {"files": n, "speed_or_gps_twin": sum(r["speed_or_gps_twin"] for r in rows) / n, "speed": sum(r["speed_ok"] for r in rows) / n, "rpm": sum(r["rpm_ok"] for r in rows) / n, "both": sum(r["both"] for r in rows) / n,
             "never_above_0_7": all((r["speed_conf"] or 0) <= M.VALUE_ONLY_MAX + 1e-9 and (r["rpm_conf"] or 0) <= M.VALUE_ONLY_MAX + 1e-9 for r in rows),
             "by_class": by_class, "failed": [r for r in rows if not r["both"]], "gate": GATES["value_fallback"], "gate_pass": sum(r["both"] for r in rows) / n >= GATES["value_fallback"]}
 
@@ -248,7 +272,7 @@ NO_TORQUE_ENTRY = ["Acceleration [m.s-2]", "Phi", "Slope [%]", "Temperature [c]"
 
 def torque_file(df: pd.DataFrame) -> pd.DataFrame:
     t = pd.to_datetime(df[ingest.TIME_COLUMN])
-    out = pd.DataFrame()
+    out = pd.DataFrame({"GPS Time": t.dt.strftime("%a %b %d %H:%M:%S GMT+00:00 %Y")})            # every Torque log starts with this column
     for name, col, key, conv in TORQUE:
         if key == "time":
             out[name] = t.dt.strftime("%d-%b-%Y %H:%M:%S.%f").str[:-3]
@@ -283,11 +307,11 @@ def run_torque(bases, sm) -> dict:
         cvt = ingest.read_upload(raw_bytes, mapping=mp, fuel_density=0.745)
         a = diagnose.analyze(sm.predictor("co2", "estimate"), clean, b["class"], "uploaded_vehicle", with_lime=False).facts["trip_facts"]["totals"]["estimated_g"]
         c = diagnose.analyze(sm.predictor("co2", "estimate"), cvt.raw, b["class"], "uploaded_vehicle", with_lime=False).facts["trip_facts"]["totals"]["estimated_g"]
-        rows.append({"base": b["name"], "all_columns_zero_step": all(correct.values()), "wrong_or_unsure": [k for k, v in correct.items() if not v],
+        rows.append({"base": b["name"], "all_columns_zero_step": all(correct.values()), "app_recognised": res["detected_app"] == "Torque (Android app)", "wrong_or_unsure": [k for k, v in correct.items() if not v],
                      "detected_app": res["detected_app"], "original_g": round(float(a), 1), "torque_file_g": round(float(c), 1), "rel_error": abs(c - a) / a,
                      "min_confidence": round(min(got[k]["confidence"] for k in want if k in got), 3)})
     worst = max(r["rel_error"] for r in rows)
-    ok = all(r["all_columns_zero_step"] for r in rows) and worst <= GATES["preset_total"]
+    ok = all(r["all_columns_zero_step"] and r["app_recognised"] for r in rows) and worst <= GATES["preset_total"]
     return {"app": "Torque (Android)", "files": rows, "worst_total_error": worst, "no_torque_entry": NO_TORQUE_ENTRY, "app_tested": 1, "apps_asked": 3,
             "gate_for_one_app": ok, "gate_pass": False,
             "note": "Gate asks for the three most common free apps; only Torque has real header names collected, so the gate is NOT MET (1 of 3). "
@@ -316,14 +340,15 @@ def main(argv=None):
     import run_m8
     bases = run_m8.pick_bases(a.data_dir, sm)
     assert len(bases) == 3
-    res = {"commit": commit(), "names": run_names(), "value_fallback": run_value_fallback(files), "units": run_units(bases[0]["frame"]), "swapped": run_swapped(files),
+    res = {"commit": commit(), "names": run_names(), "value_fallback": run_value_fallback(files), "value_fallback_spread_post_hoc": run_value_fallback(files, spread=True), "units": run_units(bases[0]["frame"]), "swapped": run_swapped(files),
            "torque": run_torque(bases, sm), "bases": [{"name": b["name"], "class": b["class"], "rows": len(b["frame"])} for b in bases]}
     usability_sheet(RESULTS / "m10_usability_sheet.md")
     res["usability"] = {"status": "open: five people, median under 2 minutes", "sheet": "evals/results/m10_usability_sheet.md"}
     res["gates"] = {"names": res["names"]["gate_pass"], "value_fallback": res["value_fallback"]["gate_pass"], "unit_conversions": res["units"]["gate_pass"],
                     "swapped_columns": res["swapped"]["gate_pass"], "presets": res["torque"]["gate_pass"]}
     Path(a.out).write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
-    brief = {"gates": res["gates"], "names_test": res["names"]["test"], "names_dev": res["names"]["dev"], "value": {k: res["value_fallback"][k] for k in ("speed", "rpm", "both", "never_above_0_7")},
+    brief = {"gates": res["gates"], "names_test": res["names"]["test"], "names_dev": res["names"]["dev"], "value": {k: res["value_fallback"][k] for k in ("speed", "speed_or_gps_twin", "rpm", "both", "never_above_0_7")},
+             "value_spread_post_hoc": {k: res["value_fallback_spread_post_hoc"][k] for k in ("speed", "speed_or_gps_twin", "rpm", "both", "never_above_0_7")},
              "units": {k: res["units"][k] for k in ("pairs_against_reference", "worst_reference_error", "trip_cases", "worst_trip_error")},
              "swapped": {k: res["swapped"][k] for k in ("speed_rpm_flagged", "maf_map_flagged", "intake_ambient_flagged", "clean_files_wrongly_flagged")},
              "torque": [(r["base"][:30], r["all_columns_zero_step"], r["wrong_or_unsure"], round(r["rel_error"], 4)) for r in res["torque"]["files"]]}
