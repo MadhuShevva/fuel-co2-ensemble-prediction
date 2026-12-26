@@ -170,3 +170,9 @@ Workflow for every module: specification in `docs/stage2/` → build → unit te
 * **Found on the way:** the first version of the script's package check failed in a checkout that is not pip-installed (it used `PYTHONPATH` elsewhere); the check now uses the same path as the servers.
 * **Not done:** a browser run of this exact script on your Mac (I tested it on Linux); Windows; deploy.
 
+### Mirror helper for a teammate's repository (26 Dec 2026)
+* **Change:** `scripts/mirror_push.sh <https URL>` pushes `main` and tags from Madhu's checkout to a teammate's repository, after checking that the tree is clean, equals `origin/main` and that the URL has no user name or token. It removes the temporary remote afterwards.
+* **Why:** the teammate's copy is updated from Madhu's computer with the teammate signing in himself; Claude does not hold or use anyone's sign-in.
+* **Check:** syntax; the two URL guards refuse `http://` and a URL with a token. Not run against a real remote.
+* **Not done:** the push itself.
+
