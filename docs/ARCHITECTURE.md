@@ -41,7 +41,7 @@ metrics (evaluate.py)  ·  explanations  ·  trip report  ·  chat
 | `predict.py` | Inference from a saved bundle |
 | `explain.py` | Exact SHAP contributions (also for the stack), LIME, plain-language feature names and cause groups |
 | `facts.py` | Every number about a trip, computed once (`TripFacts`): totals, idle, events, peaks, peer comparison, data quality; findings and answers quote only these |
-| `diagnose.py` | Turns a trip's predictions and SHAP into a JSON report ("facts"): peer comparison, idling, cold start, speed, data-quality warnings, reliability |
+| `diagnose.py` | Turns `TripFacts` and SHAP into a JSON report ("facts"): `build_findings` (peer comparison, idling, hard driving, cold start, speed, measured-versus-model, data warnings; thresholds from `config.FINDINGS`), `check_findings` (evidence and language lint), reliability |
 | `chat.py` | Grounded chat over that report: plug-in LLM clients, rule-based fallback, number guard (`ungrounded_numbers`), scope gate (`scope_check`) |
 
 ## Design decisions worth knowing
@@ -55,6 +55,6 @@ metrics (evaluate.py)  ·  explanations  ·  trip report  ·  chat
 
 ## Tests (`tests/`)
 
-101 tests: trip boundaries, target alignment (single-second and window targets), feature causality (changing future rows must not
+142 tests: trip boundaries, target alignment (single-second and window targets), feature causality (changing future rows must not
 change earlier features, long-context features included), no fuel columns in CO₂ features, no GPS in the served profile, split integrity,
-ensemble construction, stacking training, SHAP additivity (stack and the four served bundles), plain names for every feature, explanation payloads (LIME timeout, failure, weak fit), the contribution cache, report generation, the number guard and the scope gate.
+ensemble construction, stacking training, SHAP additivity (stack and the four served bundles), plain names for every feature, explanation payloads (LIME timeout, failure, weak fit), the contribution cache, findings on constructed trips with injected behaviour and the evidence/tip/language lint, report generation, the number guard and the scope gate.

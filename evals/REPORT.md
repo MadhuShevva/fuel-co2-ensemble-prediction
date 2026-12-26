@@ -1,6 +1,6 @@
 # Evaluation report
 
-Generated 2026-12-26 at commit `b5f32ef` by `evals/make_report.py`. Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.
+Generated 2026-12-26 at commit `31b54fa` by `evals/make_report.py`. Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.
 
 ## M1 Model serving
 
@@ -108,3 +108,34 @@ Agreement and stability (reported, not gated):
 **Exception (runtime gate).** Exact TreeSHAP on the two 5-second forecast models (500 trees, 63 leaves, 206 and 216 features) costs about 5 ms per second of driving on two cores, so a 3,600 s trip takes 15 to 17 s, not under 3 s. The estimate models pass. The gate was not changed. Consequence for the design: contributions are computed once per report in a background job and cached (`save_contributions`), and clicking a moment explains one row, which takes milliseconds.
 
 Reading: LIME and SHAP agree on roughly half of the top eight features, and about two thirds of the LIME surrogates fit poorly (local R² under 0.3). LIME is therefore a second opinion that the app labels as weak when it is, and SHAP is the explanation the app relies on. The top-3 cause groups of a trip do not move by more than one place when 20 % of its seconds are dropped.
+
+## M4 Diagnosis (findings)
+
+Injected-behaviour gates (idle, hard acceleration, cold start, high speed, peers, measured disagreement, data warnings, tone, ordering, tips, language) are unit tests in `tests/test_diagnose.py`. Gates on real held-out trips (the two served estimate models):
+
+| Gate | Threshold | Measured | Status |
+|---|---|---|---|
+| Every number in every title and detail is in its evidence; every tip is vetted; no fault language; sorted | 0 problems | 0 problems in 86 findings | pass |
+| Severity stable when 5 % of the seconds are dropped (10 longest held-out trips, 5 draws each, both targets) | no change above one level | 0 of 431 comparisons | pass |
+| A person marks findings plausible | at least 90 % | **not yet assessed**: needs a person; the sheet is `evals/results/m4_review.md` | open |
+
+Findings produced on the 10 held-out trips (counts of finding:severity):
+
+| Finding | Severity | CO₂ | Fuel |
+|---|---|---|---|
+| above_peers | info | 10 | 7 |
+| above_peers | medium | 0 | 3 |
+| aggressive_driving | low | 5 | 5 |
+| cold_start | medium | 2 | 1 |
+| excess_emission | high | 5 | 5 |
+| excess_emission | medium | 1 | 0 |
+| high_speed | low | 2 | 2 |
+| idling | high | 1 | 4 |
+| idling | info | 5 | 1 |
+| idling | medium | 3 | 4 |
+| model_vs_measured | info | 5 | 8 |
+| model_vs_measured | medium | 5 | 2 |
+
+**Changes after looking at real trips (recorded, and not independent of the plausibility mark).** (1) On the hybrid, the stops flagged as idling were engine-off stops that cost under 1 % of the trip's CO₂; an idling finding whose grams are under 2 % of the trip's total is now `info` without a tip (`idle_min_g_share` in `config.py`). The thresholds for the share of seconds were not changed. (2) The first run of the evidence check reported 23 mismatches; all were rounding or sign effects of the check itself (a text rounded from the raw value, evidence rounded again; "14 % below" against −14), so the check was corrected and the findings' text was left as it was. A deliberately wrong number is still caught (`test_lint_catches_a_number_that_is_not_in_the_evidence`).
+
+**Open issue.** All 10 `excess_emission` findings with severity high (5 per target) are on the five Chevrolet Volt trips. There the model under-estimates (M2: CO₂ 41 % low) because the engine is off for long stretches, so the measured output sits above the model for reasons unrelated to driving. The finding is true to its definition (measured above what the model explains) but its tip points at driving or load. Until a hybrid-aware rule exists, the app must show the hybrid reliability warning beside findings for that class.

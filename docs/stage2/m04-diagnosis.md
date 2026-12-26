@@ -9,7 +9,9 @@ sentence with its evidence, a severity and, where useful, a general tip. "Diagno
 
 ## Status
 
-`diagnose.py` implements peer comparison, idling, aggressive driving, cold start, speed, cause-group finding, measured-versus-model finding and data-quality findings, plus tone (`praise`, `mixed`, `concern`) and headline. It runs on the real Volt drive and on the synthetic fixture. Unit tests for the report structure, JSON safety and SHAP additivity exist; per-finding tests on synthetic trips are to write.
+**Built and evaluated** (see `evals/REPORT.md`, section M4). Thresholds are in `config.FINDINGS` and echoed in `facts["thresholds"]`. Findings now read the shared `TripFacts` (M2) instead of computing their own numbers; `diagnose.build_findings(feats, predictor, tf, label, vehicle_class, groups)` is the single entry point, used by `analyze` and by the evaluation. `check_finding` / `check_findings` lint every finding (numbers against evidence, vetted tips, fault language, ordering). `tests/test_diagnose.py` has 41 tests. Real held-out trips: 0 lint problems in 86 findings; 0 severity changes above one level in 431 comparisons under 5 % row dropout.
+
+**Open:** the plausibility mark by a person (target 90 %). The sheet is `evals/results/m4_review.md`; the marks have to come from Madhu or the guide, not from the script. **Known issue:** all high `excess_emission` findings are on the hybrid, where the model under-estimates; see the report.
 
 ## Scope
 
@@ -34,7 +36,7 @@ sorted by severity then by impact in grams. Thresholds live in `config.py` and a
 
 | Finding | Low | Medium | High |
 |---|---|---|---|
-| Idling (share of seconds idle) | 8 % | 15 % | 30 % |
+| Idling (share of seconds idle) | 8 % | 15 % | 30 % (shown as `info` without a tip when idle grams are under 2 % of the trip's grams; added after the first real-trip review) |
 | Hard acceleration (share of seconds) | 2 % (or 3 or more events) | 4 % | 8 % |
 | Versus peers (trip rate divided by the class mean) | below 0.9 is reported as good | 1.10 | 1.30 |
 | Cold start (warm-up rate over the rest of the trip) | 1.15 | 1.30 | none |
@@ -42,7 +44,7 @@ sorted by severity then by impact in grams. Thresholds live in `config.py` and a
 | Excess emission against measurement | | 20 s windows 25 % above what driving explains | share of trip 15 % or more |
 | Data | | missing share above 10 %, out-of-range above 1 % of rows, rows lost above 20 % | sampling interval not 1 s |
 
-Task 1 below moves these constants into `config.py` and echoes them in `facts.thresholds`.
+The constants are in `config.FINDINGS` and echoed in `facts.thresholds` (task 1, done).
 
 ## Evaluation
 
@@ -51,7 +53,7 @@ Task 1 below moves these constants into `config.py` and echoes them in `facts.th
 | Synthetic trips with injected behaviour (idle, hard stops, cold start, speed, gaps) | each injected behaviour yields its finding with the right severity; a clean trip yields none above `info` |
 | Evidence integrity | every number in every sentence appears in `evidence` (automated) |
 | Tip whitelist | every tip string is in `TIPS` |
-| Held-out real trips | findings reported for all 14 held-out trips; a person reads them and marks "plausible / not plausible"; target at least 90 % plausible (small manual check, reported with the disagreements) |
+| Held-out real trips | findings reported for every held-out trip of the served estimate models (10 per target); a person reads them and marks "plausible / not plausible"; target at least 90 % plausible (small manual check, reported with the disagreements) |
 | Stability | adding 5 % random dropout of rows changes no finding's severity by more than one level on 10 sample trips |
 | Language | no sentence contains "fault", "defect", "broken", "failure"; automated lint |
 
@@ -62,10 +64,10 @@ Task 1 below moves these constants into `config.py` and echoes them in `facts.th
 
 ## Tasks
 
-1. Move thresholds to `config.py` and echo them in the facts (0.5 day).
-2. Synthetic generator with injected behaviours (shared with M2) and the tests above (1 day).
-3. Evidence-versus-text lint (0.5 day).
-4. Manual plausibility review on the held-out trips; record results in `evals/` (0.5 day).
+1. ~~Move thresholds to `config.py` and echo them in the facts.~~ Done.
+2. ~~Synthetic generator with injected behaviours (shared with M2) and the tests above.~~ Done (`tests/test_diagnose.py`, reuses `build_trip`).
+3. ~~Evidence-versus-text lint.~~ Done (`diagnose.check_findings`).
+4. Manual plausibility review on the held-out trips; record results in `evals/`. **Open: sheet written, marks needed from a person.**
 
 ## Risks
 

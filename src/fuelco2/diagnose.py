@@ -6,6 +6,7 @@ sensible) a vetted general tip.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -18,15 +19,7 @@ from .explain import _r
 FUEL_DENSITY_G_PER_L = trip_facts.FUEL_DENSITY_G_PER_L
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2, "info": 3}
 
-# thresholds (kept in one place so they can be explained and tuned)
-ABOVE_PEERS_HIGH, ABOVE_PEERS_MED = 1.30, 1.10
-IDLE_HIGH, IDLE_MED, IDLE_LOW = 0.30, 0.15, 0.08
-HARD_ACCEL_HIGH, HARD_ACCEL_MED, HARD_ACCEL_LOW = 0.08, 0.04, 0.02
-COLD_RATIO_MED, COLD_RATIO_LOW = 1.30, 1.15
-HIGH_SPEED_SHARE = 0.10
-EXCESS_WINDOW_S, EXCESS_REL = 20, 0.25
-FIT_GOOD, FIT_OK = 0.80, 0.50
-MAX_MISSING, MAX_ROWS_LOST = 0.10, 0.20
+T = C.FINDINGS   # thresholds live in config.py and are echoed in every report
 
 TIPS = {
     "idling": "Switch the engine off if you will be stopped for more than about a minute (where it is safe and legal); idling burns fuel while going nowhere.",
@@ -34,9 +27,61 @@ TIPS = {
     "cold_start": "Combine short errands into one trip and drive gently for the first few minutes while the engine warms up.",
     "high_speed": "Emissions rise steeply with speed; staying around 90 km/h or below on highways uses noticeably less fuel.",
     "engine_speed": "High engine speed for the road speed suggests a low gear; shift up earlier (or use eco mode) to keep revs down.",
-    "excess_emission": "Emissions above what driving explains can come from heavy load, low tyre pressure or an engine that needs servicing; it is worth checking these.",
+    "excess_emission": "Emissions above what driving explains can come from heavy load or low tyre pressure; check the things you can check yourself and keep up the regular service.",
     "above_peers": "See the biggest drivers listed for this trip; reducing idling and hard acceleration usually gives the largest saving.",
 }
+
+
+FORBIDDEN_WORDS = ("fault", "defect", "broken", "failure")   # findings describe driving, never the condition of the vehicle
+_NUMBER = re.compile(r"(?<![A-Za-z\d.\-])\d+(?:\.\d+)?")
+
+
+def _numbers_in(text: str) -> list[str]:
+    """Numbers written in a sentence. Units in square brackets (column names such as [g.s-1]) and tokens glued to letters (CO2, R2) are not numbers here."""
+    return _NUMBER.findall(re.sub(r"\[[^\]]*\]", " ", text))
+
+
+def _evidence_values(o) -> list[float]:
+    if isinstance(o, bool) or o is None:
+        return []
+    if isinstance(o, (int, float)):
+        return [float(o)]
+    if isinstance(o, dict):
+        return [v for x in o.values() for v in _evidence_values(x)]
+    if isinstance(o, (list, tuple)):
+        return [v for x in o for v in _evidence_values(x)]
+    return []
+
+
+def check_finding(f: dict) -> list[str]:
+    """Problems with one finding (empty list means clean): a number in the title or detail that the evidence does not carry,
+    a tip that is not in TIPS, a forbidden word, or an unknown severity."""
+    problems = []
+    vals = _evidence_values(f.get("evidence", {}))
+    for tok in _numbers_in(f["title"] + " " + f["detail"]):
+        nd = len(tok.split(".")[1]) if "." in tok else 0
+        x, half = float(tok), 0.5 * 10 ** -nd
+        # The text was rounded from the unrounded value and the evidence was rounded again, so allow for both roundings (the evidence
+        # keeps at least 2 decimals, or 3 for shares). A figure may be written as is, as a percentage of a share, or without its sign.
+        if not any(abs(abs(v) - x) <= half + 0.0051 or abs(100 * abs(v) - x) <= half + 0.051 for v in vals):
+            problems.append(f"{f['id']}: number {tok} is not in the evidence")
+    if "tip" in f and f["tip"] not in TIPS.values():
+        problems.append(f"{f['id']}: tip is not in the vetted list")
+    text = " ".join(str(f.get(k, "")) for k in ("title", "detail", "tip")).lower()
+    problems += [f"{f['id']}: contains the word '{w}'" for w in FORBIDDEN_WORDS if w in text]
+    if f["severity"] not in SEVERITY_ORDER:
+        problems.append(f"{f['id']}: unknown severity {f['severity']}")
+    return problems
+
+
+def check_findings(findings: list[dict], headline: str = "") -> list[str]:
+    """check_finding over a list, plus ordering (severity, then grams) and the headline's language."""
+    problems = [p for f in findings for p in check_finding(f)]
+    keys = [(SEVERITY_ORDER[f["severity"]], -_impact_g(f)) for f in findings]
+    if keys != sorted(keys):
+        problems.append("findings are not sorted by severity then by impact")
+    problems += [f"headline contains the word '{w}'" for w in FORBIDDEN_WORDS if w in headline.lower()]
+    return problems
 
 
 @dataclass
@@ -73,20 +118,11 @@ def analyze(predictor, raw: pd.DataFrame, vehicle_class: str, vehicle_id: str = 
     pred = np.clip(predictor.model.predict(X), 0, None)
     feats["pred"] = pred
 
-    label = {"co2": "CO2", "fuel": "fuel"}[predictor.target]
-    findings: list[dict] = []
+    label = LABEL[predictor.target]
     summary = _summary(feats, predictor, label, base)
-
-    _peer_finding(findings, summary, predictor, vehicle_class, label)
-    _idle_finding(findings, feats, label)
-    _driving_finding(findings, feats, label)
-    _cold_finding(findings, feats, label)
-    _speed_finding(findings, feats, label)
     groups = explain.group_effects(contrib, cols)
-    _group_finding(findings, groups, label)
-    measured = _measured_findings(findings, feats, predictor, label)
-    _data_findings(findings, raw, feats)
-    findings.sort(key=lambda f: SEVERITY_ORDER[f["severity"]])
+    tf = trip_facts.summarise(feats, predictor.target, predictor.bundle.get("reference"), vehicle_class, raw)
+    findings, measured = build_findings(feats, predictor, tf.to_dict(), label, vehicle_class, groups)
 
     events = _peak_events(feats, contrib, cols, top_events)
     report = TripReport(facts={}, feats=feats, contrib=contrib, base=base, predictor=predictor)
@@ -111,8 +147,8 @@ def analyze(predictor, raw: pd.DataFrame, vehicle_class: str, vehicle_id: str = 
             facts["highest_moment"] = report_moment(report, facts, i, cols)
         except Exception as exc:  # LIME is a bonus, never block the report
             facts["highest_moment_error"] = f"LIME unavailable: {type(exc).__name__}"
-    ref = predictor.bundle.get("reference")
-    facts["trip_facts"] = trip_facts.summarise(feats, predictor.target, ref, vehicle_class, raw).to_dict()
+    facts["trip_facts"] = tf.to_dict()
+    facts["thresholds"] = C.FINDINGS
     report.facts = to_jsonable(facts)
     return report
 
@@ -189,102 +225,133 @@ def _headline(findings) -> str:
 _runs = trip_facts.runs   # one implementation of run detection, shared with the facts module
 
 
-def _peer_finding(findings, summary, predictor, vehicle_class, label):
-    ref_all = predictor.bundle.get("reference")
-    if not ref_all:
+LABEL = {"co2": "CO2", "fuel": "fuel"}
+
+
+def build_findings(feats: pd.DataFrame, predictor, tf: dict, label: str, vehicle_class: str,
+                   groups: list[dict] | None = None) -> tuple[list[dict], dict | None]:
+    """Findings for one analysed trip set, from the shared facts ``tf`` (``TripFacts.to_dict()``) plus the per-second frame.
+    Returns (findings sorted by severity then impact, the measured-versus-model block or None)."""
+    findings: list[dict] = []
+    _peer_finding(findings, tf, label)
+    _idle_finding(findings, tf, label)
+    _driving_finding(findings, tf, label)
+    _cold_finding(findings, tf, label)
+    _speed_finding(findings, tf, label)
+    if groups:
+        _group_finding(findings, groups, label)
+    measured = _measured_findings(findings, feats, predictor, label)
+    _data_findings(findings, tf["quality"])
+    findings.sort(key=lambda f: (SEVERITY_ORDER[f["severity"]], -_impact_g(f)))
+    return findings, measured
+
+
+def _impact_g(f: dict) -> float:
+    """Grams the finding is about, where it has a number for that; used to order findings within a severity."""
+    e = f.get("evidence", {})
+    return float(e.get("excess_g") or e.get("idle_g") or e.get("extra_g_vs_warm") or e.get("hard_accel_g") or 0.0)
+
+
+def _peer_finding(findings, tf, label):
+    peer = tf.get("peer")
+    if not peer:
         return
-    ref = ref_all.get(vehicle_class) or ref_all["all"]
-    if summary["per_km"] and ref.get("per_km"):
-        ratio, metric, unit = summary["per_km"] / ref["per_km"], "per_km", "g/km"
-        mine, theirs = summary["per_km"], ref["per_km"]
+    tot = tf["totals"]
+    if tot["g_per_km"] and peer.get("training_g_per_km"):
+        ratio, metric, unit = peer["vs_peer_ratio_per_km"], "per_km", "g/km"
+        mine, theirs = tot["g_per_km"], peer["training_g_per_km"]
+    elif peer.get("vs_peer_ratio_rate") is not None:
+        ratio, metric, unit = peer["vs_peer_ratio_rate"], "mean_rate", "g/s"
+        mine, theirs = tot["mean_rate_gs"], peer["training_mean_rate_gs"]
     else:
-        ratio, metric, unit = summary["mean_rate"] / ref["mean_rate"], "mean_rate", "g/s"
-        mine, theirs = summary["mean_rate"], ref["mean_rate"]
+        return
     pct = round(100 * (ratio - 1))
-    if ratio >= ABOVE_PEERS_HIGH:
+    r = T["peer_ratio"]
+    if ratio >= r["high"]:
         sev, title = "high", f"{label} output is {pct}% above typical for this vehicle type"
-    elif ratio >= ABOVE_PEERS_MED:
+    elif ratio >= r["medium"]:
         sev, title = "medium", f"{label} output is {pct}% above typical for this vehicle type"
-    elif ratio <= 0.9:
+    elif ratio <= r["below"]:
         sev, title = "info", f"{label} output is {abs(pct)}% below typical for this vehicle type"
     else:
         sev, title = "info", f"{label} output is in line with typical for this vehicle type"
     findings.append({
         "id": "above_peers", "severity": sev, "title": title,
-        "detail": f"This trip: {mine:.1f} {unit}; training-data average for {vehicle_class}: {theirs:.1f} {unit}.",
-        "evidence": {"trip": _r(mine, 2), "typical": _r(theirs, 2), "ratio": _r(ratio, 2), "metric": metric},
+        "detail": f"This trip: {mine:.1f} {unit}; training-data average for {'all vehicles' if peer['class'] == 'all' else peer['class']}: {theirs:.1f} {unit}.",
+        "evidence": {"trip": _r(mine, 2), "typical": _r(theirs, 2), "ratio": _r(ratio, 2), "pct_vs_typical": pct, "metric": metric},
         **({"tip": TIPS["above_peers"]} if sev in ("high", "medium") else {}),
     })
 
 
-def _idle_finding(findings, feats, label):
-    idle = feats["is_idle"].values == 1
-    share = float(idle.mean())
-    if share < IDLE_LOW:
+def _idle_finding(findings, tf, label):
+    idle, tot = tf["idle"], tf["totals"]
+    share = idle["share"]
+    if share is None or share < T["idle_share"]["low"]:
         return
-    g = float(feats.loc[idle, "pred"].sum())
-    total = float(feats["pred"].sum()) or 1.0
-    sev = "high" if share >= IDLE_HIGH else "medium" if share >= IDLE_MED else "low"
-    findings.append({
-        "id": "idling", "severity": sev,
+    g, total = idle["estimated_g_while_idle"], tot["estimated_g"] or 1.0
+    sev = "high" if share >= T["idle_share"]["high"] else "medium" if share >= T["idle_share"]["medium"] else "low"
+    detail = f"{idle['seconds']} s spent idling, producing about {g:.0f} g of {label} ({round(100 * g / total)}% of the total) while going nowhere."
+    out = {
+        "id": "idling",
         "title": f"Idling for {round(100 * share)}% of the trip",
-        "detail": f"{int(idle.sum())} s spent idling, producing about {g:.0f} g of {label} ({round(100 * g / total)}% of the total) while going nowhere.",
-        "evidence": {"idle_seconds": int(idle.sum()), "idle_share": _r(share), "idle_g": _r(g, 1), "share_of_total": _r(g / total)},
-        "tip": TIPS["idling"],
-    })
+        "evidence": {"idle_seconds": idle["seconds"], "idle_share": _r(share), "idle_g": _r(g, 1), "share_of_total": _r(g / total),
+                     "min_share_of_total": T["idle_min_g_share"]},
+    }
+    if g / total < T["idle_min_g_share"]:
+        # Stopped with almost no output (typical of a hybrid with the engine off): worth knowing, not worth a warning.
+        out.update(severity="info", detail=detail + f" That is under {round(100 * T['idle_min_g_share'])}% of the total, so it is not treated as a problem.")
+    else:
+        out.update(severity=sev, detail=detail, tip=TIPS["idling"])
+    findings.append(out)
 
 
-def _driving_finding(findings, feats, label):
-    ha = feats["hard_accel"].values == 1
-    hb = feats["hard_brake"].values == 1
-    share = float(ha.mean())
-    runs = _runs(ha, feats["trip_id"].values, feats["timestamp"].values.astype("datetime64[ns]"))
-    n_brake = len(_runs(hb, feats["trip_id"].values, feats["timestamp"].values.astype("datetime64[ns]")))
-    if share < HARD_ACCEL_LOW and len(runs) < 3:
+def _driving_finding(findings, tf, label):
+    ev = tf["events"]
+    n_acc, n_brake, share = len(ev["hard_accel"]), len(ev["hard_brake"]), ev["hard_accel_share"] or 0.0
+    if share < T["hard_accel_share"]["low"] and n_acc < T["hard_accel_events_low"]:
         return
-    others = feats.loc[~ha, "pred"].mean()
-    during = feats.loc[ha, "pred"].mean() if ha.any() else float("nan")
-    sev = "high" if share >= HARD_ACCEL_HIGH else "medium" if share >= HARD_ACCEL_MED else "low"
-    ratio = during / others if others else float("nan")
+    others, during = ev["mean_rate_otherwise_gs"], ev["mean_rate_during_hard_accel_gs"]
+    sev = "high" if share >= T["hard_accel_share"]["high"] else "medium" if share >= T["hard_accel_share"]["medium"] else "low"
+    ratio = during / others if during is not None and others else None
     findings.append({
         "id": "aggressive_driving", "severity": sev,
-        "title": f"{len(runs)} hard-acceleration events and {n_brake} hard-braking events",
+        "title": f"{n_acc} hard-acceleration events and {n_brake} hard-braking events",
         "detail": (f"During hard acceleration {label} output averages {during:.2f} g/s, about {ratio:.1f}x the rest of the trip ({others:.2f} g/s)."
-                   if ha.any() else "Hard braking events were detected."),
-        "evidence": {"hard_accel_events": len(runs), "hard_accel_seconds": int(ha.sum()), "hard_accel_share": _r(share),
-                     "hard_brake_events": n_brake, "rate_during": _r(during), "rate_otherwise": _r(others)},
+                   if ratio is not None else "Hard braking events were detected."),
+        "evidence": {"hard_accel_events": n_acc, "hard_accel_seconds": ev["hard_accel_seconds"], "hard_accel_share": _r(share),
+                     "hard_brake_events": n_brake, "rate_during": _r(during), "rate_otherwise": _r(others),
+                     "rate_ratio": _r(ratio, 1) if ratio is not None else None},
         "tip": TIPS["aggressive_driving"],
     })
 
 
-def _cold_finding(findings, feats, label):
-    cold = feats["cold_start"].values == 1
-    if cold.sum() < 20 or (~cold).sum() < 20:
-        return
-    a, b = feats.loc[cold, "pred"].mean(), feats.loc[~cold, "pred"].mean()
-    ratio = a / b if b else float("nan")
-    if not ratio >= COLD_RATIO_LOW:
+def _cold_finding(findings, tf, label):
+    c = tf["cold_start"]
+    ratio = c["ratio"]
+    if ratio is None or not ratio >= T["cold_ratio"]["low"]:
         return
     findings.append({
-        "id": "cold_start", "severity": "medium" if ratio >= COLD_RATIO_MED else "low",
-        "title": "Higher output during the first 3 minutes (cold start)",
-        "detail": f"{label} output averaged {a:.2f} g/s in the first 3 minutes versus {b:.2f} g/s afterwards.",
-        "evidence": {"cold_mean": _r(a), "warm_mean": _r(b), "ratio": _r(ratio, 2), "cold_seconds": int(cold.sum())},
+        "id": "cold_start", "severity": "medium" if ratio >= T["cold_ratio"]["medium"] else "low",
+        "title": f"Higher output during the first {C.COLD_START_SECONDS // 60} minutes (cold start)",
+        "detail": f"{label} output averaged {c['mean_rate_cold_gs']:.2f} g/s in the first {C.COLD_START_SECONDS // 60} minutes versus {c['mean_rate_warm_gs']:.2f} g/s afterwards.",
+        "evidence": {"cold_mean": _r(c["mean_rate_cold_gs"]), "warm_mean": _r(c["mean_rate_warm_gs"]), "ratio": _r(ratio, 2),
+                     "cold_seconds": c["seconds_in_window"], "window_minutes": C.COLD_START_SECONDS // 60,
+                     "extra_g_vs_warm": _r(c["extra_g_vs_warm"], 1)},
         "tip": TIPS["cold_start"],
     })
 
 
-def _speed_finding(findings, feats, label):
-    hs = feats["high_speed"].values == 1
-    share = float(hs.mean())
-    if share < HIGH_SPEED_SHARE:
+def _speed_finding(findings, tf, label):
+    sp = tf["speed"]
+    share = sp["high_speed_share"]
+    if share is None or share < T["high_speed_share"] or sp["mean_rate_high_speed_gs"] is None:
         return
     findings.append({
         "id": "high_speed", "severity": "low",
         "title": f"{round(100 * share)}% of the trip above {C.HIGH_SPEED} km/h",
-        "detail": f"{label} output averaged {feats.loc[hs, 'pred'].mean():.2f} g/s at those speeds versus {feats.loc[~hs, 'pred'].mean():.2f} g/s below them.",
-        "evidence": {"high_speed_share": _r(share), "rate_high": _r(feats.loc[hs, 'pred'].mean()),
-                     "rate_other": _r(feats.loc[~hs, 'pred'].mean())},
+        "detail": f"{label} output averaged {sp['mean_rate_high_speed_gs']:.2f} g/s at those speeds versus {sp['mean_rate_other_speed_gs']:.2f} g/s below them.",
+        "evidence": {"high_speed_share": _r(share), "threshold_kmh": C.HIGH_SPEED, "rate_high": _r(sp["mean_rate_high_speed_gs"]),
+                     "rate_other": _r(sp["mean_rate_other_speed_gs"])},
         "tip": TIPS["high_speed"],
     })
 
@@ -317,9 +384,9 @@ def _measured_findings(findings, feats, predictor, label) -> dict | None:
     bias = float((feats["pred"].values[ok] - y[ok]).mean() / (y[ok].mean() or 1))
     r2, mae = m["R2"], m["MAE"]
     out = {"rows": int(ok.sum()), "r2": _r(r2), "mae": _r(mae), "bias_vs_measured": _r(bias)}
-    if r2 >= FIT_GOOD:
+    if r2 >= T["fit"]["good"]:
         sev, title = "info", "Model agrees well with the measured values"
-    elif r2 >= FIT_OK:
+    elif r2 >= T["fit"]["ok"]:
         sev, title = "medium", "Model only partly agrees with the measured values"
     else:
         sev, title = "high", "Model disagrees with the measured values"
@@ -331,11 +398,12 @@ def _measured_findings(findings, feats, predictor, label) -> dict | None:
     })
 
     # sustained stretches where the measurement sits well above what driving explains
-    resid = pd.Series(np.where(ok, y - feats["pred"].values, np.nan)).rolling(10, min_periods=5).mean().values
-    thr = EXCESS_REL * float(np.nanmean(y))
+    X_ = T["excess"]
+    resid = pd.Series(np.where(ok, y - feats["pred"].values, np.nan)).rolling(X_["smooth_s"], min_periods=X_["smooth_s"] // 2).mean().values
+    thr = X_["rel"] * float(np.nanmean(y))
     mask = np.nan_to_num(resid, nan=-1) > thr
     runs = [r for r in _runs(mask, feats["trip_id"].values, feats["timestamp"].values.astype("datetime64[ns]"))
-            if r[1] - r[0] + 1 >= EXCESS_WINDOW_S]
+            if r[1] - r[0] + 1 >= X_["window_s"]]
     if runs:
         wins = []
         for s, e in runs:
@@ -347,47 +415,47 @@ def _measured_findings(findings, feats, predictor, label) -> dict | None:
         excess = sum(w["excess_g"] for w in wins)
         share = excess / float(np.nansum(y))
         findings.append({
-            "id": "excess_emission", "severity": "high" if share >= 0.15 else "medium",
+            "id": "excess_emission", "severity": "high" if share >= X_["high_share"] else "medium",
             "title": f"{label} output above what driving style explains in {len(wins)} stretch(es)",
             "detail": f"About {excess:.0f} g of extra {label} ({round(100 * share)}% of the measured total) that the model cannot explain from speed, revs, load and acceleration.",
-            "evidence": {"windows": wins[:3], "excess_g": _r(excess, 1), "share_of_measured": _r(share)},
+            "evidence": {"windows": wins[:3], "n_windows": len(wins), "excess_g": _r(excess, 1), "share_of_measured": _r(share)},
             "tip": TIPS["excess_emission"],
         })
     return out
 
 
-def _data_findings(findings, raw: pd.DataFrame, feats: pd.DataFrame):
-    q = trip_facts.data_quality(raw, len(feats))
+def _data_findings(findings, q: dict):
+    D = T["data"]
     step = q["median_step_s"]
-    if step is not None and abs(step - 1.0) > 0.2:
+    if step is not None and abs(step - 1.0) > D["step_tolerance_s"]:
         findings.append({
             "id": "data_sampling", "severity": "high",
             "title": f"Data is not sampled once per second (typical step {step:g} s)",
-            "detail": "The models were trained on 1 Hz data and the lag and rolling features assume 1-second steps, so predictions can be off.",
+            "detail": "The models were trained on once-per-second data and the lag and rolling features assume one-second steps, so predictions can be off.",
             "evidence": {"median_step_s": _r(step, 2)},
         })
-    bad = {c: _r(v, 3) for c, v in q["missing_share"].items() if v > MAX_MISSING}
+    bad = {c: _r(v, 3) for c, v in q["missing_share"].items() if v > D["max_missing"]}
     if bad:
         findings.append({
             "id": "data_missing", "severity": "medium",
-            "title": f"{len(bad)} sensor column(s) are more than {round(100 * MAX_MISSING)}% empty",
-            "detail": "Missing readings are filled for up to 3 s only; rows with longer gaps are skipped. Columns: " + ", ".join(sorted(bad)),
-            "evidence": {"missing_share": bad},
+            "title": f"{len(bad)} sensor column(s) are more than {round(100 * D['max_missing'])}% empty",
+            "detail": f"Missing readings are filled for up to {C.INTERPOLATION_LIMIT} s only; rows with longer gaps are skipped. Columns: " + ", ".join(sorted(bad)),
+            "evidence": {"missing_share": bad, "n_columns": len(bad), "limit_share": D["max_missing"], "fill_limit_s": C.INTERPOLATION_LIMIT},
         })
     oor = q["out_of_range"]
-    if oor and sum(oor.values()) / max(q["rows_uploaded"], 1) > 0.01:
+    if oor and sum(oor.values()) / max(q["rows_uploaded"], 1) > D["out_of_range_share"]:
         findings.append({
             "id": "data_out_of_range", "severity": "medium",
             "title": "Some readings are outside physically possible ranges",
             "detail": "Those values were ignored. Columns: " + ", ".join(f"{c} ({n})" for c, n in oor.items()),
             "evidence": {"counts": oor},
         })
-    if q["share_used"] < 1 - MAX_ROWS_LOST:
+    if q["share_used"] is not None and q["share_used"] < 1 - D["max_rows_lost"]:
         findings.append({
             "id": "data_rows_lost", "severity": "medium",
             "title": f"Only {round(100 * q['share_used'])}% of the uploaded rows could be used",
-            "detail": "The rest were dropped: gaps, missing values, the first seconds of each trip (needed for history) or trips shorter than 30 s.",
-            "evidence": {"rows_uploaded": q["rows_uploaded"], "rows_used": q["rows_used"]},
+            "detail": "The rest were dropped: gaps, missing values, the first seconds of each trip (needed for history) or trips shorter than the minimum length.",
+            "evidence": {"rows_uploaded": q["rows_uploaded"], "rows_used": q["rows_used"], "share_used": _r(q["share_used"], 3)},
         })
 
 

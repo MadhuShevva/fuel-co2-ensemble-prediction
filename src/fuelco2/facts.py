@@ -123,7 +123,8 @@ def summarise(feats: pd.DataFrame, target: str, reference: dict | None = None, v
     cold = f["cold_start"].to_numpy() == 1
     cold_facts = {"seconds_in_window": int(cold.sum()), "mean_rate_cold_gs": None, "mean_rate_warm_gs": None, "ratio": None,
                   "extra_g_vs_warm": None}
-    if cold.sum() >= 20 and (~cold).sum() >= 20:
+    m = C.FINDINGS["cold_min_seconds"]
+    if cold.sum() >= m and (~cold).sum() >= m:
         a, b = float(pred[cold].mean()), float(pred[~cold].mean())
         cold_facts.update(mean_rate_cold_gs=a, mean_rate_warm_gs=b, ratio=a / b if b else None, extra_g_vs_warm=(a - b) * int(cold.sum()))
 

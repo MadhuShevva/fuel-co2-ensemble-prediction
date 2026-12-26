@@ -43,7 +43,7 @@ Legend: **in git** means the file is committed; **generated** means a script cre
 | `facts.py` | Stage II M2: every number about a trip, computed once (`TripFacts`); findings and answers may only quote these |
 | `serving.py` | Stage II M1: loads the served bundles, checks them against the manifest, returns estimate and forecast with the 'stays as now' baseline |
 | `explain.py` | SHAP and LIME in plain language, plain feature names and driver groups |
-| `diagnose.py` | Findings and tips from a trip's numbers (idling, hard driving, cold start, peers, data quality) |
+| `diagnose.py` | Stage II M4: findings and tips from the trip facts (idling, hard driving, cold start, peers, data quality), thresholds in `config.FINDINGS`, evidence/tip/language lint |
 | `chat.py` | Grounded question answering: scope gate, number guard, LLM adapters, rule-based fallback |
 
 ### `tests/`

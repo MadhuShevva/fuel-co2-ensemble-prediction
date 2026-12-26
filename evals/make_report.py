@@ -95,6 +95,31 @@ def m3_section(res: dict) -> str:
     return "\n".join(lines)
 
 
+def m4_section(res: dict) -> str:
+    g, t = res["gates"], res["totals"]
+    ok = lambda b: "pass" if b else "NOT MET"  # noqa: E731
+    lines = [
+        "## M4 Diagnosis (findings)", "",
+        "Injected-behaviour gates (idle, hard acceleration, cold start, high speed, peers, measured disagreement, data warnings, tone, ordering, tips, language) are unit tests in `tests/test_diagnose.py`. Gates on real held-out trips (the two served estimate models):", "",
+        "| Gate | Threshold | Measured | Status |", "|---|---|---|---|",
+        f"| Every number in every title and detail is in its evidence; every tip is vetted; no fault language; sorted | 0 problems | {len(res['problems'])} problems in {t['findings']} findings | {ok(g['evidence_and_language_clean'])} |",
+        f"| Severity stable when 5 % of the seconds are dropped (10 longest held-out trips, 5 draws each, both targets) | no change above one level | {t['stability_violations']} of {t['stability_comparisons']} comparisons | {ok(g['stable_under_5pct_dropout'])} |",
+        "| A person marks findings plausible | at least 90 % | **not yet assessed**: needs a person; the sheet is `evals/results/m4_review.md` | open |",
+        "", f"Findings produced on the {res['n_trips']['co2']} held-out trips (counts of finding:severity):", "", "| Finding | Severity | CO₂ | Fuel |", "|---|---|---|---|"]
+    keys = sorted(set(res["counts"]["co2"]) | set(res["counts"]["fuel"]))
+    for k in keys:
+        a, b = k.split(":")
+        lines.append(f"| {a} | {b} | {res['counts']['co2'].get(k, 0)} | {res['counts']['fuel'].get(k, 0)} |")
+    lines += ["", "**Changes after looking at real trips (recorded, and not independent of the plausibility mark).** (1) On the hybrid, the stops flagged as idling were engine-off stops that cost under 1 % of the trip's CO₂; "
+              "an idling finding whose grams are under 2 % of the trip's total is now `info` without a tip (`idle_min_g_share` in `config.py`). The thresholds for the share of seconds were not changed. "
+              "(2) The first run of the evidence check reported 23 mismatches; all were rounding or sign effects of the check itself (a text rounded from the raw value, evidence rounded again; \"14 % below\" against −14), "
+              "so the check was corrected and the findings' text was left as it was. A deliberately wrong number is still caught (`test_lint_catches_a_number_that_is_not_in_the_evidence`).",
+              "", "**Open issue.** All 10 `excess_emission` findings with severity high (5 per target) are on the five Chevrolet Volt trips. There the model under-estimates (M2: CO₂ 41 % low) because the engine is off for long stretches, "
+              "so the measured output sits above the model for reasons unrelated to driving. The finding is true to its definition (measured above what the model explains) but its tip points at driving or load. "
+              "Until a hybrid-aware rule exists, the app must show the hybrid reliability warning beside findings for that class.", ""]
+    return "\n".join(lines)
+
+
 def main() -> None:
     parts = [f"# Evaluation report", "", f"Generated {date.today().isoformat()} at commit `{_commit()}` by `evals/make_report.py`. "
              "Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.", ""]
@@ -107,6 +132,9 @@ def main() -> None:
     m3 = HERE / "results" / "m3.json"
     if m3.exists():
         parts.append(m3_section(json.loads(m3.read_text())))
+    m4 = HERE / "results" / "m4.json"
+    if m4.exists():
+        parts.append(m4_section(json.loads(m4.read_text())))
     (HERE / "REPORT.md").write_text("\n".join(parts))
     print("wrote", HERE / "REPORT.md")
 
