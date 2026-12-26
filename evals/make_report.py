@@ -192,6 +192,28 @@ def m7_section(res: dict) -> str:
         "(2) The Supabase Storage client and the Auth admin call were checked against a mocked transport only. (3) The timed sign-up walkthrough (new user to first report in 5 minutes) is manual. (4) Email verification and the social login are Supabase settings and are tested in M9.", ""])
 
 
+def m8_section(res: dict) -> str:
+    g, c, f, fz, tp, sec, mq = res["gates"], res["corpus"], res["fidelity"], res["fuzz"], res["throughput"], res["security"], res["message_quality"]
+    ok = lambda b: "pass" if b else "NOT MET"  # noqa: E731
+    groups = ", ".join(f"{k} {v['ok']}/{v['files']}" for k, v in c["by_group"].items())
+    slow = {}
+    for x in f["measured_only"]:
+        slow.setdefault(x["case"], []).append(x["rel_error"] * 100)
+    measured = "; ".join(f"{k.replace('_', ' ')} {min(v):.1f} to {max(v):.1f} %" for k, v in slow.items() if max(v) > 1.0)
+    return "\n".join([
+        "## M8 Upload and validation", "",
+        f"Damaged copies of three real held-out trips ({', '.join(b['name'].split('_(')[0] for b in res['bases'])}; {res['bases'][0]['rows']} s each), run through `ingest.read_upload`; repair fidelity is the CO2 total the served model reports for the repaired file against the clean file.", "",
+        "| Gate | Threshold | Measured | Status |", "|---|---|---|---|",
+        f"| Fault corpus | every damaged file refused with the intended code or repaired with the intended log entry and warnings; no crash | {c['n_kinds']} kinds, {c['n_files']} files ({c['refused']} refused, {c['repaired']} repaired); failed: {len(c['failed'])}; crashes: {len(c['crashes'])}; by group {groups}; slowest file {c['slowest_s']} s | {ok(g['corpus'])} |",
+        f"| Repair fidelity | CO2 total within {f['gate'] * 100:.0f} % of the clean file for repairs that must not change the trip | {len(f['gated'])} repaired files in 13 kinds; worst {f['worst_gated'] * 100:.2f} % | {ok(g['repair_fidelity'])} |",
+        f"| Fuzzing | {fz['n']} random corruptions: only `IngestError`, each under 10 s | outcomes {fz['outcomes']}; unhandled {len(fz['unhandled'])}; slowest {fz['max_s']} s, median {fz['median_s']} s | {ok(g['fuzzing'])} |",
+        f"| Throughput | {tp['rows']:,} rows in under 5 s | median {tp['median_s']} s ({tp['megabytes']} MB lean file); the 25 MB limit holds about {tp['full_layout_rows_in_25_MB']:,} rows of the full 24-column layout | {ok(g['throughput'])} |",
+        f"| Security | formulas never echoed unescaped; 25 MB, zip, null-byte and one-giant-line files refused; file names never used as paths | formula column {ok(sec['formula_in_a_column_name'])}, 25 MB {ok(sec['larger_than_25_MB'])}, giant line {ok(sec['one_giant_line'])}, zip {ok(sec['zip_archive'])}, null bytes {ok(sec['null_bytes'])}; file names: unit test | {ok(g['security'])} |",
+        f"| Message quality | five non-engineers, mean at least 4 on \"I know what to do\" | {mq['status']} ({mq['messages_on_the_sheet']} messages on `{mq['sheet']}`) | open |", "",
+        "**Measured, not gated.** Repairs that change what the numbers mean are warned in the report, and their effect on the CO2 total was measured here: " + (measured or "none above 1 %") +
+        ". A stuck air-flow sensor is warned but still analysed; the total moves a great deal, so the warning says so. A two-minute hole in the log lowers the total because those seconds are absent, not because they were guessed.", ""])
+
+
 def main() -> None:
     parts = [f"# Evaluation report", "", f"Generated {date.today().isoformat()} at commit `{_commit()}` by `evals/make_report.py`. "
              "Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.", ""]
@@ -216,6 +238,9 @@ def main() -> None:
     m7 = HERE / "results" / "m7.json"
     if m7.exists():
         parts.append(m7_section(json.loads(m7.read_text())))
+    m8 = HERE / "results" / "m8.json"
+    if m8.exists():
+        parts.append(m8_section(json.loads(m8.read_text())))
     (HERE / "REPORT.md").write_text("\n".join(parts))
     print("wrote", HERE / "REPORT.md")
 

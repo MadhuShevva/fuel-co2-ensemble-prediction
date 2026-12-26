@@ -1,6 +1,6 @@
 # Evaluation report
 
-Generated 2026-12-26 at commit `4e2f760` by `evals/make_report.py`. Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.
+Generated 2026-12-26 at commit `875f2c6` by `evals/make_report.py`. Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.
 
 ## M1 Model serving
 
@@ -196,3 +196,18 @@ Run on PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) with a stand-in for Supa
 | Service key not shipped | scanner finds nothing in the frontend build | no frontend exists before M9, so nothing was scanned (the scanner has its own tests) | not applicable yet |
 
 **Not measured here.** (1) The same tests against a real Supabase project: the stand-in copies Supabase's documented `auth.uid()`, roles and storage helpers, but it is not Supabase. `rls_probe.py` takes any connection string, but the harness that builds the test database applies the stand-in, so a variant that runs the probe against a real Supabase test project without it still has to be written and run before launch. (2) The Supabase Storage client and the Auth admin call were checked against a mocked transport only. (3) The timed sign-up walkthrough (new user to first report in 5 minutes) is manual. (4) Email verification and the social login are Supabase settings and are tested in M9.
+
+## M8 Upload and validation
+
+Damaged copies of three real held-out trips (Chevrolet_Malibu_2019, Nissan_Micra_2019, Volkswagen_Jetta_2016; 1500 s each), run through `ingest.read_upload`; repair fidelity is the CO2 total the served model reports for the repaired file against the clean file.
+
+| Gate | Threshold | Measured | Status |
+|---|---|---|---|
+| Fault corpus | every damaged file refused with the intended code or repaired with the intended log entry and warnings; no crash | 45 kinds, 135 files (69 refused, 66 repaired); failed: 0; crashes: 0; by group columns 21/21, file 33/33, gaps 9/9, numbers 27/27, time 27/27, values 18/18; slowest file 0.168 s | pass |
+| Repair fidelity | CO2 total within 2 % of the clean file for repairs that must not change the trip | 39 repaired files in 13 kinds; worst 1.33 % | pass |
+| Fuzzing | 1000 random corruptions: only `IngestError`, each under 10 s | outcomes {'not_csv': 378, 'repaired': 464, 'clean': 132, 'missing_columns': 22, 'too_few_rows': 4}; unhandled 0; slowest 0.077 s, median 0.0375 s | pass |
+| Throughput | 200,000 rows in under 5 s | median 0.53 s (10.9 MB lean file); the 25 MB limit holds about 100,923 rows of the full 24-column layout | pass |
+| Security | formulas never echoed unescaped; 25 MB, zip, null-byte and one-giant-line files refused; file names never used as paths | formula column pass, 25 MB pass, giant line pass, zip pass, null bytes pass; file names: unit test | pass |
+| Message quality | five non-engineers, mean at least 4 on "I know what to do" | open: manual reading with five non-engineers (23 messages on `evals/results/m8_message_sheet.md`) | open |
+
+**Measured, not gated.** Repairs that change what the numbers mean are warned in the report, and their effect on the CO2 total was measured here: one reading every 5 s 0.2 to 9.7 %; air flow stuck 0.9 to 51.5 %; one gap of two minutes 8.0 to 14.9 %. A stuck air-flow sensor is warned but still analysed; the total moves a great deal, so the warning says so. A two-minute hole in the log lowers the total because those seconds are absent, not because they were guessed.

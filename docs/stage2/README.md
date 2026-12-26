@@ -62,7 +62,7 @@ One `fuelco2` package is used for training and serving, so the app can never bui
 | M5 | Grounded chatbot | [m05-grounded-chatbot.md](m05-grounded-chatbot.md) | built and evaluated (rules and scripted models); hosted run and human scoring open |
 | M6 | Backend API and report store | [m06-backend-api.md](m06-backend-api.md) | built and evaluated with a local store; Supabase store, TypeScript client and expiry job open |
 | M7 | Accounts and vehicles (Supabase) | [m07-auth-and-vehicles.md](m07-auth-and-vehicles.md) | built and evaluated on PostgreSQL with a Supabase stand-in; real-project run, auth screens and social login open |
-| M8 | Upload and validation | [m08-upload-and-validation.md](m08-upload-and-validation.md) | validation helpers exist in `data.py` |
+| M8 | Upload and validation | [m08-upload-and-validation.md](m08-upload-and-validation.md) | built and evaluated on real held-out trips; five-reader message check and scope warning open |
 | M9 | Frontend | [m09-frontend.md](m09-frontend.md) | not started |
 | M10 | Column mapping (later) | [m10-column-mapping.md](m10-column-mapping.md) | not started |
 | M11 | Deployment, CI and operations | [m11-deploy-ci-ops.md](m11-deploy-ci-ops.md) | tests run in CI |

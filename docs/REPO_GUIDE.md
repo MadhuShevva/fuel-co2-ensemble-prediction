@@ -44,7 +44,8 @@ Legend: **in git** means the file is committed; **generated** means a script cre
 | `serving.py` | Stage II M1: loads the served bundles, checks them against the manifest, returns estimate and forecast with the 'stays as now' baseline |
 | `explain.py` | SHAP and LIME in plain language, plain feature names and driver groups |
 | `diagnose.py` | Stage II M4: findings and tips from the trip facts (idling, hard driving, cold start, peers, data quality), thresholds in `config.FINDINGS`, evidence/tip/language lint |
-| `ingest.py` | Stage II M6: reads an uploaded file safely (size, binary, delimiter, BOM, encoding, decimal commas, row limit, required columns, sampling rate) with plain-language error codes; resampling and range reports are M8 |
+| `ingest.py` | Stage II M6 and M8: the upload front door. Staged validation (file, shape, columns and aliases, numbers and units, time and resampling to 1 Hz, ranges, gaps, stuck signals) that returns a cleaned table, a `cleaning_log`, warnings with a fix, a preview, or a plain-language refusal with a stable code |
+| `corpus.py` | Stage II M8: the fault corpus (45 kinds of damaged upload made from one clean log, each with its expected outcome) and a random corrupter for fuzzing; used by the tests and by `evals/run_m8.py` |
 | `chat.py` | Grounded question answering: scope gate, risk check, number guard, facts sanitiser, LLM adapters, rule-based fallback |
 
 ### `backend/`: the API (Stage II M6)
@@ -63,7 +64,7 @@ Legend: **in git** means the file is committed; **generated** means a script cre
 
 ### `tests/`
 
-`tests/api/` holds the API tests (`test_auth`, `test_contract`, `test_upload`, `test_isolation`, `test_account`, `test_chat_sample`, `test_zz_coverage`; set `FUELCO2_TEST_STORE=postgres` to run them on the Postgres store); `tests/pg/` the database tests (`pgcluster.py` starts a throwaway PostgreSQL); `test_ingest.py` the file reader. The rest is described below.
+`tests/api/` holds the API tests (`test_auth`, `test_contract`, `test_upload`, `test_isolation`, `test_account`, `test_chat_sample`, `test_zz_coverage`; set `FUELCO2_TEST_STORE=postgres` to run them on the Postgres store); `tests/pg/` the database tests (`pgcluster.py` starts a throwaway PostgreSQL); `test_ingest.py` and `test_ingest_m8.py` the file reader and its damaged-file corpus. The rest is described below.
 
 `test_pipeline.py`, `test_report_chat.py`, `test_chat_m5.py` and `conftest.py` (a small fake telemetry file). The tests check that trips are cut correctly, the target lines up with the right second,
 no feature can see the future, no fuel signal reaches the CO₂ model, splits never share a trip or vehicle, and the stack's SHAP values add up. Run with `python -m pytest -q`.

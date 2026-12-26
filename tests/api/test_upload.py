@@ -129,12 +129,30 @@ def test_more_than_200000_rows_is_refused(client, vehicle):
     assert err["code"] == "too_large" and "200,000" in err["message"]
 
 
-def test_wrong_sampling_rate_is_refused_in_plain_words(client, vehicle):
-    df = pd.read_csv(io.BytesIO(csv_bytes(seconds=500)))
-    five_hz = df.loc[df.index.repeat(5)].reset_index(drop=True)
-    five_hz["DateTime"] = (pd.to_datetime(df["DateTime"].iloc[0]) + pd.to_timedelta(np.arange(len(five_hz)) * 0.2, unit="s")).strftime("%Y-%m-%d %H:%M:%S.%f")
-    status, err = _fail(client, vehicle, five_hz.to_csv(index=False).encode())
+def _at_rate(seconds, per_second):
+    df = pd.read_csv(io.BytesIO(csv_bytes(seconds=seconds)))
+    n = len(df) * per_second
+    out = df.loc[df.index.repeat(per_second)].reset_index(drop=True)
+    out["DateTime"] = (pd.to_datetime(df["DateTime"].iloc[0]) + pd.to_timedelta(np.arange(n) / per_second, unit="s")).strftime("%Y-%m-%d %H:%M:%S.%f")
+    return out.to_csv(index=False).encode()
+
+
+def test_a_hopeless_sampling_rate_is_refused_in_plain_words(client, vehicle):
+    status, err = _fail(client, vehicle, _at_rate(200, 20))                                    # 20 readings a second cannot be repaired
     assert err["code"] == "bad_sampling_rate" and "per second" in err["message"]
+
+
+def test_a_fast_log_is_repaired_and_the_report_says_so(client, vehicle):                       # module 8: this was a refusal in module 6
+    u = done(client, upload(client, vehicle["id"], _at_rate(500, 5)))
+    assert u["status"] == "done" and u["rows"] == 500
+    assert any(p["code"] == "resampled" for p in u["problems"]) and any("averaged into one reading per second" in e["how"] for e in u["cleaning_log"])
+
+
+def test_a_file_that_never_moves_is_refused_with_its_own_code(client, vehicle):
+    df = pd.read_csv(io.BytesIO(csv_bytes()))
+    df["Vehicle Speed [km.h-1]"] = 0.0
+    status, err = _fail(client, vehicle, df.to_csv(index=False).encode())
+    assert err["code"] == "no_movement" and "never moves" in err["message"]
 
 
 @pytest.mark.parametrize("kind", ["semicolon", "tab", "bom", "decimal comma", "cp1252"])
@@ -202,3 +220,13 @@ def test_restart_marks_unfinished_uploads_as_failed(tmp_path):
     s.update_upload("u", up["id"], status="analysing")
     assert s.mark_interrupted() == 1
     assert s.get_upload("u", up["id"])["status"] == "failed"
+
+
+@pytest.mark.parametrize("name", ["../../evil.csv", "..\\..\\evil.csv", "/etc/passwd", "a" * 400 + ".csv", "=cmd|calc.csv", "x\x00y.csv"])
+def test_a_file_name_is_never_used_as_a_path(client, vehicle, stored_files, settings, name):
+    r = upload(client, vehicle["id"], csv_bytes(), name=name)
+    assert r.status_code in (200, 202), r.text
+    done(client, r)
+    under = [p.name for kind in ("uploads", "reports") for p in stored_files("alice", kind)]
+    assert not any("evil" in n or "passwd" in n or "cmd" in n for n in under)                    # stored under a hash, never under the name
+    assert not list(settings.data_dir.parent.glob("evil*")) and not list(settings.data_dir.glob("**/evil*"))

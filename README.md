@@ -108,7 +108,7 @@ python3.12 -m venv .venv && source .venv/bin/activate     # Python 3.10-3.12 rec
 pip install -e ".[explain,dev,notebooks]"
 
 bash scripts/get_public_dataset.sh     # download the public data into Dataset/Data/
-python -m pytest -q                    # 350 tests
+python -m pytest -q                    # 387 tests
 ```
 
 **Run the API locally** (development sign-in only; needs the served models in `Models/serving/`):

@@ -49,7 +49,7 @@ All paths start with `/api/v1`. All except `/health` and `/sample` need `Authori
 | GET | `/compare?vehicle_id=&report_ids=` | trip-by-trip comparison of totals (M9 chart) | 200 |
 
 Errors use one shape: `{"error": {"code": "unsupported_columns", "message": "...plain words...", "details": {...}}}` with codes
-`unauthorised`, `not_found`, `too_large`, `not_csv`, `missing_columns`, `bad_sampling_rate`, `too_few_rows`, `unsupported_vehicle_class`, `rate_limited`, `internal`.
+`unauthorised`, `not_found`, `too_large`, `not_csv`, `missing_columns`, `bad_sampling_rate`, `too_few_rows`, `unsupported_vehicle_class`, `rate_limited`, `internal`, and since M8 `bad_numbers`, `too_many_out_of_range`, `no_movement`, `constant_signal`.
 Plain-language messages are part of the contract and tested.
 
 ## Data

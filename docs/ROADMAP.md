@@ -22,7 +22,8 @@ Build order: backend and grounded chatbot first, then the frontend, then the col
 - [x] M5 Grounded chatbot (automated gates met with the rule-based floor and scripted models; hosted-model run and two-reader scoring open)
 - [x] M6 Backend API (all four evaluation gates pass with a local store and development auth; Supabase store, isolation test on real users, TypeScript client open)
 - [x] M7 Accounts and vehicles (all gates pass on PostgreSQL with a Supabase stand-in; real Supabase project run and auth screens open)
-- [ ] M8 Upload, M9 Frontend, M10 Column mapping, M11 Deploy and CI
+- [x] M8 Upload and validation (corpus, repair-fidelity, fuzz and speed gates pass; five-reader message check and vehicle-scope warning open)
+- [ ] M9 Frontend, M10 Column mapping, M11 Deploy and CI
 
 ## Research track (after Stage II)
 1. Leakage-controlled benchmark: random rows vs unseen trips vs unseen vehicles.
