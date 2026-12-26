@@ -12,7 +12,8 @@ from fuelco2.diagnose import analyze
 from test_report_chat import predictor_and_upload  # noqa: F401  (fixture reuse)
 
 SERVING = Path(__file__).resolve().parents[1] / "Models" / "serving"
-HAVE_BUNDLES = (SERVING / "manifest.json").exists()
+# the manifest is committed but the bundles (*.joblib) are not, so the manifest alone does not mean the models are here
+HAVE_BUNDLES = (SERVING / "manifest.json").exists() and all((SERVING / e["file"]).exists() for e in json.loads((SERVING / "manifest.json").read_text())["bundles"])
 
 
 # --- additivity -------------------------------------------------------------------------------
