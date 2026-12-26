@@ -78,7 +78,7 @@ export function DriverGroups({ groups, unit }: { groups: Facts["driver_groups"];
           return (
             <li key={g.group} style={{ marginBottom: 10 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span>{g.group}</span><span style={{ whiteSpace: "nowrap" }}><span aria-hidden="true">{up ? "▲" : "▼"}</span> {up ? "+" : "−"}{num(Math.abs(g.mean_effect), 3)} {unit}</span></div>
-              <div aria-hidden="true" style={{ background: "#333", height: 8, borderRadius: 4, marginTop: 4 }}><div style={{ width: `${(100 * Math.abs(g.mean_effect)) / max}%`, height: 8, borderRadius: 4, background: up ? "#e50914" : "#9ec5ff" }} /></div>
+              <div aria-hidden="true" style={{ background: "var(--track)", height: 8, borderRadius: 4, marginTop: 4 }}><div style={{ width: `${(100 * Math.abs(g.mean_effect)) / max}%`, height: 8, borderRadius: 4, background: up ? "var(--bar-main)" : "var(--bar-other)" }} /></div>
             </li>
           );
         })}
@@ -91,12 +91,12 @@ export function PeerCompare({ facts }: { facts: Facts }) {
   const peer = facts.trip_facts?.peer, mine = facts.summary?.per_km;
   if (!peer || peer.training_g_per_km === null || mine === null || mine === undefined) return null;
   const max = Math.max(mine, peer.training_g_per_km);
-  const bar = (v: number, color: string) => <div aria-hidden="true" style={{ background: "#333", height: 10, borderRadius: 5 }}><div style={{ width: percent(v, max).replace(" %", "%"), height: 10, borderRadius: 5, background: color }} /></div>;
+  const bar = (v: number, color: string) => <div aria-hidden="true" style={{ background: "var(--track)", height: 10, borderRadius: 5 }}><div style={{ width: percent(v, max).replace(" %", "%"), height: 10, borderRadius: 5, background: color }} /></div>;
   return (
     <section className="panel" aria-labelledby="peer-title">
       <h2 id="peer-title">Compared with similar vehicles</h2>
-      <div style={{ marginBottom: 10 }}><div style={{ display: "flex", justifyContent: "space-between" }}><span>This trip</span><strong>{num(mine, 0)} g/km</strong></div>{bar(mine, "#e50914")}</div>
-      <div><div style={{ display: "flex", justifyContent: "space-between" }}><span>Average for {peer.class} in the training data</span><strong>{num(peer.training_g_per_km, 0)} g/km</strong></div>{bar(peer.training_g_per_km, "#9ec5ff")}</div>
+      <div style={{ marginBottom: 10 }}><div style={{ display: "flex", justifyContent: "space-between" }}><span>This trip</span><strong>{num(mine, 0)} g/km</strong></div>{bar(mine, "var(--bar-main)")}</div>
+      <div><div style={{ display: "flex", justifyContent: "space-between" }}><span>Average for {peer.class} in the training data</span><strong>{num(peer.training_g_per_km, 0)} g/km</strong></div>{bar(peer.training_g_per_km, "var(--bar-other)")}</div>
       <p className="hint">The comparison group is the vehicle type you chose, in the public data the model learned from. It is a rough guide, not a ranking of your car.</p>
     </section>
   );

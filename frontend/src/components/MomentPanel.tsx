@@ -17,8 +17,8 @@ export function DriverList({ drivers, unit }: { drivers: Driver[]; unit: string 
               <span><strong>{d.meaning}</strong> <span className="dim small">({d.group})</span></span>
               <span style={{ whiteSpace: "nowrap" }}><span aria-hidden="true">{up ? "▲" : "▼"}</span> {up ? "raises" : "lowers"} by {num(Math.abs(d.effect), 2)} {unit}</span>
             </div>
-            <div aria-hidden="true" style={{ background: "#333", height: 8, borderRadius: 4, marginTop: 4 }}>
-              <div style={{ width: `${(100 * Math.abs(d.effect)) / max}%`, height: 8, borderRadius: 4, background: up ? "#e50914" : "#9ec5ff" }} />
+            <div aria-hidden="true" style={{ background: "var(--track)", height: 8, borderRadius: 4, marginTop: 4 }}>
+              <div style={{ width: `${(100 * Math.abs(d.effect)) / max}%`, height: 8, borderRadius: 4, background: up ? "var(--bar-main)" : "var(--bar-other)" }} />
             </div>
           </li>
         );

@@ -7,10 +7,10 @@ import { num } from "../format";
 // Colour is never the only cue: each line also has its own dash pattern and a legend entry with a text name.
 export const ZOOM_HALF_WIDTH_S = 60;
 export const LINES = [
-  { key: "estimate", name: "Estimate now", color: "#e50914", dash: undefined, width: 2.5, on: true },
-  { key: "forecast", name: "5-second forecast", color: "#ffc247", dash: "6 4", width: 2, on: true },
-  { key: "stays_as_now", name: "“Stays as now” comparison", color: "#9ec5ff", dash: "2 4", width: 2, on: false },
-  { key: "measured", name: "Measured (if your log has it)", color: "#ffffff", dash: "10 3 2 3", width: 1.5, on: true },
+  { key: "estimate", name: "Estimate now", color: "#0f766e", dash: undefined, width: 2.5, on: true },
+  { key: "forecast", name: "5-second forecast", color: "#c2410c", dash: "6 4", width: 2, on: true },
+  { key: "stays_as_now", name: "“Stays as now” comparison", color: "#1d4ed8", dash: "2 4", width: 2, on: false },
+  { key: "measured", name: "Measured (if your log has it)", color: "#1a2433", dash: "10 3 2 3", width: 1.5, on: true },
 ] as const;
 
 export function TimeChart({ series, unit, selected, onSelect, fixedSize }: { series: Series; unit: string; selected: number | null; onSelect: (t: number) => void; fixedSize?: { width: number; height: number } }) {
@@ -29,13 +29,13 @@ export function TimeChart({ series, unit, selected, onSelect, fixedSize }: { ser
   const chart = (
     <LineChart data={rows} {...(fixedSize ?? {})} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}
       onClick={(s: { activeLabel?: string | number } | null) => { const t = Number(s?.activeLabel); if (Number.isFinite(t)) onSelect(t); }}>
-      <CartesianGrid stroke="#333" vertical={false} />
-      <XAxis dataKey="time" type="number" domain={["dataMin", "dataMax"]} stroke="#b8b8b8" tick={{ fill: "#b8b8b8", fontSize: 12 }} tickFormatter={(v: number) => `${num(v, 0)} s`} />
-      <YAxis stroke="#b8b8b8" tick={{ fill: "#b8b8b8", fontSize: 12 }} width={44} label={{ value: unit, angle: -90, position: "insideLeft", fill: "#b8b8b8", fontSize: 12 }} />
-      <Tooltip contentStyle={{ background: "#1f1f1f", border: "1px solid #555", color: "#fff" }} labelFormatter={(v) => `${num(Number(v), 0)} s into the trip`} formatter={(v, n) => [`${num(Number(v), 2)} ${unit}`, n]} />
+      <CartesianGrid stroke="#e3e9ef" vertical={false} />
+      <XAxis dataKey="time" type="number" domain={["dataMin", "dataMax"]} stroke="#566376" tick={{ fill: "#566376", fontSize: 12 }} tickFormatter={(v: number) => `${num(v, 0)} s`} />
+      <YAxis stroke="#566376" tick={{ fill: "#566376", fontSize: 12 }} width={44} label={{ value: unit, angle: -90, position: "insideLeft", fill: "#566376", fontSize: 12 }} />
+      <Tooltip contentStyle={{ background: "#fff", border: "1px solid #c3ccd8", color: "#1a2433", borderRadius: 8 }} labelFormatter={(v) => `${num(Number(v), 0)} s into the trip`} formatter={(v, n) => [`${num(Number(v), 2)} ${unit}`, n]} />
       <Legend />
       {active.map((l) => <Line key={l.key} type="monotone" dataKey={l.key} name={l.name} stroke={l.color} strokeDasharray={l.dash} strokeWidth={l.width} dot={false} isAnimationActive={false} connectNulls={false} />)}
-      {selected !== null && <ReferenceLine x={selected} stroke="#fff" strokeWidth={1.5} label={{ value: "chosen", fill: "#fff", fontSize: 12, position: "top" }} />}
+      {selected !== null && <ReferenceLine x={selected} stroke="#1a2433" strokeWidth={1.5} label={{ value: "chosen", fill: "#1a2433", fontSize: 12, position: "top" }} />}
     </LineChart>
   );
 

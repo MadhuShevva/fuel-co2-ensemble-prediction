@@ -1,6 +1,6 @@
 # Evaluation report
 
-Generated 2026-12-26 at commit `3aee00d` by `evals/make_report.py`. Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.
+Generated 2026-12-26 at commit `4bc1008` by `evals/make_report.py`. Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.
 
 ## M1 Model serving
 
@@ -225,7 +225,7 @@ The React app, tested in a real Chrome against the real API with the real model 
 | Number integrity | every number on the report screen is found in the API payloads | passed, passed | pass |
 | Down-sampling | at most 1,500 points per series; the highest and lowest points are kept | downsample.test.ts 6 tests | pass |
 | Service key not shipped | the production build holds no service-role key | scan clean; script and style total 187.6 kB gzip | pass |
-| Performance | Lighthouse mobile on /sample: performance at least 85, first contentful paint under 2 s | median performance 100 (runs 99, 100, 100), first contentful paint 0.76 s, largest contentful paint 0.76 s, accessibility 100, best practices 96 | pass |
+| Performance | Lighthouse mobile on /sample: performance at least 85, first contentful paint under 2 s | median performance 100 (runs 100, 100, 100), first contentful paint 0.75 s, largest contentful paint 0.75 s, accessibility 100, best practices 96 | pass |
 | Usability | five people finish "upload this file and tell me the worst finding" unaided in under 5 minutes | open: five people, manual | open |
 
 **Not measured here.** Lighthouse ran on this machine's localhost against the production build, not on the free host (re-run after M11). Sign-in with a real Supabase project was not exercised (the app was tested with the developer sign-in, which production builds refuse). The usability study needs five people and a stopwatch. The hosted language model was never called from the browser tests: the chat shows rule-based answers.

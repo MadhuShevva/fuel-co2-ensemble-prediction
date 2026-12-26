@@ -56,7 +56,7 @@ export function Compare() {
                       <span><Link to={`/reports/${r.id}`}>{when(r.created_at)}</Link>{r === best && <strong> · Lowest per km</strong>}{r === worst && <strong> · Highest per km</strong>}</span>
                       <strong>{num(r.totals?.g_per_km, 0)} g/km</strong>
                     </div>
-                    {r.totals?.g_per_km != null && <div aria-hidden="true" style={{ background: "#333", height: 10, borderRadius: 5, marginTop: 4 }}><div style={{ width: `${(100 * r.totals.g_per_km) / max}%`, height: 10, borderRadius: 5, background: r === best ? "#5fd38d" : r === worst ? "#e50914" : "#9ec5ff" }} /></div>}
+                    {r.totals?.g_per_km != null && <div aria-hidden="true" style={{ background: "var(--track)", height: 10, borderRadius: 5, marginTop: 4 }}><div style={{ width: `${(100 * r.totals.g_per_km) / max}%`, height: 10, borderRadius: 5, background: r === best ? "var(--good)" : r === worst ? "var(--high)" : "var(--bar-other)" }} /></div>}
                   </li>
                 ))}
               </ol>
