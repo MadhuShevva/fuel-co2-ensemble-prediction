@@ -20,7 +20,7 @@ ensembles and explained with SHAP and LIME.
 
 *The forecast row is the Stage I single-second target. The app forecasts the **average of the next 5 seconds** (R² 0.59-0.65 on its own target); see the next section and [docs/FORECAST.md](docs/FORECAST.md).*
 
-*Final model: Extension Stacking. Ensembles beat the best single model only slightly (about +0.01 to +0.03 R², mostly on unseen vehicles); see the table below and [docs/RESULTS.md](docs/RESULTS.md).*
+*Best model in the Stage I comparison: Extension Stacking. The app currently serves tuned LightGBM models (stacking for the current-second estimate is not served yet; see [docs/DEVLOG.md](docs/DEVLOG.md), M1). Ensembles beat the best single model only slightly (about +0.01 to +0.03 R², mostly on unseen vehicles); see the table below and [docs/RESULTS.md](docs/RESULTS.md).*
 
 ## The 5-second-average forecast (what the app serves)
 
