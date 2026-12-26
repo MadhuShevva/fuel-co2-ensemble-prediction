@@ -1,0 +1,2581 @@
+{
+ "note": "Labelled column names for module 10, written before the suggester. Split by SOURCE (the test half is other apps than the half used for tuning). Labels: a signal key, 'none', or a list of acceptable answers. The author saw all sources before writing aliases (see DEVLOG).",
+ "signals": [
+  "time",
+  "speed",
+  "rpm",
+  "latitude",
+  "longitude",
+  "altitude",
+  "gps_speed",
+  "acceleration",
+  "intake_air_temp",
+  "maf",
+  "map",
+  "baro",
+  "phi",
+  "ambient_temp",
+  "temperature",
+  "slope",
+  "fuel_rate"
+ ],
+ "sources": {
+  "torque_pro": {
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8",
+   "what": "Header keys of a real Torque Pro CSV export (public paste)"
+  },
+  "torque_misc": {
+   "split": "test",
+   "url": "https://github.com/mathewroy/torquer ; https://torque-bhp.com/community/main-forum/log-time-vs-pid-kph-vs-speed-mph/",
+   "what": "Torque column names quoted on a public repo and a forum"
+  },
+  "j1979_names": {
+   "split": "test",
+   "url": "https://www.civicx.com/forum/threads/supported-pids.27069/",
+   "what": "SAE J1979 PID names as listed by an OBD app on a forum"
+  },
+  "racerender": {
+   "split": "test",
+   "url": "https://racerender.com/Developer/DataFormat.html",
+   "what": "RaceRender CSV data format"
+  },
+  "carobd": {
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD",
+   "what": "Variable names of the carOBD dataset"
+  },
+  "obd_sheet": {
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit",
+   "what": "Header row of a public OBD app export sheet"
+  },
+  "wombat": {
+   "split": "dev",
+   "url": "https://github-wiki-see.page/m/nickywongdong/wombat/wiki/Data-Log-Formatting",
+   "what": "obd_log.csv fields of the wombat project"
+  },
+  "ford_cfe": {
+   "split": "dev",
+   "url": "https://docs.google.com/document/d/1OEzRThSZb2EjtJ8ntElopmUTPyP_o987oOSuJaZWSms",
+   "what": "Signal list of a public vehicle-data export guide"
+  },
+  "edge_impulse": {
+   "split": "dev",
+   "url": "https://docs.edgeimpulse.com/tutorials/end-to-end/obd-automotive-data",
+   "what": "CSV heading of the Edge Impulse OBD tutorial"
+  },
+  "hfm_log": {
+   "split": "dev",
+   "url": "https://rennlist.com/forums/attachments/997-turbo-forum/502960d1294602472-technical-data-on-flashes-brunters13bark2420g.pdf",
+   "what": "Column names of a tuner's log"
+  },
+  "imats": {
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)",
+   "what": "Column names of the training dataset itself"
+  }
+ },
+ "items": [
+  {
+   "source": "torque_pro",
+   "name": "GPS Time",
+   "label": [
+    "time",
+    "none"
+   ],
+   "unit": "datetime",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Device Time",
+   "label": "time",
+   "unit": "datetime",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Longitude",
+   "label": "longitude",
+   "unit": "deg",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Latitude",
+   "label": "latitude",
+   "unit": "deg",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "GPS Speed (Meters/second)",
+   "label": "gps_speed",
+   "unit": "m/s",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Horizontal Dilution of Precision",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Altitude",
+   "label": "altitude",
+   "unit": "m",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Bearing",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "G(x)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "G(y)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "G(z)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "G(calibrated)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "0-100kph Time(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "0-100mph Time(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "0-200kph Time(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "0-30mph Time(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "0-60mph Time(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "1/4 mile time(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "1/8 mile time(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "100-0kph Time(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "100-200kph Time(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "40-60mph Time(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "60-0mph Time(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "60-120mph Time(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "60-130mph Time(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "60-80mph Time(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "80-100mph Time(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "80-120kph Time(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Absolute Throttle Position B(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Acceleration Sensor(Total)(g)",
+   "label": [
+    "acceleration",
+    "none"
+   ],
+   "unit": "g",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Acceleration Sensor(X axis)(g)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Acceleration Sensor(Y axis)(g)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Acceleration Sensor(Z axis)(g)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Accelerator PedalPosition D(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Accelerator PedalPosition E(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Accelerator PedalPosition F(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Actual engine % torque(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Air Fuel Ratio(Commanded)(:1)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Air Fuel Ratio(Measured)(:1)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Alcohol Fuel Percentage(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Ambient air temp(°F)",
+   "label": "ambient_temp",
+   "unit": "F",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Android device Battery Level(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Average trip speed(whilst moving only)(mph)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Average trip speed(whilst stopped or moving)(mph)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Barometer (on Android device)(mb)",
+   "label": [
+    "baro",
+    "none"
+   ],
+   "unit": "hPa",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Barometric pressure (from vehicle)(psi)",
+   "label": "baro",
+   "unit": "psi",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Catalyst Temperature (Bank 1 Sensor 1)(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Commanded Equivalence Ratio(lambda)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Cost per mile/km (Instant)($/m)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Cost per mile/km (Trip)($/m)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "CO₂ in g/km (Average)(g/km)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "CO₂ in g/km (Instantaneous)(g/km)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Distance to empty (Estimated)(miles)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Distance travelled since codes cleared(miles)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Distance travelled with MIL/CEL lit(miles)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "DPF Bank 1 Delta Pressure(psi)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "DPF Bank 1 Inlet Pressure(psi)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "DPF Bank 1 Inlet Temperature(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "DPF Bank 1 Outlet Pressure(psi)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "DPF Bank 1 Outlet Temperature(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "DPF Bank 2 Delta Pressure(psi)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "DPF Bank 2 Inlet Pressure(psi)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "DPF Bank 2 Inlet Temperature(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "DPF Bank 2 Outlet Pressure(psi)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "DPF Bank 2 Outlet Temperature(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Drivers demand engine % torque(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "ECU(7E9): Distance travelled with MIL/CEL lit(miles)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "ECU(7E9): Engine Coolant Temperature(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "ECU(7E9): Engine Load(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "ECU(7E9): Engine RPM(rpm)",
+   "label": [
+    "rpm",
+    "none"
+   ],
+   "unit": "rpm",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "ECU(7E9): Speed (OBD)(mph)",
+   "label": [
+    "speed",
+    "none"
+   ],
+   "unit": "mph",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "ECU(7E9): Throttle Position(Manifold)(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "ECU(7E9): Voltage (Control Module)(V)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "ECU(7EF): Distance travelled with MIL/CEL lit(miles)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "ECU(7EF): Engine Coolant Temperature(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "ECU(7EF): Engine Load(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "ECU(7EF): Engine RPM(rpm)",
+   "label": [
+    "rpm",
+    "none"
+   ],
+   "unit": "rpm",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "ECU(7EF): Speed (OBD)(mph)",
+   "label": [
+    "speed",
+    "none"
+   ],
+   "unit": "mph",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "ECU(7EF): Throttle Position(Manifold)(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "ECU(7EF): Voltage (Control Module)(V)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "EGR Commanded(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "EGR Error(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Engine Coolant Temperature(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Engine kW (At the wheels)(kW)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Engine Load(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Engine Load(Absolute)(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Engine Oil Temperature(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Engine reference torque(Nm)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Engine RPM(rpm)",
+   "label": "rpm",
+   "unit": "rpm",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Ethanol Fuel %(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Evap System Vapour Pressure(Pa)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Exhaust gas temp Bank 1 Sensor 1(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Exhaust gas temp Bank 1 Sensor 2(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Exhaust gas temp Bank 1 Sensor 3(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Exhaust gas temp Bank 1 Sensor 4(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Exhaust gas temp Bank 2 Sensor 1(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Exhaust gas temp Bank 2 Sensor 2(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Exhaust gas temp Bank 2 Sensor 3(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Exhaust gas temp Bank 2 Sensor 4(°F)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Exhaust Pressure Bank 1(psi)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Exhaust Pressure Bank 2(psi)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel cost (trip)(cost)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel flow rate/hour(gal/hr)",
+   "label": [
+    "fuel_rate",
+    "none"
+   ],
+   "unit": "gal/h",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel flow rate/minute(gal/min)",
+   "label": [
+    "fuel_rate",
+    "none"
+   ],
+   "unit": "gal/min",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel Level (From Engine ECU)(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel pressure(psi)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel Rail Pressure(psi)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel Rail Pressure (relative to manifold vacuum)(psi)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel Rate (direct from ECU)(L/m)",
+   "label": [
+    "fuel_rate",
+    "none"
+   ],
+   "unit": "L/min",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel Remaining (Calculated from vehicle profile)(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel Trim Bank 1 Long Term(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel Trim Bank 1 Short Term(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel Trim Bank 2 Long Term(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel Trim Bank 2 Short Term(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel trim Bank 1 Sensor 1(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel trim Bank 1 Sensor 2(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel trim Bank 1 Sensor 3(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel trim Bank 1 Sensor 4(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel trim Bank 2 Sensor 1(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel trim Bank 2 Sensor 2(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel trim Bank 2 Sensor 3(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel trim Bank 2 Sensor 4(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Fuel used (trip)(gal)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "GPS Accuracy(ft)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "GPS Altitude(ft)",
+   "label": "altitude",
+   "unit": "ft",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "GPS Bearing(°)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "GPS Latitude(°)",
+   "label": "latitude",
+   "unit": "deg",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "GPS Longitude(°)",
+   "label": "longitude",
+   "unit": "deg",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "GPS Satellites",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "GPS vs OBD Speed difference(mph)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Horsepower (At the wheels)(hp)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Hybrid Battery Charge (%)(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Intake Air Temperature(°F)",
+   "label": "intake_air_temp",
+   "unit": "F",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Intake Manifold Pressure(psi)",
+   "label": "map",
+   "unit": "psi",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Kilometers Per Litre(Instant)(kpl)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Kilometers Per Litre(Long Term Average)(kpl)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Litres Per 100 Kilometer(Long Term Average)(l/100km)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Mass Air Flow Rate(g/s)",
+   "label": "maf",
+   "unit": "g/s",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Mass air flow sensor A(g/s)",
+   "label": [
+    "maf",
+    "none"
+   ],
+   "unit": "g/s",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Mass air flow sensor B(g/s)",
+   "label": [
+    "maf",
+    "none"
+   ],
+   "unit": "g/s",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Miles Per Gallon(Instant)(mpg)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Miles Per Gallon(Long Term Average)(mpg)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "O2 Sensor1 Wide Range Current(mA)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "O2 Bank 1 Sensor 1 Wide Range Equivalence Ratio(λ)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "O2 Bank 1 Sensor 1 Wide Range Voltage(V)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "O2 Bank 1 Sensor 2 Voltage(V)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Odometer(from ECU)(miles)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Percentage of City driving(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Percentage of Highway driving(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Percentage of Idle driving(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Relative Throttle Position(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Run time since engine start(s)",
+   "label": [
+    "time",
+    "none"
+   ],
+   "unit": "s",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Speed (GPS)(mph)",
+   "label": "gps_speed",
+   "unit": "mph",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Speed (OBD)(mph)",
+   "label": "speed",
+   "unit": "mph",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Throttle Position(Manifold)(%)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Timing Advance(°)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Torque(Nm)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Trip average KPL(kpl)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Trip average Litres/100 KM(l/100km)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Trip average MPG(mpg)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Trip distance (stored in vehicle profile)(miles)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Trip Time(Since journey start)(s)",
+   "label": [
+    "time",
+    "none"
+   ],
+   "unit": "s",
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Trip time(whilst moving)(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Trip time(whilst stationary)(s)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Turbo Boost & Vacuum Gauge(psi)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Voltage (Control Module)(V)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_pro",
+   "name": "Voltage (OBD Adapter)(V)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://pastebin.com/pm60WAT8"
+  },
+  {
+   "source": "torque_misc",
+   "name": "Speed (OBD)(km/h)",
+   "label": "speed",
+   "unit": "km/h",
+   "split": "test",
+   "url": "https://github.com/mathewroy/torquer ; https://torque-bhp.com/community/main-forum/log-time-vs-pid-kph-vs-speed-mph/"
+  },
+  {
+   "source": "torque_misc",
+   "name": "Speed(OBD)(mph)",
+   "label": "speed",
+   "unit": "mph",
+   "split": "test",
+   "url": "https://github.com/mathewroy/torquer ; https://torque-bhp.com/community/main-forum/log-time-vs-pid-kph-vs-speed-mph/"
+  },
+  {
+   "source": "torque_misc",
+   "name": "Trip Distance(km)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://github.com/mathewroy/torquer ; https://torque-bhp.com/community/main-forum/log-time-vs-pid-kph-vs-speed-mph/"
+  },
+  {
+   "source": "j1979_names",
+   "name": "Fuel pressure",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://www.civicx.com/forum/threads/supported-pids.27069/"
+  },
+  {
+   "source": "j1979_names",
+   "name": "Intake manifold absolute pressure",
+   "label": "map",
+   "unit": "kPa",
+   "split": "test",
+   "url": "https://www.civicx.com/forum/threads/supported-pids.27069/"
+  },
+  {
+   "source": "j1979_names",
+   "name": "Engine RPM",
+   "label": "rpm",
+   "unit": "rpm",
+   "split": "test",
+   "url": "https://www.civicx.com/forum/threads/supported-pids.27069/"
+  },
+  {
+   "source": "j1979_names",
+   "name": "Vehicle speed",
+   "label": "speed",
+   "unit": "km/h",
+   "split": "test",
+   "url": "https://www.civicx.com/forum/threads/supported-pids.27069/"
+  },
+  {
+   "source": "j1979_names",
+   "name": "Timing advance",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://www.civicx.com/forum/threads/supported-pids.27069/"
+  },
+  {
+   "source": "j1979_names",
+   "name": "Intake air temperature",
+   "label": "intake_air_temp",
+   "unit": "C",
+   "split": "test",
+   "url": "https://www.civicx.com/forum/threads/supported-pids.27069/"
+  },
+  {
+   "source": "j1979_names",
+   "name": "MAF air flow rate",
+   "label": "maf",
+   "unit": "g/s",
+   "split": "test",
+   "url": "https://www.civicx.com/forum/threads/supported-pids.27069/"
+  },
+  {
+   "source": "j1979_names",
+   "name": "Run time since engine start",
+   "label": [
+    "time",
+    "none"
+   ],
+   "unit": "s",
+   "split": "test",
+   "url": "https://www.civicx.com/forum/threads/supported-pids.27069/"
+  },
+  {
+   "source": "j1979_names",
+   "name": "Distance traveled with MIL on",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://www.civicx.com/forum/threads/supported-pids.27069/"
+  },
+  {
+   "source": "j1979_names",
+   "name": "Calculated engine load value",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://www.civicx.com/forum/threads/supported-pids.27069/"
+  },
+  {
+   "source": "j1979_names",
+   "name": "Engine coolant temperature",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://www.civicx.com/forum/threads/supported-pids.27069/"
+  },
+  {
+   "source": "j1979_names",
+   "name": "Short term fuel trim, Bank 1",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://www.civicx.com/forum/threads/supported-pids.27069/"
+  },
+  {
+   "source": "j1979_names",
+   "name": "Fuel Rail Pressure (relative to manifold vacuum)",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://www.civicx.com/forum/threads/supported-pids.27069/"
+  },
+  {
+   "source": "j1979_names",
+   "name": "Evap. System Vapor Pressure",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://www.civicx.com/forum/threads/supported-pids.27069/"
+  },
+  {
+   "source": "j1979_names",
+   "name": "Oxygen sensors present",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://www.civicx.com/forum/threads/supported-pids.27069/"
+  },
+  {
+   "source": "racerender",
+   "name": "Longitude",
+   "label": "longitude",
+   "unit": "deg",
+   "split": "test",
+   "url": "https://racerender.com/Developer/DataFormat.html"
+  },
+  {
+   "source": "racerender",
+   "name": "Latitude",
+   "label": "latitude",
+   "unit": "deg",
+   "split": "test",
+   "url": "https://racerender.com/Developer/DataFormat.html"
+  },
+  {
+   "source": "racerender",
+   "name": "X",
+   "label": [
+    "acceleration",
+    "none"
+   ],
+   "unit": "g",
+   "split": "test",
+   "url": "https://racerender.com/Developer/DataFormat.html"
+  },
+  {
+   "source": "racerender",
+   "name": "Y",
+   "label": "none",
+   "unit": null,
+   "split": "test",
+   "url": "https://racerender.com/Developer/DataFormat.html"
+  },
+  {
+   "source": "racerender",
+   "name": "MPH",
+   "label": "speed",
+   "unit": "mph",
+   "split": "test",
+   "url": "https://racerender.com/Developer/DataFormat.html"
+  },
+  {
+   "source": "racerender",
+   "name": "KPH",
+   "label": "speed",
+   "unit": "km/h",
+   "split": "test",
+   "url": "https://racerender.com/Developer/DataFormat.html"
+  },
+  {
+   "source": "racerender",
+   "name": "Speed (m/s)",
+   "label": "speed",
+   "unit": "m/s",
+   "split": "test",
+   "url": "https://racerender.com/Developer/DataFormat.html"
+  },
+  {
+   "source": "carobd",
+   "name": "ENGINE_RUN_TIME",
+   "label": [
+    "time",
+    "none"
+   ],
+   "unit": "s",
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "ENGINE_RPM",
+   "label": "rpm",
+   "unit": "rpm",
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "VEHICLE_SPEED",
+   "label": "speed",
+   "unit": "km/h",
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "THROTTLE",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "ENGINE_LOAD",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "COOLANT_TEMPERATURE",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "LONG_TERM_FUEL_TRIM_BANK_1",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "SHORT_TERM_FUEL_TRIM_BANK_1",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "INTAKE_MANIFOLD_PRESSURE",
+   "label": "map",
+   "unit": "kPa",
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "FUEL_TANK_LEVEL_INPUT",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "ABSOLUTE_THROTTLE_B",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "ACCELERATOR_PEDAL_POSITION_D",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "ACCELERATOR_PEDAL_POSITION_E",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "COMMANDED_THROTTLE_ACTUATOR",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "FUEL_AIR_COMMANDED_EQUIV_RATIO",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "ABSOLUTE_BAROMETRIC_PRESSURE",
+   "label": "baro",
+   "unit": "kPa",
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "RELATIVE_THROTTLE_POSITION",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "INTAKE_AIR_TEMPERATURE",
+   "label": "intake_air_temp",
+   "unit": "C",
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "TIMING_ADVANCE",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "CATALYST_TEMPERATURE_BANK1_SENSOR1",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "CATALYST_TEMPERATURE_BANK1_SENSOR2",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "CONTROL_MODULE_VOLTAGE",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "COMMANDED_EVAPORATIVE_PURGE",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "TIME_RUN_WITH_MIL_ON",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "TIME_SINCE_TROUBLE_CODES_CLEARED",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "DISTANCE_TRAVELED_WITH_MIL_ON",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "carobd",
+   "name": "WARM_UPS_SINCE_CODES_CLEARED",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github.com/eron93br/carOBD"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Time (s)",
+   "label": "time",
+   "unit": "s",
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Absolute load",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Accelerator pedal position (%)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Actual equivalence/air to fuel ratio (AFR gas)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Actual valve timing (°)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Boost air temperature (°C)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Boost pressure (psi)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Desired equivalence/air to fuel ratio (AFR gas)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Engine RPM",
+   "label": "rpm",
+   "unit": "rpm",
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Fuel rail pressure (psi)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Ignition timing advance (°)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Injector duty cycle (%)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Knock retard (°)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Long term fuel trim (%)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Mass airflow (g/s)",
+   "label": "maf",
+   "unit": "g/s",
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Mass airflow sensor voltage (V)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Short term fuel trim (primary sensor) (%)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Vehicle speed (km/h)",
+   "label": "speed",
+   "unit": "km/h",
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "obd_sheet",
+   "name": "Wastegate control solenoid duty cycle (%)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/spreadsheets/d/1gzd4nLt6SMYiNlysMfiIOe6vOCDaZMOH/edit"
+  },
+  {
+   "source": "wombat",
+   "name": "Timestamp",
+   "label": "time",
+   "unit": "datetime",
+   "split": "dev",
+   "url": "https://github-wiki-see.page/m/nickywongdong/wombat/wiki/Data-Log-Formatting"
+  },
+  {
+   "source": "wombat",
+   "name": "Engine Load",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github-wiki-see.page/m/nickywongdong/wombat/wiki/Data-Log-Formatting"
+  },
+  {
+   "source": "wombat",
+   "name": "Engine Speed",
+   "label": "rpm",
+   "unit": "rpm",
+   "split": "dev",
+   "url": "https://github-wiki-see.page/m/nickywongdong/wombat/wiki/Data-Log-Formatting"
+  },
+  {
+   "source": "wombat",
+   "name": "Vehicle Speed",
+   "label": "speed",
+   "unit": "km/h",
+   "split": "dev",
+   "url": "https://github-wiki-see.page/m/nickywongdong/wombat/wiki/Data-Log-Formatting"
+  },
+  {
+   "source": "wombat",
+   "name": "Throttle Position",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github-wiki-see.page/m/nickywongdong/wombat/wiki/Data-Log-Formatting"
+  },
+  {
+   "source": "wombat",
+   "name": "Relative Throttle Position",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github-wiki-see.page/m/nickywongdong/wombat/wiki/Data-Log-Formatting"
+  },
+  {
+   "source": "wombat",
+   "name": "Runtime Since Engine Start",
+   "label": [
+    "time",
+    "none"
+   ],
+   "unit": "s",
+   "split": "dev",
+   "url": "https://github-wiki-see.page/m/nickywongdong/wombat/wiki/Data-Log-Formatting"
+  },
+  {
+   "source": "wombat",
+   "name": "Fuel Level",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github-wiki-see.page/m/nickywongdong/wombat/wiki/Data-Log-Formatting"
+  },
+  {
+   "source": "wombat",
+   "name": "Coolant Temp",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github-wiki-see.page/m/nickywongdong/wombat/wiki/Data-Log-Formatting"
+  },
+  {
+   "source": "wombat",
+   "name": "Ambient Air Temp",
+   "label": "ambient_temp",
+   "unit": "C",
+   "split": "dev",
+   "url": "https://github-wiki-see.page/m/nickywongdong/wombat/wiki/Data-Log-Formatting"
+  },
+  {
+   "source": "wombat",
+   "name": "Barometric Pressure",
+   "label": "baro",
+   "unit": "kPa",
+   "split": "dev",
+   "url": "https://github-wiki-see.page/m/nickywongdong/wombat/wiki/Data-Log-Formatting"
+  },
+  {
+   "source": "wombat",
+   "name": "Pitch",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github-wiki-see.page/m/nickywongdong/wombat/wiki/Data-Log-Formatting"
+  },
+  {
+   "source": "wombat",
+   "name": "Roll",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github-wiki-see.page/m/nickywongdong/wombat/wiki/Data-Log-Formatting"
+  },
+  {
+   "source": "wombat",
+   "name": "Yaw",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://github-wiki-see.page/m/nickywongdong/wombat/wiki/Data-Log-Formatting"
+  },
+  {
+   "source": "ford_cfe",
+   "name": "Average speed (mph)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/document/d/1OEzRThSZb2EjtJ8ntElopmUTPyP_o987oOSuJaZWSms"
+  },
+  {
+   "source": "ford_cfe",
+   "name": "Brake pressure (bar)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/document/d/1OEzRThSZb2EjtJ8ntElopmUTPyP_o987oOSuJaZWSms"
+  },
+  {
+   "source": "ford_cfe",
+   "name": "Coolant Heater Power (kW)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/document/d/1OEzRThSZb2EjtJ8ntElopmUTPyP_o987oOSuJaZWSms"
+  },
+  {
+   "source": "ford_cfe",
+   "name": "Distance travelled (miles)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/document/d/1OEzRThSZb2EjtJ8ntElopmUTPyP_o987oOSuJaZWSms"
+  },
+  {
+   "source": "ford_cfe",
+   "name": "EV Instant Energy Consumption (km/kWh)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/document/d/1OEzRThSZb2EjtJ8ntElopmUTPyP_o987oOSuJaZWSms"
+  },
+  {
+   "source": "ford_cfe",
+   "name": "Gear Commanded [70='P',60='R',50='N',40='D',20='L']",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/document/d/1OEzRThSZb2EjtJ8ntElopmUTPyP_o987oOSuJaZWSms"
+  },
+  {
+   "source": "ford_cfe",
+   "name": "HV Current (A)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/document/d/1OEzRThSZb2EjtJ8ntElopmUTPyP_o987oOSuJaZWSms"
+  },
+  {
+   "source": "ford_cfe",
+   "name": "HVB Voltage (V)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/document/d/1OEzRThSZb2EjtJ8ntElopmUTPyP_o987oOSuJaZWSms"
+  },
+  {
+   "source": "ford_cfe",
+   "name": "HVB State of Charge (%)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/document/d/1OEzRThSZb2EjtJ8ntElopmUTPyP_o987oOSuJaZWSms"
+  },
+  {
+   "source": "ford_cfe",
+   "name": "Primary Motor Speed (rpm)",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.google.com/document/d/1OEzRThSZb2EjtJ8ntElopmUTPyP_o987oOSuJaZWSms"
+  },
+  {
+   "source": "ford_cfe",
+   "name": "Vehicle acceleration (g)",
+   "label": "acceleration",
+   "unit": "g",
+   "split": "dev",
+   "url": "https://docs.google.com/document/d/1OEzRThSZb2EjtJ8ntElopmUTPyP_o987oOSuJaZWSms"
+  },
+  {
+   "source": "ford_cfe",
+   "name": "Vehicle speed (mph)",
+   "label": "speed",
+   "unit": "mph",
+   "split": "dev",
+   "url": "https://docs.google.com/document/d/1OEzRThSZb2EjtJ8ntElopmUTPyP_o987oOSuJaZWSms"
+  },
+  {
+   "source": "ford_cfe",
+   "name": "Vehicle Speed High Resolution (mph)",
+   "label": [
+    "speed",
+    "none"
+   ],
+   "unit": "mph",
+   "split": "dev",
+   "url": "https://docs.google.com/document/d/1OEzRThSZb2EjtJ8ntElopmUTPyP_o987oOSuJaZWSms"
+  },
+  {
+   "source": "ford_cfe",
+   "name": "Latitude",
+   "label": "latitude",
+   "unit": "deg",
+   "split": "dev",
+   "url": "https://docs.google.com/document/d/1OEzRThSZb2EjtJ8ntElopmUTPyP_o987oOSuJaZWSms"
+  },
+  {
+   "source": "ford_cfe",
+   "name": "Longtitude",
+   "label": "longitude",
+   "unit": "deg",
+   "split": "dev",
+   "url": "https://docs.google.com/document/d/1OEzRThSZb2EjtJ8ntElopmUTPyP_o987oOSuJaZWSms"
+  },
+  {
+   "source": "edge_impulse",
+   "name": "time (ms.)",
+   "label": "time",
+   "unit": "ms",
+   "split": "dev",
+   "url": "https://docs.edgeimpulse.com/tutorials/end-to-end/obd-automotive-data"
+  },
+  {
+   "source": "edge_impulse",
+   "name": "fault_label",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.edgeimpulse.com/tutorials/end-to-end/obd-automotive-data"
+  },
+  {
+   "source": "edge_impulse",
+   "name": "RPM [RPM]",
+   "label": "rpm",
+   "unit": "rpm",
+   "split": "dev",
+   "url": "https://docs.edgeimpulse.com/tutorials/end-to-end/obd-automotive-data"
+  },
+  {
+   "source": "edge_impulse",
+   "name": "PEDAL INPUT [%]",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.edgeimpulse.com/tutorials/end-to-end/obd-automotive-data"
+  },
+  {
+   "source": "edge_impulse",
+   "name": "MAF [g/s]",
+   "label": "maf",
+   "unit": "g/s",
+   "split": "dev",
+   "url": "https://docs.edgeimpulse.com/tutorials/end-to-end/obd-automotive-data"
+  },
+  {
+   "source": "edge_impulse",
+   "name": "NOx [ppm]",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://docs.edgeimpulse.com/tutorials/end-to-end/obd-automotive-data"
+  },
+  {
+   "source": "hfm_log",
+   "name": "RPM",
+   "label": "rpm",
+   "unit": "rpm",
+   "split": "dev",
+   "url": "https://rennlist.com/forums/attachments/997-turbo-forum/502960d1294602472-technical-data-on-flashes-brunters13bark2420g.pdf"
+  },
+  {
+   "source": "hfm_log",
+   "name": "Engine load",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://rennlist.com/forums/attachments/997-turbo-forum/502960d1294602472-technical-data-on-flashes-brunters13bark2420g.pdf"
+  },
+  {
+   "source": "hfm_log",
+   "name": "Mass air flow (HFM)",
+   "label": "maf",
+   "unit": "g/s",
+   "split": "dev",
+   "url": "https://rennlist.com/forums/attachments/997-turbo-forum/502960d1294602472-technical-data-on-flashes-brunters13bark2420g.pdf"
+  },
+  {
+   "source": "hfm_log",
+   "name": "Intake air temperature",
+   "label": "intake_air_temp",
+   "unit": "C",
+   "split": "dev",
+   "url": "https://rennlist.com/forums/attachments/997-turbo-forum/502960d1294602472-technical-data-on-flashes-brunters13bark2420g.pdf"
+  },
+  {
+   "source": "hfm_log",
+   "name": "Ignition angle",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://rennlist.com/forums/attachments/997-turbo-forum/502960d1294602472-technical-data-on-flashes-brunters13bark2420g.pdf"
+  },
+  {
+   "source": "hfm_log",
+   "name": "Injection time",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://rennlist.com/forums/attachments/997-turbo-forum/502960d1294602472-technical-data-on-flashes-brunters13bark2420g.pdf"
+  },
+  {
+   "source": "hfm_log",
+   "name": "Oxygen sensing, bank 1 Lambda Value",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://rennlist.com/forums/attachments/997-turbo-forum/502960d1294602472-technical-data-on-flashes-brunters13bark2420g.pdf"
+  },
+  {
+   "source": "hfm_log",
+   "name": "Vehicle speed (KPH)",
+   "label": "speed",
+   "unit": "km/h",
+   "split": "dev",
+   "url": "https://rennlist.com/forums/attachments/997-turbo-forum/502960d1294602472-technical-data-on-flashes-brunters13bark2420g.pdf"
+  },
+  {
+   "source": "imats",
+   "name": "DateTime",
+   "label": "time",
+   "unit": "datetime",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Latitude [deg]",
+   "label": "latitude",
+   "unit": "deg",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Longitude [deg]",
+   "label": "longitude",
+   "unit": "deg",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Altitude [m]",
+   "label": "altitude",
+   "unit": "m",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "GPS Speed [km.h-1]",
+   "label": "gps_speed",
+   "unit": "km/h",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Vehicle Speed [km.h-1]",
+   "label": "speed",
+   "unit": "km/h",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Engine Speed [rpm]",
+   "label": "rpm",
+   "unit": "rpm",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Acceleration [m.s-2]",
+   "label": "acceleration",
+   "unit": "m/s2",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Fuel Rate [l.h-1]",
+   "label": [
+    "fuel_rate",
+    "none"
+   ],
+   "unit": "L/h",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Intake Air Temperature [c]",
+   "label": "intake_air_temp",
+   "unit": "C",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Mass Air Flow Rate [g.s-1]",
+   "label": "maf",
+   "unit": "g/s",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Intake Manifold Absolute Pressure [kpa]",
+   "label": "map",
+   "unit": "kPa",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Barometric Pressure [kpa]",
+   "label": "baro",
+   "unit": "kPa",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Phi",
+   "label": "phi",
+   "unit": null,
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Ambient Air Temperature [c]",
+   "label": "ambient_temp",
+   "unit": "C",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "CO2 Conc. [%]",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Temperature [c]",
+   "label": "temperature",
+   "unit": "C",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Slope [%]",
+   "label": "slope",
+   "unit": "%",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Fuel Rate1 [g.s-1]",
+   "label": "fuel_rate",
+   "unit": "g/s",
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "Fuel Rate2 [g.s-1]",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "CO2 Conc. [ppm]",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "CO2 Conc. [mg.m-3]",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "CO2 Rate [kg.s-1]",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  },
+  {
+   "source": "imats",
+   "name": "CO2 Rate [g.s-1]",
+   "label": "none",
+   "unit": null,
+   "split": "dev",
+   "url": "https://doi.org/10.1016/j.dib.2023.109547 (the public dataset this project trains on; the same files as Dataset/Data)"
+  }
+ ]
+}
