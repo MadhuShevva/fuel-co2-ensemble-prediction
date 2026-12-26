@@ -1,0 +1,65 @@
+# Development log
+
+Every change to the project, in order, with the reason for it and the evidence that it worked. New entries go at the bottom. Each module of Stage II adds one entry when it is finished: what was built, what was checked, what failed or was left out, and the commit that carries it.
+
+How to read an entry: **Change** says what was done, **Why** says what problem or question led to it, **Check** says how we know it works, **Not done** lists what we left out on purpose.
+
+---
+
+## Stage I (public-dataset analysis)
+
+### 1. Replace the synthetic-data run by the public dataset
+* **Change:** the project now uses the public IMaTS-McGill dataset (27 vehicles, 74 trips, 287,718 rows at 1 Hz) and the old synthetic run is archived in `archive/synthetic_data_run/`.
+* **Why:** the synthetic run gave R² of about 0.97, which says nothing about real data and must not be quoted.
+* **Check:** `scripts/get_public_dataset.sh` downloads the files; results in `results/` all come from this data.
+
+### 2. Notebook logic moved into a tested package (`src/fuelco2/`)
+* **Change:** data loading, trip cutting, causal features, splits, models, evaluation, training and prediction became modules; notebooks call them.
+* **Why:** the notebooks held the logic, so nothing was testable and the two notebooks could drift apart.
+* **Check:** parity runs matched the notebooks' row counts, splits and R²; unit tests cover trip boundaries, target alignment, feature causality, no fuel signal in CO₂ inputs and split integrity.
+
+### 3. Honest evaluation protocol
+* **Change:** all scores are on unseen vehicles or unseen trips (grouped splits). Model selection uses 5-fold `GroupKFold` inside the training split only; test splits are scored once.
+* **Why:** random row splits put near-identical seconds of the same trip in train and test and inflate R². Published numbers often do this, so ours are lower and not comparable with them.
+* **Check:** `tests/test_pipeline.py` asserts that no trip or vehicle appears on both sides.
+
+### 4. Longer-context features and a window target
+* **Change:** added physics features and a 62-feature long-context set (`lc_*`), plus fuel-history features; defined the target `w5`, the mean over t+1..t+5.
+* **Why:** forecasting one exact second at t+5 is noisy; most of the unexplained part is in the target, not in the model.
+* **Check:** causality tests (changing future rows must not change earlier features).
+
+### 5. A stronger 5-second forecast, selected by cross-validation
+* **Change:** searched model families, losses, targets and tuning with grouped CV, then scored the winners once on the test splits with cluster bootstrap. Write-up: `docs/FORECAST.md`; data in `results/forecast_*.csv`.
+* **Why:** the question "is the 5-second forecast just bad?" needed an answer by experiment.
+* **Check / result:** on the window target, unseen vehicles: R² 0.59 (CO₂) and 0.65 (fuel), against 0.50 and 0.52 for the single-second model scored on the same target, and 0.55 and 0.57 for "stays as now". Only one gain over the earlier window model is statistically clear (fuel, unseen trips). A hybrid vehicle is predicted better by "stays as now".
+* **Not done:** a sequence neural network (no deep-learning package in the sandbox).
+
+### 6. SHAP and LIME in plain language, plus diagnosis and a grounded chat core
+* **Change:** `explain.py` gives every feature a plain name and a driver group; `diagnose.py` turns a trip's numbers into ranked findings with evidence and vetted tips; `chat.py` answers questions only from those facts (scope gate, number guard, LLM adapters, rule-based fallback).
+* **Why:** a score alone is not useful to a driver; and a chatbot that can invent numbers is not safe to ship.
+* **Check:** `tests/test_report_chat.py` (36 tests): SHAP additivity under 1e-6, every number in an answer appears in the facts, off-topic questions never reach the model.
+* **Fixed on the way:** the scope gate let some off-topic questions through ("tell me a good joke"); it was rewritten with strong terms, weak terms and references to the report, and the tests were extended.
+
+### 7. Reproducibility audit
+* **Change:** retrained the four final models from scratch; `STRIDE` default set to 6 (the value behind the reported numbers; robustness uses 12); notebooks regenerated and executed; test count corrected to 63.
+* **Why:** to make sure every number in the README can be regenerated.
+* **Check:** the four retrained models give test metrics identical to the committed `results/final_*_h5.json`; both notebooks run without errors and show no raw feature names.
+
+### 8. Documentation and report
+* **Change:** README, RESULTS, ARCHITECTURE, ROADMAP, REPO_GUIDE and the index files were brought in line; the Stage I report gained section 4.7.1 on the 5-second average; the resume bullets were rewritten with like-for-like comparisons.
+* **Why:** numbers must say the same thing everywhere. A first resume bullet mixed two scorings and was replaced.
+* **Pushed:** commit `316b946` to `main`.
+
+---
+
+## Stage II (application), module by module
+
+Workflow for every module: specification in `docs/stage2/` → build → unit tests → integration check against the modules before it → module evaluation (`make eval`) → this log → commit and push. Gates are fixed in the specification before building.
+
+### M1 Model serving
+* **Change:** `src/fuelco2/serving.py` (`ServingModels`): loads the four LightGBM bundles lazily, verifies each against `Models/serving/manifest.json` (SHA-256), returns the estimate and the 5-second forecast, and always returns the "stays as now" baseline beside the forecast (measured current rate when the log has it, otherwise the estimate). `write_manifest` records file hash, target, task, held-out metrics and size. `reliability()` returns the stored held-out score with plain cautions. Tests in `tests/test_serving.py` (8). Evaluation in `evals/run_m1.py`; `evals/make_report.py` writes `evals/REPORT.md`; `make eval` runs both.
+* **Why:** the app needs one place that loads models once, refuses a changed file, and never shows a forecast without its baseline. The manifest lets every report say which model produced it.
+* **Check:** all three gates pass on the real data: the four bundles reproduce their stored held-out R² exactly; an hour-long trip takes 0.23 s end to end (limit 2 s); serving needs 190.6 MB (limit 400 MB).
+* **Found on the way:** the first memory figure (2.7 GB) was wrong. A child process inherits the parent's peak in `ru_maxrss`, and the parent held the training frame. The eval now reads `VmHWM` from `/proc` in a fresh process, which gives the real figure.
+* **Finding for the paper:** on the one hybrid in the test set, "stays as now" beats the model (R² 0.84 against 0.57 for CO₂); on petrol classes the model wins (0.53 against 0.30). One vehicle only, so it is a pointer for direction 2 in the research track, not a result.
+* **Not done:** Extension Stacking as the estimator with a model-agreement spread, and its coverage test (spec tasks 4 and 5). The module ships LightGBM bundles (about 1 MB and 3.6 MB each, kept out of git; only the manifest is committed).

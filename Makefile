@@ -1,4 +1,4 @@
-.PHONY: help install data test stage1 notebooks
+.PHONY: help install data test stage1 notebooks eval eval-m1
 help:      ## list the shortcuts
 	@grep -E '^[a-z0-9]+:.*##' Makefile | sed 's/:.*##/\t/'
 install:   ## install the package with every Stage I extra
@@ -12,3 +12,9 @@ stage1:    ## reproduce every Stage I result (STRIDE=1 for full resolution, slow
 notebooks: ## rebuild and execute the two notebooks
 	python scripts/build_notebooks.py
 	python -m jupyter nbconvert --to notebook --execute --inplace Co2_Notebook.ipynb Fuel_Notebook.ipynb
+
+eval-m1:   ## module 1 evaluation (needs the dataset; DATA=path)
+	PYTHONPATH=src python evals/run_m1.py --data-dir $(or $(DATA),Dataset/Data)
+eval:      ## run all module evaluations and write evals/REPORT.md
+	$(MAKE) eval-m1
+	python evals/make_report.py

@@ -40,6 +40,7 @@ Legend: **in git** means the file is committed; **generated** means a script cre
 | `evaluate.py` | MAE, MSE, RMSE, R² |
 | `train.py` | Train one model from the command line and save it |
 | `predict.py` | Forecast from a saved model |
+| `serving.py` | Stage II M1: loads the served bundles, checks them against the manifest, returns estimate and forecast with the 'stays as now' baseline |
 | `explain.py` | SHAP and LIME in plain language, plain feature names and driver groups |
 | `diagnose.py` | Findings and tips from a trip's numbers (idling, hard driving, cold start, peers, data quality) |
 | `chat.py` | Grounded question answering: scope gate, number guard, LLM adapters, rule-based fallback |
@@ -53,6 +54,10 @@ no feature can see the future, no fuel signal reaches the CO₂ model, splits ne
 
 Command-line experiments and setup helpers; table in [`scripts/README.md`](../scripts/README.md). `run_stage1.sh` runs everything in order.
 
+### `evals/`
+
+Module evaluations (`run_m1.py`, ...), `make_report.py` and the generated `REPORT.md`; raw results in `evals/results/`. Run with `make eval`.
+
 ### `results/`
 
 All tables behind the reported numbers; index in [`results/README.md`](../results/README.md). **In git**, so every number can be checked without rerunning anything.
@@ -64,6 +69,8 @@ All tables behind the reported numbers; index in [`results/README.md`](../result
 | `REPO_GUIDE.md` | This page |
 | `RESULTS.md` | Findings, repeated-split check, feature ablation, caveats |
 | `ARCHITECTURE.md` | Code structure and design decisions |
+| `DEVLOG.md` | Every change in order, with the reason and the check; one entry per module |
+| `paper/` | Research paper workspace: pre-registration, outline, evidence ledger, literature check |
 | `FORECAST.md` | The search for a stronger 5-second forecast, selected by CV and tested once |
 | `ROADMAP.md` | Stage I checklist, Stage II pointer and research track |
 | `STAGE2_PLAN.md` | Short pointer to `stage2/` |

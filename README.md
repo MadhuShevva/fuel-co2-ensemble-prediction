@@ -108,7 +108,7 @@ python3.12 -m venv .venv && source .venv/bin/activate     # Python 3.10-3.12 rec
 pip install -e ".[explain,dev,notebooks]"
 
 bash scripts/get_public_dataset.sh     # download the public data into Dataset/Data/
-python -m pytest -q                    # 63 tests
+python -m pytest -q                    # 71 tests
 ```
 
 On macOS, XGBoost and LightGBM need `brew install libomp`. For everything including Stage II tools: `bash scripts/setup_mac.sh`.

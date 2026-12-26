@@ -11,13 +11,20 @@
 - [x] Trip report (`diagnose.py`) and grounded chat core (`chat.py`: number guard, scope gate, rule-based fallback)
 - [x] Literature check and the three research directions for the paper (see Research track below)
 
-## Stage II - specified, not built
-The module-by-module specifications, with API contracts, evaluations and acceptance tests, are in [stage2/](stage2/README.md).
+## Stage II - built module by module
+The specifications, with API contracts, evaluations and acceptance tests, are in [stage2/](stage2/README.md); what was built, checked and left out is in [DEVLOG.md](DEVLOG.md); the latest evaluation numbers are in [../evals/REPORT.md](../evals/REPORT.md).
 Build order: backend and grounded chatbot first, then the frontend, then the column-mapping module.
+
+- [x] M1 Model serving (all gates pass; Extension Stacking spread not done)
+- [ ] M2 Analysis service
+- [ ] M3 Explanations
+- [ ] M4 Diagnosis (library done, spec gates open)
+- [ ] M5 Grounded chatbot (library done, spec gates open)
+- [ ] M6 Backend API, M7 Accounts, M8 Upload, M9 Frontend, M10 Column mapping, M11 Deploy and CI
 
 ## Research track (after Stage II)
 1. Leakage-controlled benchmark: random rows vs unseen trips vs unseen vehicles.
 2. Regime/hybrid-aware choice between "stays as now" and the model for short-horizon forecasting, validated on a second dataset.
 3. Measured faithfulness of LLM explanations of per-trip SHAP (number guard and scope gate evaluated on a question set).
 
-Details: [stage2/research-track.md](stage2/research-track.md).
+Details: [stage2/research-track.md](stage2/research-track.md). The paper workspace (pre-registration, outline, evidence ledger) is in [paper/](paper/README.md).

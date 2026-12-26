@@ -11,14 +11,18 @@ Turn a cleaned trip into two numbers per second, for fuel and for CO₂:
 
 ## Status
 
+**Built and evaluated (see `evals/REPORT.md` and `docs/DEVLOG.md`).**
+
 | Piece | State |
 |---|---|
-| `Predictor` (load bundle, build features, predict) | done, tested |
+| `ServingModels` (`src/fuelco2/serving.py`): lazy loading, SHA-256 check against the manifest, estimate and forecast frames | done, 8 tests |
 | Estimate bundles `Models/serving/{Co2,Fuel}/lgbm_vehicle_h0.joblib` (about 1 MB each) | trained, git-ignored |
 | Forecast bundles `.../lgbm_vehicle_h5_win.joblib` (about 3.6 MB each, long context, no GPS) | trained, git-ignored |
-| Extension Stacking as the high-accuracy estimator, with spread | decided, not wired into serving |
-| "Stays as now" baseline next to every forecast | to do |
-| Model registry and versioning | to do |
+| `Models/serving/manifest.json` (hash, task, metrics, size) | written and committed |
+| "Stays as now" baseline beside every forecast (measured, else estimated) | done |
+| `reliability()` with cautions, `version()`, `model_version()` | done |
+| Evaluation `evals/run_m1.py` and `make eval` | all gates pass |
+| Extension Stacking as the estimator, with spread and coverage test | not done (tasks 4 and 5); LightGBM stays the default |
 
 ## Scope
 
