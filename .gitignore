@@ -34,3 +34,5 @@ catboost_info/
 # Stage II backend runtime data
 backend/data/
 .local-data/
+results/paper/jobs/
+results/paper/jobs_quick/
