@@ -1,0 +1,9 @@
+task,ensemble,spearman_rho,n_vehicles,vehicles_where_ensemble_beats_best_member
+co2_h0,voting5,0.4938461538461539,25,17
+co2_h0,voting_ext,0.10461538461538461,25,16
+fuel_h0,voting5,-0.08153846153846152,25,11
+fuel_h0,voting_ext,0.05461538461538461,25,20
+co2_h5,voting5,0.1753846153846154,25,11
+co2_h5,voting_ext,-0.11923076923076922,25,8
+fuel_h5,voting5,0.31153846153846154,25,16
+fuel_h5,voting_ext,-0.039999999999999994,25,18

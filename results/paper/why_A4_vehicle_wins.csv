@@ -1,0 +1,13 @@
+task,rival,vehicles_stack_better,vehicles
+co2_h0,lgbm,8,25
+co2_h0,rf_full,5,25
+co2_h0,ridge,22,25
+fuel_h0,lgbm,8,25
+fuel_h0,rf_full,8,25
+fuel_h0,ridge,23,25
+co2_h5,lgbm,8,25
+co2_h5,rf_full,15,25
+co2_h5,ridge,23,25
+fuel_h5,lgbm,10,25
+fuel_h5,rf_full,13,25
+fuel_h5,ridge,17,25
