@@ -229,6 +229,20 @@ def gated_stack(oof, y, regime_tr, regime_te, test, max_depth=3, min_leaf=300, m
     return pred
 
 
+def persistence_gate(train_pred, naive_train, y_train, regime_tr, regime_te, test_pred, naive_te,
+                     max_depth=3, min_leaf=300):
+    """N3 (window targets): per second, use "stays as now" or the stack, whichever a depth-3 tree on
+    regime features says had the smaller error on the training rows (out-of-fold member predictions)."""
+    from sklearn.tree import DecisionTreeClassifier
+
+    use_naive = (np.abs(naive_train - y_train) < np.abs(train_pred - y_train)).astype(int)
+    if use_naive.min() == use_naive.max():
+        return naive_te.copy() if use_naive[0] == 1 else test_pred.copy()
+    tree = DecisionTreeClassifier(max_depth=max_depth, min_samples_leaf=min_leaf, random_state=C.SEED)
+    tree.fit(regime_tr, use_naive)
+    return np.where(tree.predict(regime_te) == 1, naive_te, test_pred)
+
+
 def derive_ensembles(job: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
     """Every ensemble variant of the benchmark from one job's stored predictions."""
     from sklearn.ensemble import RandomForestRegressor
@@ -268,6 +282,11 @@ def derive_ensembles(job: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
     out["stackmeta_lgbm"] = LGBMRegressor(n_estimators=100, num_leaves=15, learning_rate=0.05, verbose=-1,
                                           random_state=C.SEED, n_jobs=-1).fit(Og, y).predict(Pg)
     out["gated_stack"] = gated_stack(Og, y, job["regime_train"], job["regime_test"], Pg)
+    if "naive_train" in job:
+        pred_pos, meta = _ridge(Og, y, Pg, positive=True)
+        out["persistence_gate"] = persistence_gate(
+            meta.predict(Og), job["naive_train"].astype(np.float64), y, job["regime_train"], job["regime_test"],
+            pred_pos, job["naive_test"].astype(np.float64))
     return out
 
 

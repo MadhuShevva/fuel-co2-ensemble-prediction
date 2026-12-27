@@ -112,3 +112,33 @@ def test_r2_matches_definition():
     y = np.array([1.0, 2.0, 3.0])
     assert B.r2(y, y) == 1.0
     assert B.r2(y, np.full(3, 2.0)) == 0.0
+
+
+def test_persistence_gate_picks_naive_where_it_is_better():
+    rng = np.random.RandomState(1)
+    n = 2000
+    regime = rng.rand(n, 2)
+    y = rng.rand(n)
+    # regime[:,0] > 0.5: naive is exact, the stack is noisy; elsewhere the opposite
+    naive = np.where(regime[:, 0] > 0.5, y, y + 0.5)
+    stack = np.where(regime[:, 0] > 0.5, y + 0.5, y)
+    out = B.persistence_gate(stack, naive, y, regime, regime, stack, naive)
+    assert np.mean(np.abs(out - y)) < 0.01
+    # degenerate training signal: stack always better -> returns the stack
+    out2 = B.persistence_gate(y, y + 1, y, regime, regime, stack, naive)
+    assert np.array_equal(out2, stack)
+
+
+def test_derive_adds_gate_only_with_naive():
+    rng = np.random.RandomState(0)
+    n_tr, n_te = 600, 100
+    y = rng.rand(n_tr)
+    job = {"y_train": y.astype(np.float32), "regime_train": rng.rand(n_tr, 3).astype(np.float32),
+           "regime_test": rng.rand(n_te, 3).astype(np.float32)}
+    for n in B.STACK_MEMBERS + [B.PHYS]:
+        job[f"oof__{n}"] = (y + 0.1 * rng.randn(n_tr)).astype(np.float32)
+        job[f"pred__{n}"] = rng.rand(n_te).astype(np.float32)
+    assert "persistence_gate" not in B.derive_ensembles(job)
+    job["naive_train"] = (y + 0.2 * rng.randn(n_tr)).astype(np.float32)
+    job["naive_test"] = rng.rand(n_te).astype(np.float32)
+    assert "persistence_gate" in B.derive_ensembles(job)
