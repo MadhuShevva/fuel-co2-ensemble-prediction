@@ -1,0 +1,11 @@
+rank,feature,meaning,group,share_voting5,share_lgbm
+1,air_fuel_est,fuel flow estimated from air intake,Engine load and air flow,0.2685,0.42
+2,Mass Air Flow Rate [g.s-1],air intake flow,Engine load and air flow,0.1504,0.118
+3,class_Class I - HEV,vehicle type (Class I - HEV),Vehicle type,0.081,0.0749
+4,class_Class I - ICEV,vehicle type (Class I - ICEV),Vehicle type,0.0501,0.0659
+5,x_afe_ewm_5,"smoothed fuel flow estimated from air intake (recent seconds weighted most, span 5 s)",Engine load and air flow,0.04,0.0436
+6,power_proxy,engine power estimate,Engine load and air flow,0.0322,0.0092
+7,Engine Speed [rpm],engine speed (rpm),Engine speed / gear choice,0.0294,0.0095
+8,maf_per_rpm,air intake per engine revolution,Engine load and air flow,0.0236,0.0211
+9,Temperature [c],engine/coolant temperature,Warm-up and temperature,0.0225,0.0316
+10,Engine_Speed_rpm_rmean_5,average engine speed (rpm) over the last 5 s,Engine speed / gear choice,0.0213,0.0028

@@ -1,0 +1,3 @@
+contrast,delta,ci_lo,ci_hi,outcome
+voting5 minus most stable single (rf),-0.0039,-0.0318,0.0258,equivalent
+voting5 minus mean of the five single models,0.0722,0.0466,0.1018,supported

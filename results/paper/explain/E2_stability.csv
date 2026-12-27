@@ -1,0 +1,7 @@
+model,top8_overlap,top3_group_overlap
+rf,0.9204,1.0
+voting5,0.9164,1.0
+et,0.8559,1.0
+lgbm,0.8526,0.8526
+xgb,0.8184,0.8684
+cat,0.7737,1.0
