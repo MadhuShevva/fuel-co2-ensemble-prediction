@@ -82,11 +82,12 @@ def main():
                     job = B.run_job(X, y, tr, te, inner, cols, extra=extra, quick=args.quick,
                                     log=lambda s: print("      " + s, flush=True))
                     job["task"], job["protocol"] = np.array(task), np.array(protocol)
-                    job["vehicles_test"] = np.array(sorted(set(veh[te])))
-                    job["vehicle_test_rows"] = veh[te]
-                    job["trip_test_rows"] = trip[te]
+                    job["vehicles_test"] = np.array(sorted(set(veh[te])), dtype=str)
+                    job["vehicle_test_rows"] = veh[te].astype(str)
+                    job["trip_test_rows"] = trip[te].astype(str)
+                    # "stays as now" baseline only makes sense for forecasts; at horizon 0 that column IS the target
                     cur = df.get({"co2": "CO2 Rate [g.s-1]", "fuel": "Fuel Rate1 [g.s-1]"}[TASKS[task][0]])
-                    if cur is not None:
+                    if cur is not None and TASKS[task][1] > 0:
                         job["naive_train"] = cur.values[tr].astype(np.float32)
                         job["naive_test"] = cur.values[te].astype(np.float32)
                     tmp = path.with_suffix(".tmp.npz")
