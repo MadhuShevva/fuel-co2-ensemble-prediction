@@ -150,9 +150,9 @@ def main():
     s.to_csv(out / f"summary_long_{a.protocol}.csv", index=False)
     piv.round(4).to_csv(out / f"summary_{a.protocol}.csv")
     print(piv.round(3).to_string())
-    if a.protocol == "P3":
+    if True:  # primary on P3; the same contrasts on P1/P2 are descriptive (how the answer changes with the split)
         c = contrasts(df)
-        c.round(4).to_csv(out / "contrasts_P3.csv", index=False)
+        c.round(4).to_csv(out / f"contrasts_{a.protocol}.csv", index=False)
         pd.set_option("display.width", 250, "display.max_colwidth", 70)
         print(c.round(4).to_string())
 
