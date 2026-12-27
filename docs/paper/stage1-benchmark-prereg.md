@@ -81,4 +81,9 @@ Every table in the paper is produced by a script from a committed result file. A
 
 ## Amendments
 
-(none yet)
+**2026-12-27 (before any benchmark run; made after timing one model fit on the sandbox, no scores seen).**
+
+1. **Data size.** After the Stage I cleaning the usable frame has **25 vehicles and 71 trips** (not 27 and 74); 47,826 rows at stride 6 for the CO₂ current-second task. P3 is grouped 9-fold by vehicle with 2 or 3 vehicles per fold. Every statement above that says 27 vehicles means 25.
+2. **Random Forest and Extra Trees settings (compute only).** One Random Forest fit with the Stage I settings (`max_features=0.4`) took 178 s on 2 cores, which makes the nested design (about 4 fits per outer fold) impossible here. Benchmark members use RF and ET with 100 trees, depth 14 (RF) or 16 (ET), minimum leaf 5 and `max_features=0.15`. Not tuned. To avoid handicapping the single-model side of H1c, **RF-full** (Stage I settings, not a stack member) is run on P3, repeat 1, and belongs to the set of single models from which the "best single model" is taken.
+3. **Repeats.** The sandbox run starts with 1 repeat of P2 and P3 and 5 repeats of P1 (cheap); more repeats are added as compute allows and each added repeat is listed. This is cut 3 in the order above, after the sequence network, which is dropped because PyTorch is not installed.
+4. **Stored predictions.** Each (task, protocol, repeat, fold) job stores the test-row predictions of every base model and the inner out-of-fold predictions of the stack members, so every ensemble variant and every analysis can be computed afterwards without refitting. Ensemble variants are derived from these stored predictions by code that is committed before the first full run.
