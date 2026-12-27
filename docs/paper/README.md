@@ -5,6 +5,7 @@ Working folder for the research paper that runs in parallel with Stage II. The d
 | File | Content | State |
 |---|---|---|
 | `preregistration.md` | Hypotheses, data, metrics and decision rules for each direction, dated before the experiment is run | direction 3 and 2 written; 1 waits for the second dataset |
+| `stage1-benchmark-prereg.md` | Pre-registration of the Stage I benchmark: model families, three split protocols, new ensemble designs, why-ensembles analyses, explanation stability; dated 27 Dec 2026 before any run | written, nothing run yet |
 | `outline.md` | Paper structure, with the claim each section must support and the evidence file it will cite | draft |
 | `literature-check.md` | The novelty and literature check (December 2026) that the directions come from | done once; sources to be re-read before writing |
 | `evidence.md` | What we already have, what is still missing, and where each number comes from | updated per module |
