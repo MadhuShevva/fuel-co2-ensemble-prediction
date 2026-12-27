@@ -14,4 +14,4 @@ Working folder for the research paper that runs in parallel with Stage II. The d
 * The Stage I result alone is not novel: ensembles for fuel and CO₂ prediction exist. What is new is the protocol (vehicle and trip splits with intervals) and what it shows about forecasting.
 * Evidence so far for direction 2 comes from one hybrid vehicle in the test set. It is a lead, not a result.
 * Direction 3 (do generated explanations keep their numbers?) needs the chatbot module (M5) and a question set, so it follows M5.
-* A second public dataset is required for directions 1 and 2. Finding and checking one is the next paper task.
+* A second public dataset is required for directions 1 and 2. Candidate chosen and described in `evidence.md` (VED, 27 Dec 2026); it has no CO₂ column and fewer signals than Stage I, so the CO₂ comparison and the model inputs need a decision before any fitting.
