@@ -1,0 +1,6 @@
+contrast,tasks,best_a,best_b,r2_a,r2_b,delta,ci_lo,ci_hi,fixed_ci_lo,fixed_ci_hi,p,p_holm,outcome
+H1c best heterogeneous ensemble vs best single model,4,stack_ext_pos,rf_full,0.7863,0.7807,0.0056,-0.0136,0.0106,-0.0076,0.0156,0.5287,1.0,inconclusive
+H1d best homogeneous tree ensemble vs best non-ensemble,4,rf_full,ridge,0.7807,0.7772,0.0035,-0.0259,0.0343,-0.0254,0.0334,0.7566,1.0,inconclusive
+H3-N1 regime-gated stack vs best standard heterogeneous ensemble,4,gated_stack,stack_ext_pos,0.78,0.7863,-0.0063,-0.0206,-0.0006,-0.0163,0.0014,0.033,0.1319,inconclusive
+H3-N2 physics-anchored stack vs best standard heterogeneous ensemble,4,stack_ext_phys_pos,stack_ext_pos,0.7886,0.7863,0.0023,-0.016,0.0083,-0.0045,0.0084,0.7706,1.0,inconclusive
+H3-N3 persistence-gated ensemble vs best standard heterogeneous ensemble (window tasks),2,persistence_gate,stack_ext_pos,0.5677,0.6509,-0.0833,-0.1337,-0.0487,-0.1224,-0.048,0.001,0.005,inconclusive

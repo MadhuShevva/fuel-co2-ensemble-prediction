@@ -36,3 +36,4 @@ backend/data/
 .local-data/
 results/paper/jobs/
 results/paper/jobs_quick/
+results/paper/derived/

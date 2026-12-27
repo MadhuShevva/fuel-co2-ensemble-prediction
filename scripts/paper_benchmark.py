@@ -83,8 +83,8 @@ def main():
                                     log=lambda s: print("      " + s, flush=True))
                     job["task"], job["protocol"] = np.array(task), np.array(protocol)
                     job["vehicles_test"] = np.array(sorted(set(veh[te])), dtype=str)
-                    job["vehicle_test_rows"] = veh[te].astype(str)
-                    job["trip_test_rows"] = trip[te].astype(str)
+                    job["vehicle_test_rows"] = np.asarray(veh[te], dtype=str)
+                    job["trip_test_rows"] = np.asarray(trip[te], dtype=str)
                     # "stays as now" baseline only makes sense for forecasts; at horizon 0 that column IS the target
                     cur = df.get({"co2": "CO2 Rate [g.s-1]", "fuel": "Fuel Rate1 [g.s-1]"}[TASKS[task][0]])
                     if cur is not None and TASKS[task][1] > 0:
