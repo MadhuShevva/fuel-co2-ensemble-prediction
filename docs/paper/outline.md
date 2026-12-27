@@ -1,6 +1,8 @@
 # Paper outline (working draft)
 
-Working title: *How much of a short-horizon fuel and CO₂ forecast is the target? Leakage-controlled evaluation, a persistence baseline, and grounded explanations for OBD data.*
+Working title (28 Dec 2026): *Do ensembles win on unseen vehicles? A leakage-controlled benchmark of 33 models for second-by-second fuel and CO₂ prediction from OBD data, with SHAP and LIME stability.*
+
+Results so far are in `findings.md` and `tables.md`: the leakage result is clear; the ensemble advantage on unseen vehicles is not distinguishable from zero; the three new ensemble designs did not help. The rows below that predate this are kept until each section is rewritten from `findings.md`.
 
 The title and the claims change with the results. Each section lists the claim it must support and the file that supports it.
 

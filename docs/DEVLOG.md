@@ -176,3 +176,11 @@ Workflow for every module: specification in `docs/stage2/` → build → unit te
 * **Check:** syntax; the two URL guards refuse `http://` and a URL with a token. Not run against a real remote.
 * **Not done:** the push itself.
 
+### Stage I paper benchmark (27-28 Dec 2026)
+* **Change:** `docs/paper/stage1-benchmark-prereg.md` (hypotheses, protocols, model sets, decision rules; amendments 1-11 dated, each written before the run it governs); `src/fuelco2/benchmark.py` (folds, model factories, stored-prediction jobs, ensembles incl. N1/N2/N3); `scripts/paper_benchmark.py` (resumable jobs), `paper_derive.py`, `paper_stats.py` (pooled R², vehicle-cluster bootstrap, Holm), `paper_leakage.py`, `paper_why.py`, `paper_explain.py`, `paper_tables.py`; results in `results/paper/*.csv`; `docs/paper/findings.md`, `tables.md`.
+* **Why:** the paper's claim must come from a protocol fixed before the scores, over many model families and three splits, rather than from the Stage I numbers that had already been looked at.
+* **Check:** 15 unit tests (fold disjointness and coverage per protocol, inner folds match the protocol unit, stored predictions, exact ensembles, weighted R² from per-vehicle sums equals direct R², bootstrap weights equal row repetition); jobs: 36 P3, 12 P1, 20 P2.
+* **Found on the way:** (1) The "stays as now" column is the target itself at horizon 0, so it is stored only for forecast tasks. (2) My first estimate of P1 cost was wrong (each repeat is a full fit set), so amendment 10 cut P1 to 3 repeats. (3) Two stray P1 jobs from a wrong flag were deleted, not used. (4) The N3 hard switch is much worse than its stack. (5) The hypothesis that the shared error is a per-vehicle offset was wrong (4-14 % of squared error).
+* **Disclosure:** one fold of one task (CO₂ T+0, fold 0) was printed once as a pipeline check before the contrast rules were registered; the best models were within 0.005 R² and nothing was chosen from it.
+* **Not done:** S1, S2, S3 (VED), A3 learning curve, more repeats, explanations on the forecast task and for the stack and MLP, the paper text itself.
+
