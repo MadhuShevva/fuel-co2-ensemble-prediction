@@ -1,6 +1,7 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Landing } from "./Landing";
 import { Vehicles } from "./Vehicles";
@@ -42,18 +43,76 @@ describe("Vehicles", () => {
     expect(await screen.findByRole("link", { name: "Family hatchback" })).toBeInTheDocument();
     expect(screen.getByText(/lower bound/)).toBeInTheDocument();
   });
-  it("adds a vehicle: class is explained in words and the request carries exactly what was chosen", async () => {
+  it("adds a car from the lists: the type and the name follow the car, the year is required, and the request carries exactly what was chosen", async () => {
     const calls = mockApi([{ match: /\/vehicles$/, body: [] }, { match: /\/vehicles$/, method: "POST", status: 201, body: vehicle }]);
     renderAt(<Vehicles />);
     await userEvent.click(await screen.findByRole("button", { name: /Add a vehicle/ }));
+    const save = screen.getByRole("button", { name: "Save vehicle" });
+    expect(save).toBeDisabled();
+    await userEvent.selectOptions(screen.getByLabelText("Make"), "Hyundai");
+    await userEvent.selectOptions(screen.getByLabelText("Model"), "Creta");
+    expect(screen.getByLabelText("Name")).toHaveValue("Hyundai Creta");
+    expect(screen.getByLabelText(/Type of vehicle/)).toHaveValue("Class II");        // an SUV is the larger-vehicle class
     expect(screen.getByRole("option", { name: /hybrid car \(engine plus battery\)/ })).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText("Name"), "Family hatchback");
-    await userEvent.selectOptions(screen.getByLabelText(/Type of vehicle/), "Class II");
+    expect(save).toBeDisabled();                                                      // no year yet: not optional
     await userEvent.selectOptions(screen.getByLabelText("Fuel"), "diesel");
     expect(screen.getByRole("note")).toHaveTextContent(/petrol vehicles only/);
+    await userEvent.selectOptions(screen.getByLabelText("Model year"), "2021");
+    await userEvent.click(save);
+    await waitFor(() => expect(calls.some((c) => c.method === "POST")).toBe(true));
+    expect(JSON.parse(String(calls.find((c) => c.method === "POST")!.body))).toEqual({ name: "Hyundai Creta", vehicle_class: "Class II", fuel_type: "diesel", model_year: 2021 });
+  });
+  it("a hybrid model gets the hybrid type; a hand-changed type and name are kept when the car changes", async () => {
+    mockApi([{ match: /\/vehicles$/, body: [] }]);
+    renderAt(<Vehicles />);
+    await userEvent.click(await screen.findByRole("button", { name: /Add a vehicle/ }));
+    await userEvent.selectOptions(screen.getByLabelText("Make"), "Toyota");
+    await userEvent.selectOptions(screen.getByLabelText("Model"), "Prius");
+    expect(screen.getByLabelText("Fuel")).toHaveValue("hybrid");                    // the only fuel the Prius is sold with in the list
+    expect(screen.getByLabelText(/Type of vehicle/)).toHaveValue("Class I - HEV");
+    await userEvent.clear(screen.getByLabelText("Name")); await userEvent.type(screen.getByLabelText("Name"), "Dad's Prius");
+    await userEvent.selectOptions(screen.getByLabelText(/Type of vehicle/), "Class II");
+    await userEvent.selectOptions(screen.getByLabelText("Model"), "Camry");
+    expect(screen.getByLabelText("Name")).toHaveValue("Dad's Prius");
+    expect(screen.getByLabelText(/Type of vehicle/)).toHaveValue("Class II");
+  });
+  it("a car that is not listed is described by type and fuel", async () => {
+    const calls = mockApi([{ match: /\/vehicles$/, body: [] }, { match: /\/vehicles$/, method: "POST", status: 201, body: vehicle }]);
+    renderAt(<Vehicles />);
+    await userEvent.click(await screen.findByRole("button", { name: /Add a vehicle/ }));
+    await userEvent.selectOptions(screen.getByLabelText("Make"), "My car is not listed");
+    expect(screen.queryByLabelText("Model")).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText(/Type of vehicle/), "Class I - ICEV");
+    await userEvent.selectOptions(screen.getByLabelText("Model year"), "2012");
+    await userEvent.type(screen.getByLabelText("Name"), "Old banger");
     await userEvent.click(screen.getByRole("button", { name: "Save vehicle" }));
     await waitFor(() => expect(calls.some((c) => c.method === "POST")).toBe(true));
-    expect(JSON.parse(String(calls.find((c) => c.method === "POST")!.body))).toEqual({ name: "Family hatchback", vehicle_class: "Class II", fuel_type: "diesel", model_year: null });
+    expect(JSON.parse(String(calls.find((c) => c.method === "POST")!.body))).toEqual({ name: "Old banger", vehicle_class: "Class I - ICEV", fuel_type: "petrol", model_year: 2012 });
+  });
+  it("start from a driving log: the file is checked in the browser, the car is still asked for, and saving goes on to the upload with that file", async () => {
+    const calls = mockApi([{ match: /\/vehicles$/, body: [] }, { match: /\/vehicles$/, method: "POST", status: 201, body: vehicle }]);
+    renderAt(<Vehicles />);
+    await userEvent.click(await screen.findByRole("button", { name: /Add a vehicle/ }));
+    await userEvent.click(screen.getByRole("radio", { name: /Start from a driving log/ }));
+    const save = screen.getByRole("button", { name: /Save vehicle and upload the log/ });
+    expect(save).toBeDisabled();
+    await userEvent.upload(screen.getByLabelText(/Driving log/), new File(["DateTime,Speed\n2022-01-01 10:00:00,10\n"], "trip.csv", { type: "text/csv" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(/trip\.csv .* 2 columns/);
+    await userEvent.selectOptions(screen.getByLabelText("Make"), "Maruti Suzuki");
+    await userEvent.selectOptions(screen.getByLabelText("Model"), "Swift");
+    await userEvent.selectOptions(screen.getByLabelText("Model year"), "2019");
+    await userEvent.click(save);
+    await waitFor(() => expect(calls.some((c) => c.method === "POST")).toBe(true));
+    expect(JSON.parse(String(calls.find((c) => c.method === "POST")!.body))).toEqual({ name: "Maruti Suzuki Swift", vehicle_class: "Class I - ICEV", fuel_type: "petrol", model_year: 2019 });
+  });
+  it("refuses a log that is not a CSV and keeps the save button off", async () => {
+    mockApi([{ match: /\/vehicles$/, body: [] }]);
+    renderAt(<Vehicles />);
+    await userEvent.click(await screen.findByRole("button", { name: /Add a vehicle/ }));
+    await userEvent.click(screen.getByRole("radio", { name: /Start from a driving log/ }));
+    await userEvent.upload(screen.getByLabelText(/Driving log/), new File(["x"], "trip.pdf", { type: "application/pdf" }), { applyAccept: false });
+    expect(await screen.findByRole("alert")).toHaveTextContent(/CSV/);
+    expect(screen.getByRole("button", { name: /Save vehicle and upload the log/ })).toBeDisabled();
   });
   it("asks before deleting", async () => {
     const calls = mockApi([{ match: /\/vehicles$/, body: [vehicle] }, { match: /\/vehicles\/v1$/, method: "DELETE", status: 204 }]);
@@ -94,6 +153,16 @@ describe("Upload", () => {
     await userEvent.upload(screen.getByLabelText("Choose a CSV file"), big);
     expect(await screen.findByRole("alert")).toHaveTextContent(/30 MB.*limit is 25 MB/);
     expect(calls.filter((c) => c.method !== "GET")).toHaveLength(0);
+  });
+  it("starts on the file carried over from \"Start from a driving log\", once, with no second file choice", async () => {
+    const calls = mockApi([saved, plain,
+      { match: /\/vehicles\/v1\/uploads$/, method: "POST", status: 202, body: { upload_id: "u1", status: "validating" } },
+      { match: /\/uploads\/u1$/, body: doneUpload },
+    ]);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={qc}><MemoryRouter initialEntries={[{ pathname: "/vehicles/v1/upload", state: { file: csv("carried.csv") } }]}>{route}</MemoryRouter></QueryClientProvider>);
+    expect(await screen.findByRole("link", { name: "Open your report" })).toHaveAttribute("href", "/reports/r1");
+    expect(calls.filter((c) => c.method === "POST" && /uploads$/.test(c.url))).toHaveLength(1);
   });
   it("uploads, follows the stages and links to the report when done", async () => {
     mockApi([saved, plain,

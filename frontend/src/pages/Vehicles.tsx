@@ -1,9 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { FuelType, Vehicle, VehicleClass } from "../api/types";
 import { Empty, ErrorBox, Loading, Term } from "../components/ui";
+import { CATALOGUE, FUEL_LABEL, MAKES, NOT_LISTED, classFor, modelYears } from "../data/cars";
+import { peekFile } from "../lib/csvPeek";
+import { num } from "../format";
 
 export const CLASS_LABELS: Record<VehicleClass, string> = {
   "Class I - ICEV": "Class I: ordinary car (petrol or diesel engine only)",
@@ -58,34 +61,127 @@ function VehicleTile({ v, onDelete, deleting }: { v: Vehicle; onDelete: () => vo
   );
 }
 
+type Stream = "car" | "log";
+const MAX_MB = 25;                                                                  // mirrors the upload page and the server; the server still decides
+const YEARS = modelYears();
+
 function AddVehicle({ onDone }: { onDone: () => void }) {
   const qc = useQueryClient();
-  const [name, setName] = useState(""), [cls, setCls] = useState<VehicleClass>("Class I - ICEV"), [fuel, setFuel] = useState<FuelType>("petrol"), [year, setYear] = useState("");
+  const nav = useNavigate();
+  const [stream, setStream] = useState<Stream>("car");
+  const [make, setMake] = useState(""), [model, setModel] = useState(""), [fuel, setFuel] = useState<FuelType>("petrol");
+  const [cls, setCls] = useState<VehicleClass>("Class I - ICEV"), [clsTouched, setClsTouched] = useState(false);
+  const [year, setYear] = useState(""), [name, setName] = useState(""), [nameTouched, setNameTouched] = useState(false);
+  const [file, setFile] = useState<File | null>(null), [fileInfo, setFileInfo] = useState<string | null>(null), [fileError, setFileError] = useState<string | null>(null);
+
+  const listed = make !== "" && make !== NOT_LISTED;
+  const models = listed ? CATALOGUE[make] : [];
+  const picked = models.find((m) => m.name === model) ?? null;
+  const fuels: FuelType[] = picked ? [...picked.fuels, ...(picked.fuels.includes("other") ? [] : ["other" as FuelType])] : ["petrol", "diesel", "hybrid", "other"];
+
+  // Everything the person has not changed by hand follows what they chose above it: the class follows the car and fuel, the name follows make and model.
+  function update(next: { make?: string; model?: string; fuel?: FuelType }) {
+    const mk = next.make ?? make, md = next.model ?? model;
+    const m = mk && mk !== NOT_LISTED ? CATALOGUE[mk]?.find((x) => x.name === md) ?? null : null;
+    let fl = next.fuel ?? fuel;
+    if (m && !m.fuels.includes(fl) && fl !== "other") fl = m.fuels[0];
+    setMake(mk); setModel(md); setFuel(fl);
+    if (!clsTouched) setCls(m ? classFor(m.body, fl) : fl === "hybrid" ? "Class I - HEV" : cls === "Class I - HEV" ? "Class I - ICEV" : cls);
+    if (!nameTouched) setName(m ? `${mk} ${m.name}` : "");
+  }
+
   const m = useMutation({
-    mutationFn: () => api.addVehicle({ name: name.trim(), vehicle_class: cls, fuel_type: fuel, model_year: year ? Number(year) : null }),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["vehicles"] }); onDone(); },
+    mutationFn: () => api.addVehicle({ name: name.trim(), vehicle_class: cls, fuel_type: fuel, model_year: Number(year) }),
+    onSuccess: (v) => {
+      void qc.invalidateQueries({ queryKey: ["vehicles"] });
+      if (stream === "log" && file) nav(`/vehicles/${v.id}/upload`, { state: { file } });      // the upload page starts on this file at once
+      else onDone();
+    },
   });
   const submit = (e: FormEvent) => { e.preventDefault(); m.mutate(); };
+
+  async function chooseLog(f: File | undefined | null) {
+    setFile(null); setFileInfo(null); setFileError(null);
+    if (!f) return;
+    if (!/\.(csv|txt)$/i.test(f.name)) return setFileError("Please choose a CSV file (it ends in .csv).");
+    if (f.size === 0) return setFileError("That file is empty.");
+    if (f.size > MAX_MB * 1024 * 1024) return setFileError(`That file is ${num(f.size / 1048576, 1)} MB. The limit is ${MAX_MB} MB; trim the log to the trip you want.`);
+    try {
+      const p = await peekFile(f);
+      setFile(f); setFileInfo(`${f.name} · ${num(f.size / 1024, 0)} KB · ${p.columns.length} columns`);
+    } catch { setFileError("We could not read that file as a table. Check that it is a CSV with a header row."); }
+  }
+
+  const detailsReady = !!name.trim() && !!year && (listed ? !!picked : make === NOT_LISTED);
+  const canSave = detailsReady && (stream === "car" || !!file) && !m.isPending;
   return (
-    <form className="panel" onSubmit={submit} aria-labelledby="add-title" style={{ maxWidth: 560 }}>
+    <form className="panel" onSubmit={submit} aria-labelledby="add-title" style={{ maxWidth: 620 }}>
       <h2 id="add-title">Add a vehicle</h2>
-      <label htmlFor="v-name">Name</label>
-      <input id="v-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} placeholder="e.g. Family hatchback" />
-      <label htmlFor="v-class">Type of vehicle (<Term term="vehicle class">what is this?</Term>)</label>
-      <select id="v-class" value={cls} onChange={(e) => setCls(e.target.value as VehicleClass)}>
-        {(Object.keys(CLASS_LABELS) as VehicleClass[]).map((k) => <option key={k} value={k}>{CLASS_LABELS[k]}</option>)}
+      <fieldset className="choice" style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
+        <legend className="small dim">How do you want to add it?</legend>
+        <div className="row wrap" role="radiogroup" aria-label="How do you want to add it?">
+          <div className={`tile pick${stream === "car" ? " on" : ""}`} style={{ cursor: "pointer" }} onClick={() => setStream("car")}>
+            <label><input type="radio" name="stream" checked={stream === "car"} onChange={() => setStream("car")} aria-describedby="pick-car-d" /><strong> Pick my car</strong></label>
+            <span id="pick-car-d" className="small dim" style={{ display: "block" }}>Choose the make, model and year from lists.</span>
+          </div>
+          <div className={`tile pick${stream === "log" ? " on" : ""}`} style={{ cursor: "pointer" }} onClick={() => setStream("log")}>
+            <label><input type="radio" name="stream" checked={stream === "log"} onChange={() => setStream("log")} aria-describedby="pick-log-d" /><strong> Start from a driving log</strong></label>
+            <span id="pick-log-d" className="small dim" style={{ display: "block" }}>Choose a trip file first, then say which car it came from.</span>
+          </div>
+        </div>
+      </fieldset>
+
+      {stream === "log" && (
+        <div style={{ marginBottom: 8 }}>
+          <label htmlFor="v-log">Driving log (CSV)</label>
+          <input id="v-log" type="file" accept=".csv,.txt,text/csv" onChange={(e) => void chooseLog(e.target.files?.[0])} />
+          {fileInfo && <p className="small" role="status">✓ {fileInfo}. It is checked when you save; nothing is sent until then.</p>}
+          {fileError && <p className="small" role="alert" style={{ color: "var(--bad, #b42318)" }}>{fileError}</p>}
+          <p className="hint">A log does not say which car it came from, so we ask for it below. The type you choose decides which trained model reads the log.</p>
+        </div>
+      )}
+
+      <label htmlFor="v-make">Make</label>
+      <select id="v-make" value={make} onChange={(e) => update({ make: e.target.value, model: "" })} required>
+        <option value="" disabled>Choose a make…</option>
+        {MAKES.map((k) => <option key={k} value={k}>{k}</option>)}
+        <option value={NOT_LISTED}>My car is not listed</option>
       </select>
-      <p className="hint">The type decides which trained model is used and which cars yours is compared with.</p>
-      <label htmlFor="v-fuel">Fuel</label>
-      <select id="v-fuel" value={fuel} onChange={(e) => setFuel(e.target.value as FuelType)}>
-        <option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="hybrid">Hybrid</option><option value="other">Other</option>
-      </select>
-      {fuel !== "petrol" && <p className="hint" role="note">The models were trained on petrol vehicles only, so results for this vehicle will be less reliable. We say so on the report.</p>}
-      <label htmlFor="v-year">Model year (optional)</label>
-      <input id="v-year" inputMode="numeric" pattern="[0-9]{4}" value={year} onChange={(e) => setYear(e.target.value)} maxLength={4} />
+      {listed && (<>
+        <label htmlFor="v-model">Model</label>
+        <select id="v-model" value={model} onChange={(e) => update({ model: e.target.value })} required>
+          <option value="" disabled>Choose a model…</option>
+          {models.map((x) => <option key={x.name} value={x.name}>{x.name}</option>)}
+        </select>
+      </>)}
+
+      {(picked || make === NOT_LISTED) && (<>
+        <label htmlFor="v-fuel">Fuel</label>
+        <select id="v-fuel" value={fuel} onChange={(e) => update({ fuel: e.target.value as FuelType })}>
+          {fuels.map((f) => <option key={f} value={f}>{FUEL_LABEL[f]}</option>)}
+        </select>
+        {fuel !== "petrol" && <p className="hint" role="note">The models were trained on petrol vehicles only, so results for this vehicle will be less reliable. We say so on the report.</p>}
+
+        <label htmlFor="v-class">Type of vehicle (<Term term="vehicle class">what is this?</Term>)</label>
+        <select id="v-class" value={cls} onChange={(e) => { setCls(e.target.value as VehicleClass); setClsTouched(true); }}>
+          {(Object.keys(CLASS_LABELS) as VehicleClass[]).map((k) => <option key={k} value={k}>{CLASS_LABELS[k]}</option>)}
+        </select>
+        <p className="hint">{picked ? "Filled in from your car and fuel; change it if it is wrong. " : ""}The type decides which trained model is used and which cars yours is compared with.</p>
+
+        <label htmlFor="v-year">Model year</label>
+        <select id="v-year" value={year} onChange={(e) => setYear(e.target.value)} required>
+          <option value="" disabled>Choose the year…</option>
+          {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+        </select>
+
+        <label htmlFor="v-name">Name</label>
+        <input id="v-name" value={name} onChange={(e) => { setName(e.target.value); setNameTouched(true); }} required maxLength={80} placeholder="e.g. Family hatchback" />
+        <p className="hint">This is how the car appears in your list. Change it if you like.</p>
+      </>)}
+
       {m.isError && <ErrorBox error={m.error} />}
       <p style={{ display: "flex", gap: 8, marginTop: 20 }}>
-        <button className="btn" type="submit" disabled={m.isPending || !name.trim()}>{m.isPending ? "Saving…" : "Save vehicle"}</button>
+        <button className="btn" type="submit" disabled={!canSave}>{m.isPending ? "Saving…" : stream === "log" ? "Save vehicle and upload the log" : "Save vehicle"}</button>
         <button className="btn ghost" type="button" onClick={onDone}>Cancel</button>
       </p>
     </form>

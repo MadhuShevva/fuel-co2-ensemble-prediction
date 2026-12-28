@@ -94,7 +94,7 @@ def main() -> int:
     check("an unknown API path is a JSON error", st == 404 and b"error" in body and b"<html" not in body.lower(), f"status {st}")
 
     if token:
-        st, _, body = call(base, "POST", "/api/v1/vehicles", token, json.dumps({"name": "smoke test", "vehicle_class": "Class I - ICEV"}).encode(), "application/json")
+        st, _, body = call(base, "POST", "/api/v1/vehicles", token, json.dumps({"name": "smoke test", "vehicle_class": "Class I - ICEV", "model_year": 2018}).encode(), "application/json")
         ok = check("a signed-in user can add a vehicle", st == 201, f"status {st} {body[:150]!r}")
         vid = json.loads(body).get("id") if ok else None
         try:

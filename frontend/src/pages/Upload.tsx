@@ -1,5 +1,5 @@
-import { useRef, useState, type DragEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useRef, useState, type DragEvent } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { MappingChoice, Problem, SuggestResponse, UploadState } from "../api/types";
@@ -54,6 +54,15 @@ export function Upload() {
     if (saved) start.mutate({ f, mappingId: saved });                                  // a saved column choice skips the check
     else check.mutate(f, { onSuccess: (p) => (needsConfirmation(p.suggest) ? setPlan(p) : start.mutate({ f })), onError: () => start.mutate({ f }) });   // if the header cannot be read, the server's own checks speak
   }
+  // Arriving from "Start from a driving log": the file chosen there is already in hand, so begin on it once and clear it from the history entry.
+  const loc = useLocation(), navigate = useNavigate(), carried = useRef(false);
+  useEffect(() => {
+    const f = (loc.state as { file?: unknown } | null)?.file;
+    if (carried.current || !(f instanceof File)) return;
+    carried.current = true;
+    navigate(loc.pathname, { replace: true, state: null });
+    choose(f);
+  });
   const onDrop = (e: DragEvent) => { e.preventDefault(); setOver(false); choose(e.dataTransfer.files?.[0]); };
 
   const busy = start.isPending || check.isPending || confirm.isPending || (!!uploadId && !finished);

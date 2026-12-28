@@ -98,7 +98,7 @@ def client(settings, models, store):
 
 @pytest.fixture()
 def vehicle(client):
-    r = client.post("/api/v1/vehicles", json={"name": "Test car", "vehicle_class": "Class I - ICEV"}, headers=bearer("alice"))
+    r = client.post("/api/v1/vehicles", json={"name": "Test car", "vehicle_class": "Class I - ICEV", "model_year": 2018}, headers=bearer("alice"))
     assert r.status_code == 201, r.text
     return r.json()
 

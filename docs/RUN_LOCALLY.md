@@ -27,7 +27,7 @@ Open **http://localhost:5173**. Ctrl+C stops everything. Your vehicles and repor
 ## What to try, in order
 
 1. **Try the sample** on the first page: a finished report, no sign-in. Open the chart, click a moment, and ask the chat a question about the trip.
-2. **Sign in** (development sign-in), **add a vehicle** (class and fuel type matter, they set the peer group and the fuel density).
+2. **Sign in** (development sign-in), **add a vehicle**. Either pick your car from the lists (make, model, fuel, model year) or start from a driving log and say which car it came from. The type of vehicle and the fuel matter: they choose the trained model, the peer group and the fuel density. The model year is required but is only shown and used to label your cars; it does not change the estimate.
 3. **Upload a log.** Use a file from the public dataset, or any CSV that has time, vehicle speed and engine speed plus the other signals the model reads.
 4. **Upload a log from another app** with different column names. The column-matching screen opens; check the table, choose units, confirm. Tick the saved choice next time and it skips the screen.
 5. Open the **report**, compare two trips on **Compare**, and try **Account** (export and delete).

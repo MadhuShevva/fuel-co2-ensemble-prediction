@@ -25,7 +25,12 @@ test("signed-in screens", async ({ page }) => {
   await check(page, "vehicles (empty)");
   await page.getByRole("button", { name: /Add a vehicle/ }).first().click();
   await check(page, "add vehicle form");
-  await page.getByLabel("Name").fill("A11y car"); await page.getByLabel("Fuel", { exact: true }).selectOption("diesel");
+  await page.getByRole("radio", { name: /Start from a driving log/ }).check(); await check(page, "add vehicle form, from a log");
+  await page.getByRole("radio", { name: /Pick my car/ }).check();
+  await page.getByLabel("Make").selectOption("Hyundai"); await page.getByLabel("Model", { exact: true }).selectOption("i20");
+  await page.getByLabel("Fuel", { exact: true }).selectOption("diesel"); await page.getByLabel("Model year").selectOption("2021");
+  await check(page, "add vehicle form, filled in");
+  await page.getByLabel("Name", { exact: true }).fill("A11y car");
   await page.getByRole("button", { name: "Save vehicle" }).click(); await page.getByRole("link", { name: "A11y car" }).waitFor();
   await check(page, "vehicles (one with a warning)");
   await page.getByRole("link", { name: "A11y car" }).click(); await page.getByRole("heading", { name: "Reports", exact: true }).waitFor();

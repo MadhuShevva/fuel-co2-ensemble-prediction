@@ -33,6 +33,7 @@ from .stores import build_store
 API = "/api/v1"
 log = logging.getLogger("fuelco2.api")
 FUEL_TYPES = ("petrol", "diesel", "hybrid", "other")
+MIN_MODEL_YEAR, MAX_MODEL_YEAR = 1990, 2030
 SAMPLE_ID = "sample"
 
 
@@ -42,7 +43,7 @@ class VehicleIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     vehicle_class: str = Field(max_length=40)
     fuel_type: str = Field(default="petrol", max_length=20)
-    model_year: int | None = Field(default=None, ge=1950, le=2100)
+    model_year: int = Field(ge=MIN_MODEL_YEAR, le=MAX_MODEL_YEAR)           # required: it is shown on every report and groups a person's cars
     notes: str = Field(default="", max_length=500)
     keep_raw_days: int = Field(default=0, ge=0, le=30)
 
@@ -75,7 +76,7 @@ class VehiclePatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=80)
     vehicle_class: str | None = Field(default=None, max_length=40)
     fuel_type: str | None = Field(default=None, max_length=20)
-    model_year: int | None = Field(default=None, ge=1950, le=2100)
+    model_year: int | None = Field(default=None, ge=MIN_MODEL_YEAR, le=MAX_MODEL_YEAR)     # may be left out of a change, but never cleared (a null is refused below)
     notes: str | None = Field(default=None, max_length=500)
     keep_raw_days: int | None = Field(default=None, ge=0, le=30)
 
@@ -155,6 +156,8 @@ def _vehicle_warnings(v: dict) -> list[str]:
 
 
 def _check_vehicle_fields(d: dict) -> None:
+    if "model_year" in d and d["model_year"] is None:
+        raise ApiError("invalid_request", "A vehicle needs a model year. Choose the year it was made; you can change it, but not remove it.", {"field": "model_year"})
     if d.get("vehicle_class") is not None and d["vehicle_class"] not in C.VEHICLE_CLASSES:
         raise ApiError("unsupported_vehicle_class", "Choose one of: " + ", ".join(C.VEHICLE_CLASSES) + ". Class I covers cars up to a family size, HEV means hybrid, Class II is for larger vehicles.",
                        {"allowed": C.VEHICLE_CLASSES})

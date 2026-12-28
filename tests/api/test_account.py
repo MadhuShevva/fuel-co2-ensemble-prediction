@@ -27,8 +27,8 @@ def test_me_needs_a_token(client):
 
 
 def test_deleting_an_account_removes_vehicles_and_gives_a_receipt(client):
-    client.post("/api/v1/vehicles", json={"name": "car", "vehicle_class": "Class II"}, headers=A)
-    client.post("/api/v1/vehicles", json={"name": "other", "vehicle_class": "Class II"}, headers=B)
+    client.post("/api/v1/vehicles", json={"name": "car", "vehicle_class": "Class II", "model_year": 2018}, headers=A)
+    client.post("/api/v1/vehicles", json={"name": "other", "vehicle_class": "Class II", "model_year": 2018}, headers=B)
     client.patch("/api/v1/me", json={"display_name": "Asha"}, headers=A)
     r = client.delete("/api/v1/account", headers=A)
     assert r.status_code == 200 and r.json()["deleted"]["vehicles"] == 1 and "sign_in_account_deleted" not in r.json()
@@ -54,7 +54,7 @@ def test_the_sign_in_account_is_removed_too_when_supabase_is_configured(client, 
 
 
 def test_if_the_sign_in_account_cannot_be_removed_the_data_is_still_gone_and_the_user_is_told(client, settings, monkeypatch):
-    client.post("/api/v1/vehicles", json={"name": "car", "vehicle_class": "Class II"}, headers=A)
+    client.post("/api/v1/vehicles", json={"name": "car", "vehicle_class": "Class II", "model_year": 2018}, headers=A)
 
     def boom(*a):
         raise RuntimeError("down")

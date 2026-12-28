@@ -31,7 +31,7 @@ Out: teams or fleets with several members (listed as an extension), billing, adm
 ```
 profiles (id uuid pk references auth.users, display_name text, created_at)
 vehicles (id uuid pk, owner_id uuid references auth.users, name text, vehicle_class text check in ('Class I - HEV','Class I - ICEV','Class II'),
-          fuel_type text default 'petrol', model_year int null, notes text, keep_raw_days int default 0 check (0..30), created_at)
+          fuel_type text default 'petrol', model_year int null  -- the column stays nullable for older rows; the API requires it from 28 Dec, notes text, keep_raw_days int default 0 check (0..30), created_at)
 ```
 
 `vehicle_class` is what the model needs; the form explains it in plain words ("Class I: cars up to a typical family size; HEV: hybrid; Class II: larger vehicles"). A vehicle that fits none is accepted with a warning that the model has not seen its kind.

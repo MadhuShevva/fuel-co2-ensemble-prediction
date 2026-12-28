@@ -16,7 +16,9 @@ export async function signIn(page: Page, prefix = "e2e") {
 
 export async function addVehicle(page: Page, name: string) {
   await page.getByRole("button", { name: /Add a vehicle/ }).first().click();
-  await page.getByLabel("Name").fill(name);
+  await page.getByLabel("Make").selectOption({ label: "My car is not listed" });
+  await page.getByLabel("Model year").selectOption("2018");
+  await page.getByLabel("Name", { exact: true }).fill(name);
   await page.getByRole("button", { name: "Save vehicle" }).click();
   await page.getByRole("link", { name }).waitFor();
 }

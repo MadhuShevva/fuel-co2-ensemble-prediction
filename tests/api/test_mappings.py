@@ -102,8 +102,8 @@ def test_the_same_file_with_another_mapping_is_a_new_analysis(client, vehicle):
 def test_a_mapping_of_someone_else_or_another_vehicle_is_not_found(client, vehicle):
     data, mp = odd_file()
     mid = save(client, vehicle, mp).json()["mapping_id"]
-    other = client.post(f"{API}/vehicles", json={"name": "Second", "vehicle_class": "Class I - ICEV"}, headers=H()).json()
-    bobs = client.post(f"{API}/vehicles", json={"name": "Bob's", "vehicle_class": "Class II"}, headers=H("bob")).json()
+    other = client.post(f"{API}/vehicles", json={"name": "Second", "vehicle_class": "Class I - ICEV", "model_year": 2018}, headers=H()).json()
+    bobs = client.post(f"{API}/vehicles", json={"name": "Bob's", "vehicle_class": "Class II", "model_year": 2018}, headers=H("bob")).json()
     send = lambda vid, user, m: client.post(f"{API}/vehicles/{vid}/uploads", files={"file": ("t.csv", io.BytesIO(data), "text/csv")}, data={"mapping_id": m}, headers=H(user))   # noqa: E731
     assert send(other["id"], "alice", mid).status_code == 404                  # another vehicle of the same user
     assert send(bobs["id"], "bob", mid).status_code == 404                     # another user
@@ -119,7 +119,7 @@ def test_deleting_a_vehicle_or_the_account_removes_its_mappings(client, vehicle)
     save(client, vehicle, mp)
     save(client, vehicle, mp, name="again")
     assert client.delete(f"{API}/vehicles/{vehicle['id']}", headers=H()).status_code == 204
-    v2 = client.post(f"{API}/vehicles", json={"name": "B", "vehicle_class": "Class I - ICEV"}, headers=H()).json()
+    v2 = client.post(f"{API}/vehicles", json={"name": "B", "vehicle_class": "Class I - ICEV", "model_year": 2018}, headers=H()).json()
     save(client, v2, mp)
     receipt = client.delete(f"{API}/account", headers=H())
     assert receipt.status_code in (200, 204) and (receipt.status_code == 204 or receipt.json().get("deleted", receipt.json()).get("column_mappings") == 1)

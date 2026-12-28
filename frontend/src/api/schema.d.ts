@@ -481,7 +481,7 @@ export interface components {
              */
             keep_raw_days: number;
             /** Model Year */
-            model_year?: number | null;
+            model_year: number;
             /** Name */
             name: string;
             /**

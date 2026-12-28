@@ -18,7 +18,8 @@ test("public screens fit a 360 px phone", async ({ page }) => {
 test("signed-in screens fit a 360 px phone", async ({ page }) => {
   await signIn(page); await noHorizontalScroll(page);
   await page.getByRole("button", { name: /Add a vehicle/ }).first().click(); await noHorizontalScroll(page);
-  await page.getByLabel("Name").fill("Phone car"); await page.getByRole("button", { name: "Save vehicle" }).click(); await page.getByRole("link", { name: "Phone car" }).waitFor();
+  await page.getByLabel("Make").selectOption("Tata"); await page.getByLabel("Model", { exact: true }).selectOption("Tiago"); await noHorizontalScroll(page);
+  await page.getByLabel("Model year").selectOption("2020"); await page.getByLabel("Name", { exact: true }).fill("Phone car"); await page.getByRole("button", { name: "Save vehicle" }).click(); await page.getByRole("link", { name: "Phone car" }).waitFor();
   await noHorizontalScroll(page);
   await uploadAndOpen(page, "Phone car"); await noHorizontalScroll(page);
   await page.goBack(); await page.goBack().catch(() => {});

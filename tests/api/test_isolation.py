@@ -10,7 +10,7 @@ A, B = bearer("alice"), bearer("bob")
 @pytest.fixture()
 def world(client):
     """Alice has a vehicle, an upload with two reports and a chat; Bob has nothing of hers."""
-    v = client.post("/api/v1/vehicles", json={"name": "Alice's car", "vehicle_class": "Class I - ICEV"}, headers=A).json()
+    v = client.post("/api/v1/vehicles", json={"name": "Alice's car", "vehicle_class": "Class I - ICEV", "model_year": 2018}, headers=A).json()
     r = upload(client, v["id"], csv_bytes(seed=30))
     u = client.get(f"/api/v1/uploads/{r.json()['upload_id']}", headers=A).json()
     rid = u["report_ids"][0]
@@ -55,7 +55,7 @@ def test_after_the_attack_the_owners_data_is_intact(client, world):
 
 
 def test_same_file_by_two_users_gives_two_independent_reports(client, world):
-    v = client.post("/api/v1/vehicles", json={"name": "Bob's car", "vehicle_class": "Class I - ICEV"}, headers=B).json()
+    v = client.post("/api/v1/vehicles", json={"name": "Bob's car", "vehicle_class": "Class I - ICEV", "model_year": 2018}, headers=B).json()
     r = upload(client, v["id"], csv_bytes(seed=30), user="bob")
     assert r.status_code == 202 and r.json()["upload_id"] != world["uid"]                 # Alice's identical file is not reused for Bob
     ub = client.get(f"/api/v1/uploads/{r.json()['upload_id']}", headers=B).json()
@@ -74,7 +74,7 @@ def test_vehicle_lists_are_per_user(client, world):
 
 
 def test_report_of_another_vehicle_cannot_be_compared_under_mine(client, world):
-    mine = client.post("/api/v1/vehicles", json={"name": "Second", "vehicle_class": "Class II"}, headers=A).json()
+    mine = client.post("/api/v1/vehicles", json={"name": "Second", "vehicle_class": "Class II", "model_year": 2018}, headers=A).json()
     r = client.get(f"/api/v1/compare?vehicle_id={mine['id']}&report_ids={world['rid']}", headers=A)
     assert r.status_code == 404
 
@@ -89,6 +89,6 @@ def test_account_deletion_removes_every_row_and_file(client, world, stored_files
 
 
 def test_account_deletion_leaves_other_users_alone(client, world):
-    v = client.post("/api/v1/vehicles", json={"name": "Bob's", "vehicle_class": "Class II"}, headers=B).json()
+    v = client.post("/api/v1/vehicles", json={"name": "Bob's", "vehicle_class": "Class II", "model_year": 2018}, headers=B).json()
     client.delete("/api/v1/account", headers=A)
     assert [x["id"] for x in client.get("/api/v1/vehicles", headers=B).json()] == [v["id"]]

@@ -271,17 +271,10 @@
       "type": "integer"
      },
      "model_year": {
-      "anyOf": [
-       {
-        "maximum": 2100.0,
-        "minimum": 1950.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Model Year"
+      "maximum": 2030.0,
+      "minimum": 1990.0,
+      "title": "Model Year",
+      "type": "integer"
      },
      "name": {
       "maxLength": 80,
@@ -303,7 +296,8 @@
     },
     "required": [
      "name",
-     "vehicle_class"
+     "vehicle_class",
+     "model_year"
     ],
     "title": "VehicleIn",
     "type": "object"
@@ -338,8 +332,8 @@
      "model_year": {
       "anyOf": [
        {
-        "maximum": 2100.0,
-        "minimum": 1950.0,
+        "maximum": 2030.0,
+        "minimum": 1990.0,
         "type": "integer"
        },
        {

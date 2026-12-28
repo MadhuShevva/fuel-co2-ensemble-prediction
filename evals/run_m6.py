@@ -67,7 +67,7 @@ def lib_facts(sm: ServingModels, raw: pd.DataFrame, vehicle_class: str, target: 
 def end_to_end(client, sm, files) -> dict:
     rows = []
     for f, cls in files:
-        v = client.post("/api/v1/vehicles", json={"name": f.stem[:60], "vehicle_class": cls}, headers=H).json()
+        v = client.post("/api/v1/vehicles", json={"name": f.stem[:60], "vehicle_class": cls, "model_year": 2018}, headers=H).json()
         data_bytes = f.read_bytes()
         t0 = time.perf_counter()
         r = client.post(f"/api/v1/vehicles/{v['id']}/uploads", files={"file": (f.name, io.BytesIO(data_bytes), "text/csv")}, headers=H)
@@ -91,7 +91,7 @@ def end_to_end(client, sm, files) -> dict:
 
 def idempotence(client, files) -> dict:
     f, cls = files[0]
-    v = client.post("/api/v1/vehicles", json={"name": "idempotence", "vehicle_class": cls}, headers=H).json()
+    v = client.post("/api/v1/vehicles", json={"name": "idempotence", "vehicle_class": cls, "model_year": 2018}, headers=H).json()
     b = f.read_bytes()
     first = client.post(f"/api/v1/vehicles/{v['id']}/uploads", files={"file": ("a.csv", io.BytesIO(b), "text/csv")}, headers=H)
     u1 = wait_done(client, first.json()["upload_id"])
@@ -111,7 +111,7 @@ def latency(client, files, minutes: int = 60, reps: int = 3) -> dict:
         df = pd.read_csv(f)
         if len(df) < minutes * 60 + reps * 100:
             continue
-        v = client.post("/api/v1/vehicles", json={"name": "latency", "vehicle_class": cls}, headers=H).json()
+        v = client.post("/api/v1/vehicles", json={"name": "latency", "vehicle_class": cls, "model_year": 2018}, headers=H).json()
         for k in range(reps):
             sl = df.iloc[k * 100: k * 100 + minutes * 60]                    # different slices so no upload is a repeat of another
             t0 = time.perf_counter()
