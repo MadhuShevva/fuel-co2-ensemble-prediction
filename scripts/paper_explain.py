@@ -16,7 +16,7 @@ from scipy.stats import spearmanr
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
-from fuelco2 import benchmark as B, data, explain, features  # noqa: E402
+from fuelco2 import benchmark as B, data, explain  # noqa: E402
 from paper_benchmark import build_task  # noqa: E402
 
 OUT = ROOT / "results" / "paper" / "explain"

@@ -14,7 +14,7 @@ import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Protocol
 
 SCHEMA = """
 create table if not exists profiles (id text primary key, display_name text not null default '', created_at text not null);
@@ -72,6 +72,7 @@ class Store(Protocol):
     def list_messages(self, owner: str, report_id: str, limit: int | None = None) -> list[dict]: ...
     def delete_account_data(self, owner: str) -> dict: ...
     def mark_interrupted(self) -> int: ...
+    def ping(self) -> bool: ...
 
 
 class LocalStore:
@@ -271,6 +272,11 @@ class LocalStore:
         self._x("delete from profiles where id=?", (owner,))
         shutil.rmtree(self.root / "files" / owner, ignore_errors=True)
         return counts
+
+    def ping(self) -> bool:
+        """Is the database reachable? (used by /health)"""
+        self._q("select 1")
+        return True
 
     def mark_interrupted(self):
         """After a restart, jobs that were running cannot continue: say so instead of leaving them 'analysing' forever."""

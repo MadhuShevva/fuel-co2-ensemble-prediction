@@ -1,4 +1,4 @@
-.PHONY: web-install web-dev web-test web-build help install data test stage1 notebooks paper serving eval-m1 eval-m2 eval-m3 eval-m4 eval-m5 eval-m6 eval-m7 eval-m8 eval-m9 eval-m10 api install-stage2 check-sql check-key test-pg
+.PHONY: local help install data test stage1 notebooks paper serving eval-m1 eval-m2 eval-m3 eval-m4 eval-m5 eval-m6 eval-m7 eval-m8 eval-m9 web-install web-dev web-test web-build eval-m10 lint contract smoke docker-build docker-up check-key check-sql test-pg api install-stage2
 help:      ## list the shortcuts
 	@grep -E '^[a-z0-9]+:.*##' Makefile | sed 's/:.*##/\t/'
 install:   ## install the package with the explanation and test extras
@@ -50,6 +50,22 @@ web-build: ## frontend production build, then fail if it contains a service-role
 	python scripts/check_no_service_key.py frontend/dist
 eval-m10:  ## module 10 evaluation: column names, value fallback, units, swapped columns, Torque preset (needs the dataset; DATA=path; about 1 min)
 	PYTHONPATH=src:backend:evals python evals/run_m10.py --data-dir $(or $(DATA),Dataset/Data)
+lint:      ## ruff (syntax errors, undefined names, unused imports) and the frontend's type-check and lint; mypy is reported at the end
+	ruff check src backend scripts evals tests
+	cd frontend && npm run typecheck && npm run lint
+	-mypy src backend | tail -1
+contract:  ## regenerate backend/openapi.json and the TypeScript client; CI fails if they differ from what is committed
+	PYTHONPATH=src:backend python scripts/export_openapi.py
+	cd frontend && npx openapi-typescript ../backend/openapi.json -o src/api/schema.d.ts
+smoke:     ## smoke-test a running deployment (usage: make smoke URL=http://localhost:8000 [SMOKE_TOKEN=... LOG=trip.csv])
+	python scripts/smoke.py $(or $(URL),http://localhost:8000) $(if $(LOG),--log $(LOG),)
+docker-build: ## build the image (needs Models/serving/*.joblib; see docs/DEPLOY.md)
+	python scripts/fetch_models.py --check-local
+	docker build -t fuelco2:local .
+docker-up: ## build and run the image on http://localhost:8000
+	docker compose up --build
+local:     ## run API and web app together on http://localhost:5173 (development sign-in, data in .local-data/)
+	bash scripts/run_local.sh
 check-key: ## fail if a frontend build contains the service-role key (usage: make check-key DIR=frontend/dist)
 	python scripts/check_no_service_key.py $(DIR)
 check-sql: ## fail if a migration leaves a table without row-level security

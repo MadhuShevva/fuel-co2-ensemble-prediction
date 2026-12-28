@@ -1,9 +1,7 @@
 """Constraints and cascades of the schema (run as the database owner, so row-level security is not what is being tested here)."""
-import uuid
 
 import psycopg
 import pytest
-from psycopg.types.json import Jsonb
 
 from fuelco2_api import rls_probe
 

@@ -15,7 +15,6 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import numpy as np
-import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
@@ -244,6 +243,10 @@ class PostgresStore:
         self._run(owner, "delete from vehicles where owner_id=%s", (o,))        # uploads, reports and messages follow by cascade
         self._run(owner, "delete from profiles where id=%s", (o,))
         return counts
+
+    def ping(self) -> bool:
+        self._run(None, "select 1")
+        return True
 
     def mark_interrupted(self):
         return self._run(None, "update uploads set status='failed', problems=%s where status in ('queued','validating','analysing')", (Jsonb(INTERRUPTED),))

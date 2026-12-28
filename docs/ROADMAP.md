@@ -19,4 +19,4 @@
 
 ## Stage 2: the application (specified, built to M10, kept off this branch)
 Accounts, vehicle logs, upload and validation, a dashboard, findings, and a grounded chatbot. Modules M1 to M10 were built and evaluated; the code is on the branch
-`archive/stage2-full`. Specifications and open items per module: [stage2/README.md](stage2/README.md). Deployment (M11) is deferred until after the paper.
+`archive/stage2-full`. Specifications and open items per module: [stage2/README.md](stage2/README.md). Deployment files (M11) exist and are described in [DEPLOY.md](DEPLOY.md); the image has not been built and nothing is deployed.

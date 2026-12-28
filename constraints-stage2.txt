@@ -1,0 +1,25 @@
+# Versions the Stage II tests and evaluations were run with (Python 3.13, 28 Dec 2026). The container installs with these, because the trained model
+# files (*.joblib) are pickles and only load reliably under the library versions that wrote them. Unpinned installs usually work but are not what was tested.
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+scikit-learn==1.9.1
+lightgbm==4.7.0
+xgboost==3.5.0
+catboost==1.2.10
+joblib==1.6.0
+shap==0.54.1
+lime==0.2.0.1
+fastapi==0.168.4
+starlette==1.7.0
+uvicorn==0.54.0
+pydantic==2.13.5
+httpx==0.29.0
+python-multipart==0.0.32
+python-dotenv==1.2.3
+PyYAML==6.0.3
+PyJWT==2.15.0
+cryptography==50.0.1
+psycopg==3.3.11
+psycopg-binary==3.3.11
+psycopg-pool==3.3.4

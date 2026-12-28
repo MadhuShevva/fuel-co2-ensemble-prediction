@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 from fastapi import Depends, FastAPI, File, Form, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from fuelco2 import __version__, chat, ingest
@@ -185,7 +186,6 @@ def _report_out(r: dict, trips: list[str]) -> dict:
 def create_app(settings: Settings | None = None, verifier: auth_mod.Verifier | None = None, store: Store | None = None,
                models: ServingModels | None = None, client=None) -> FastAPI:
     settings = settings or Settings()
-    state = {}
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -216,7 +216,8 @@ def create_app(settings: Settings | None = None, verifier: auth_mod.Verifier | N
             status = response.status_code
             response.headers["X-Request-ID"] = rid
             response.headers["X-Content-Type-Options"] = "nosniff"
-            response.headers["Cache-Control"] = "no-store"
+            if request.url.path.startswith(API):                 # answers about people are never cached; the built web files are (see below)
+                response.headers["Cache-Control"] = "no-store"
             return response
         finally:                                                 # structured, and free of file names, questions and tokens
             route = request.scope.get("route")
@@ -256,7 +257,16 @@ def create_app(settings: Settings | None = None, verifier: auth_mod.Verifier | N
     @app.get(f"{API}/health", tags=["public"])
     def health(request: Request):
         m = request.app.state.models
-        return {"status": "ok", "package_version": __version__, "models": m.version()["bundles"], "sample_available": request.app.state.sample is not None}
+        try:
+            database = "ok" if request.app.state.store.ping() else "unreachable"
+        except Exception:                                        # a health check must answer, not raise
+            database = "unreachable"
+        manifest = getattr(m, "manifest", {}) or {}
+        return {"status": "ok" if database == "ok" else "degraded", "package_version": __version__, "database": database,
+                "store": settings.store, "environment": settings.environment,
+                "llm_configured": request.app.state.client is not None,        # a yes or no only, never the key
+                "models": m.version()["bundles"], "models_created": manifest.get("created"),
+                "sample_available": request.app.state.sample is not None}
 
     # -- vehicles --
     @app.get(f"{API}/vehicles", tags=["vehicles"])
@@ -472,6 +482,21 @@ def create_app(settings: Settings | None = None, verifier: auth_mod.Verifier | N
         focus = _moment(request, s["report"]["target"], s["features"], body.focus.trip_id, body.focus.t, False) if body.focus else None
         res = _answer(request, s["report"]["facts"], [], body.question, focus)                  # no stored history for anonymous visitors
         return {"answer": res["answer"], "source": res["source"], "ungrounded": res["ungrounded"], "first_attempt_ok": res["first_attempt_ok"], "attempts": res["attempts"]}
+
+    # -- the web app (only when a build is present) --
+    if settings.web_dist is not None and (settings.web_dist / "index.html").exists():
+        dist = settings.web_dist.resolve()
+        index = dist / "index.html"
+
+        @app.get("/{path:path}", include_in_schema=False)
+        def web(path: str):
+            if path.startswith("api/") or path == "api":
+                raise not_found("page")
+            target = (dist / path).resolve()
+            if path and target.is_file() and dist in target.parents:       # a built file (hashed names under assets/ are cached for a year)
+                headers = {"Cache-Control": "public, max-age=31536000, immutable"} if path.startswith("assets/") else {"Cache-Control": "no-cache"}
+                return FileResponse(target, headers=headers)
+            return FileResponse(index, headers={"Cache-Control": "no-cache"})   # a page of the single-page app
 
     return app
 

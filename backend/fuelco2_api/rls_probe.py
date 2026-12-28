@@ -43,7 +43,7 @@ def _try(dsn: str, role: str, user: uuid.UUID | None, sql: str, args: tuple = ()
             cur = c.execute(sql, args)
             n = len(cur.fetchall()) if cur.description else cur.rowcount
             return ("rows", n)
-        except psycopg.Error as e:
+        except psycopg.Error:
             return ("error", 0)
         finally:
             c.rollback()

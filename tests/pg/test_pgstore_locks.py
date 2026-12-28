@@ -1,7 +1,6 @@
 """The second lock: the backend's own queries run under the signed-in user's role, so a forgotten owner filter returns nothing."""
 import uuid
 
-import psycopg
 import pytest
 
 from pgcluster import store_for_tests

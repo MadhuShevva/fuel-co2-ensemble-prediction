@@ -28,13 +28,12 @@ import numpy as np
 import pandas as pd
 from fastapi.testclient import TestClient
 
-from fuelco2 import data, diagnose
+from fuelco2 import data, diagnose, ingest
 from fuelco2.serving import ServingModels
 from fuelco2_api.app import create_app
 from fuelco2_api.auth import DevVerifier
 from fuelco2_api.sample import build_sample
 from fuelco2_api.settings import Settings
-from run_m1 import heldout_frame
 
 H = {"Authorization": "Bearer dev:eval-user"}
 MEMORY_GATE_MB = 1024
@@ -75,7 +74,7 @@ def end_to_end(client, sm, files) -> dict:
         u = wait_done(client, r.json()["upload_id"])
         seconds = time.perf_counter() - t0
         row = {"file": f.stem, "class": cls, "status": u["status"], "problems": [p["code"] for p in u["problems"]], "seconds": round(seconds, 2), "targets": {}}
-        raw = pd.read_csv(io.BytesIO(data_bytes))
+        raw = ingest.read_upload(data_bytes).raw             # the library is given what the API analyses: the file as the validator (M8) cleaned it
         for rid in u["report_ids"]:
             rep = client.get(f"/api/v1/reports/{rid}", headers=H).json()
             want = lib_facts(sm, raw, cls, rep["target"])

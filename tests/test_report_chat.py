@@ -1,5 +1,4 @@
 """Tests for the trip report (diagnose.py) and the grounded chat (chat.py)."""
-import json
 
 import pytest
 

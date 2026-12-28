@@ -275,13 +275,13 @@ def m10_section(res: dict) -> str:
         f"Post hoc (chosen after this run failed, so it is evidence and not a result): 50 rows spread over the first 800 rows give engine speed {pc(vs['rpm'])} but speed only {pc(vs['speed'])} (speed or GPS twin {pc(vs['speed_or_gps_twin'])}). "
         "Files with no readable names will mostly need the person to choose speed by hand; that is what the screen asks for.", "",
         f"**Swapped columns.** Speed and engine speed are caught by range (the front door refuses the file and says so). Other swaps are not: air flow with manifold pressure {pc(sw['maf_map_flagged'])} flagged, intake air with ambient air temperature {pc(sw['intake_ambient_flagged'])} flagged (similar ranges; the file is accepted). These pairs are measured, not gated.", "",
-        f"**Presets.** A real Torque export has no entry for acceleration, Phi, road slope or engine temperature, which the served model reads, so today such a file is still refused at analysis with the list of what is missing. "
+        "**Presets.** A real Torque export has no entry for acceleration, Phi, road slope or engine temperature, which the served model reads, so today such a file is still refused at analysis with the list of what is missing. "
         "In this test those four stayed under the models' own names. Only Torque's real header names were collected; Car Scanner and OBD Fusion were not tested, so the preset gate is not met.", "",
         "**Not measured here.** The five-person usability check. The set of names comes from public sources and is small; it says nothing about coverage of apps not in it.", ""])
 
 
 def main() -> None:
-    parts = [f"# Evaluation report", "", f"Generated {date.today().isoformat()} at commit `{_commit()}` by `evals/make_report.py`. "
+    parts = ["# Evaluation report", "", f"Generated {date.today().isoformat()} at commit `{_commit()}` by `evals/make_report.py`. "
              "Every number comes from a JSON file in `evals/results/`, written by the module's eval script. Gates are defined in `docs/stage2/`.", ""]
     m1 = HERE / "results" / "m1.json"
     if m1.exists():

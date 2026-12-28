@@ -6,8 +6,9 @@
 Machine-learning models that **estimate a vehicle's current fuel and CO₂ rate** and **forecast them five seconds ahead** from on-board (OBD)
 and portable-emissions (PEMS) data, a benchmark of 33 models that asks **whether ensembles really win when the evaluation does not leak**, and SHAP and LIME explanations.
 
-> B.Tech final-year project, CSE (Data Science), CVR College of Engineering, Hyderabad. This branch is **Stage 1** (data, models, ensembles, explanations, benchmark, paper).
-> The planned web application (Stage 2) is specified in [docs/stage2/](docs/stage2/README.md); its code is on the branch `archive/stage2-full`.
+> B.Tech final-year project, CSE (Data Science), CVR College of Engineering, Hyderabad. **Stage 1** is the data, models, ensembles, explanations, benchmark and paper.
+> **Stage 2** is the web application (eleven modules, specified in [docs/stage2/](docs/stage2/README.md), restored to this branch one at a time and re-tested; the result of each is in [docs/DEVLOG.md](docs/DEVLOG.md)).
+> Run it on your computer with `make local` ([docs/RUN_LOCALLY.md](docs/RUN_LOCALLY.md)); the container and CI files are described in [docs/DEPLOY.md](docs/DEPLOY.md) (the image has not been built yet).
 
 **New here?** Read [docs/PROJECT_EXPLAINED.md](docs/PROJECT_EXPLAINED.md) (the project in one document), then [docs/STAGE1_GUIDE.md](docs/STAGE1_GUIDE.md) (how to run everything).
 
@@ -15,7 +16,9 @@ and portable-emissions (PEMS) data, a benchmark of 33 models that asks **whether
 
 ```
 .
-├── src/fuelco2/     the code
+├── src/fuelco2/     the code (models, features, validation, column mapping, diagnosis, chat)
+├── backend/         the web API (FastAPI), database migrations, the public sample
+├── frontend/        the web app (React, TypeScript, Vite)
 ├── tests/           unit tests
 ├── scripts/         one script per experiment
 ├── notebooks/       CO₂ and fuel notebooks with plots, SHAP and LIME
@@ -82,7 +85,8 @@ python -m pytest -q                      # 49 tests
 | Check a number | [results/README.md](results/README.md) |
 | Read the research findings | [docs/paper/findings.md](docs/paper/findings.md) |
 | See why every change was made | [docs/DEVLOG.md](docs/DEVLOG.md) |
-| See the planned app | [docs/stage2/README.md](docs/stage2/README.md) |
+| See the app's design and status | [docs/stage2/README.md](docs/stage2/README.md) |
+| Run the app | [docs/RUN_LOCALLY.md](docs/RUN_LOCALLY.md), [docs/DEPLOY.md](docs/DEPLOY.md) |
 
 ## Limitations
 

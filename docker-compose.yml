@@ -1,0 +1,23 @@
+# Run the whole product from one image:   cp backend/.env.example .env  (fill in)   docker compose up --build
+# Open http://localhost:8000 . Without Supabase settings the public sample report still works; sign-in is "not configured".
+# The serving models (Models/serving/*.joblib) are not in git: copy them next to this file first (docs/DEPLOY.md, "Models").
+services:
+  app:
+    build:
+      context: .
+      args:                       # PUBLIC values only: they are written into files the browser downloads
+        VITE_AUTH_MODE: ${VITE_AUTH_MODE:-supabase}
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
+    image: fuelco2:local
+    ports: ["8000:8000"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      ENVIRONMENT: production
+      STORE: ${STORE:-local}      # local = SQLite and a folder in the volume; postgres = Supabase (needs DATABASE_URL and SUPABASE_SERVICE_KEY)
+    volumes: ["fuelco2-data:/data"]
+    restart: unless-stopped
+volumes:
+  fuelco2-data:

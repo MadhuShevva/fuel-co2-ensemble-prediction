@@ -12,7 +12,6 @@ import time
 from pathlib import Path
 
 import joblib
-import numpy as np
 
 from . import __version__, config as C, data, features, models, splits
 from .evaluate import regression_metrics

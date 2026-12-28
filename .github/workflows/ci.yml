@@ -1,16 +1,153 @@
-name: tests
-on: [push, pull_request]
+name: ci
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# The serving models (*.joblib) are not in git. Jobs that need them download the release asset named by the repository variable MODELS_URL and check every file
+# against Models/serving/manifest.json (scripts/fetch_models.py). With no MODELS_URL those jobs still run but skip the tests that need models; the image job is skipped.
 jobs:
-  pytest:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - run: pip install -e ".[explain,dev,stage2]"
+        with: { python-version: "3.13" }
+      - run: pip install -c constraints-stage2.txt -e ".[explain,dev,stage2,postgres]"
+      - name: ruff (syntax errors, undefined names, unused imports and variables)
+        run: ruff check src backend scripts evals tests
+      - name: mypy (reported, not yet a gate; about 50 typing findings when the module was closed)
+        run: mypy src backend | tail -3
+        continue-on-error: true
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: cd frontend && npm ci --no-audit --no-fund && npm run typecheck && npm run lint
+
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: PostgreSQL binaries (the database tests start their own throwaway server)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql postgresql-contrib
+      - run: pip install -c constraints-stage2.txt -e ".[explain,dev,stage2,postgres]" pytest-cov
       - name: SQL migrations keep row-level security on every table
         run: python scripts/check_migrations.py
-      # The database tests start their own throwaway PostgreSQL from the binaries on the runner. The serving models (*.joblib) are not in git,
-      # so the API tests that need them are skipped here; run them locally with `make test`.
-      - run: pytest -q
+      - name: serving models
+        if: ${{ vars.MODELS_URL != '' }}
+        run: python scripts/fetch_models.py "${{ vars.MODELS_URL }}"
+      - name: tests (library, API on both stores, database policies)
+        run: pytest -q --cov=fuelco2 --cov=fuelco2_api
+      - name: coverage of the four modules the spec names is at least 85 %
+        run: coverage report --include="src/fuelco2/chat.py,src/fuelco2/diagnose.py,src/fuelco2/ingest.py,src/fuelco2/facts.py" --fail-under=85
+        if: ${{ vars.MODELS_URL != '' }}
+      - name: the API tests again on the PostgreSQL store
+        run: FUELCO2_TEST_STORE=postgres pytest -q tests/api tests/pg
+
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: pip install -c constraints-stage2.txt -e ".[explain,stage2,postgres]"
+      - name: models (the OpenAPI file does not need them, the app factory does)
+        if: ${{ vars.MODELS_URL != '' }}
+        run: python scripts/fetch_models.py "${{ vars.MODELS_URL }}"
+      - run: make contract
+      - name: the committed OpenAPI file and TypeScript client equal what the code produces
+        run: git diff --exit-code backend/openapi.json frontend/src/api/schema.d.ts
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: cd frontend && npm ci --no-audit --no-fund
+      - run: cd frontend && npm test
+      - name: production build, then fail if it contains a service-role key
+        run: make web-build
+
+  e2e:
+    needs: [unit, frontend]
+    if: ${{ vars.MODELS_URL != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: pip install -c constraints-stage2.txt -e ".[explain,stage2,postgres]"
+      - run: python scripts/fetch_models.py "${{ vars.MODELS_URL }}"
+      - run: cd frontend && npm ci --no-audit --no-fund
+      - name: browser tests (system Chrome), axe on every screen, 360 px
+        run: cd frontend && CHROME_PATH=$(which google-chrome) npx playwright test
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }                      # gitleaks reads the whole history
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: dependency audit (Python, the versions in constraints-stage2.txt)
+        run: pip install pip-audit && pip-audit -r constraints-stage2.txt
+      - name: dependency audit (frontend, high and critical only)
+        run: cd frontend && npm audit --audit-level=high
+      - name: secrets in the repository and its history
+        uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+
+  image:
+    needs: [unit, frontend]
+    if: ${{ vars.MODELS_URL != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: python scripts/fetch_models.py "${{ vars.MODELS_URL }}"
+      - run: docker build -t fuelco2:ci .
+      - name: run the image and smoke-test it
+        run: |
+          docker run -d --name app -p 8000:8000 fuelco2:ci
+          python scripts/smoke.py http://localhost:8000 --wait 90
+      - if: failure()
+        run: docker logs app | tail -50
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [lint, unit, contract, frontend, security, image]
+    runs-on: ubuntu-latest
+    permissions: { contents: write, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: python scripts/fetch_models.py "${{ vars.MODELS_URL }}"
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: build and push the image (tag = the git tag)
+        run: |
+          IMAGE=ghcr.io/$(echo "${{ github.repository }}" | tr A-Z a-z)
+          docker build -t $IMAGE:${{ github.ref_name }} -t $IMAGE:latest .
+          docker push $IMAGE:${{ github.ref_name }} && docker push $IMAGE:latest
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: evals/REPORT.md
+          generate_release_notes: true

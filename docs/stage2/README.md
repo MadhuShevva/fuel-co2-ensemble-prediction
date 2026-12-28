@@ -70,7 +70,7 @@ One `fuelco2` package is used for training and serving, so the app can never bui
 | M8 | Upload and validation | [m08-upload-and-validation.md](m08-upload-and-validation.md) | built; corpus, repair, fuzz and speed gates pass; five-reader message check open |
 | M9 | Frontend | [m09-frontend.md](m09-frontend.md) | built; component, browser, accessibility, 360 px, key-scan gates pass locally; usability study, real sign-in, hosted Lighthouse open |
 | M10 | Column mapping | [m10-column-mapping.md](m10-column-mapping.md) | built; unit and swapped-column gates pass; name recall 71.4 % against a 75 % gate, value fallback and presets not met |
-| M11 | Deployment, CI and operations | [m11-deploy-ci-ops.md](m11-deploy-ci-ops.md) | deferred until after the paper |
+| M11 | Deployment, CI and operations | [m11-deploy-ci-ops.md](m11-deploy-ci-ops.md) | built to the limit of a machine with no Docker: CI workflow, Dockerfile, smoke script, health check, deploy guide; image never built, nothing deployed, workflow never run on GitHub |
 | X | Privacy and security (cross-cutting) | [privacy-and-security.md](privacy-and-security.md) | applied per module |
 | X | Evaluation framework | [evals.md](evals.md) | one evaluation script per module |
 | R | Research track for the paper | [research-track.md](research-track.md) | now running in `docs/paper/` |

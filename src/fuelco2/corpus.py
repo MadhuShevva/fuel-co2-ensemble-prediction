@@ -8,8 +8,7 @@ Nothing here reads a file from the user: the generators work on a DataFrame the 
 """
 from __future__ import annotations
 
-import io
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd

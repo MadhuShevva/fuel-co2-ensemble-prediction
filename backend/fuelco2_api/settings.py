@@ -40,6 +40,8 @@ class Settings:
     max_vehicles_per_user: int = 20
     max_reports_per_vehicle: int = 200
     with_lime: bool = True
+    # the built frontend (frontend/dist). When it exists the API also serves the web app, so one container is the whole product.
+    web_dist: Path | None = field(default_factory=lambda: Path(_env("FUELCO2_WEB_DIST")) if _env("FUELCO2_WEB_DIST") else None)
 
     def __post_init__(self):
         if self.auth_mode == "dev" and self.environment == "production":

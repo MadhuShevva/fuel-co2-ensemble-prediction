@@ -2,7 +2,7 @@
 
     python scripts/ablate_features.py --data-dir Dataset/Data
 """
-import argparse, sys, time
+import argparse, sys
 from pathlib import Path
 import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]

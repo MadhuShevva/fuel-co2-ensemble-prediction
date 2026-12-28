@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from fuelco2 import config as C, data, diagnose as D
+from fuelco2 import data, diagnose as D
 from fuelco2.facts import summarise
 from fuelco2.serving import ServingModels
 from run_m1 import heldout_frame

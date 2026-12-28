@@ -3,17 +3,13 @@ import json
 
 import pytest
 
-from fuelco2 import chat
-from fuelco2.serving import ServingModels
 from fuelco2_api.app import create_app
 from fuelco2_api.auth import JwtVerifier
 from fuelco2_api.sample import build_sample
 from fastapi.testclient import TestClient
 
 from .conftest import instrument
-from .helpers import SECRET, SERVING, bearer, csv_bytes, needs_models, upload
-import io
-import pandas as pd
+from .helpers import SECRET, bearer, csv_bytes, needs_models, upload
 
 pytestmark = needs_models
 A = bearer("alice")

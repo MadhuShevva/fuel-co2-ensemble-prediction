@@ -6,7 +6,7 @@ Numbers are unrounded floats; rounding happens where a sentence is written.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 
 import numpy as np
 import pandas as pd

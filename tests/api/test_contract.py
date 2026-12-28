@@ -2,9 +2,8 @@
 import json
 from pathlib import Path
 
-import pytest
 
-from fuelco2_api.app import API, create_app
+from fuelco2_api.app import API
 from fuelco2_api.errors import STATUS
 
 from .helpers import bearer

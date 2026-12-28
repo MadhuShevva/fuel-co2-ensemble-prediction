@@ -1,5 +1,4 @@
 """Profile and account endpoints: who am I, rename me, delete everything of mine (and the sign-in account itself when Supabase is configured)."""
-import pytest
 
 from fuelco2_api import app as app_module
 

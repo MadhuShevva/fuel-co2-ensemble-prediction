@@ -16,8 +16,11 @@
     "file": "Chevrolet_Volt_2015_PHEV_(August_2022)",
     "class": "Class I - HEV",
     "status": "done",
-    "problems": [],
-    "seconds": 7.02,
+    "problems": [
+     "long_gap",
+     "data_missing"
+    ],
+    "seconds": 9.13,
     "targets": {
      "co2": {
       "estimated_g_api": 6399.074355672839,
@@ -42,7 +45,7 @@
     "class": "Class I - ICEV",
     "status": "done",
     "problems": [],
-    "seconds": 4.83,
+    "seconds": 5.82,
     "targets": {
      "co2": {
       "estimated_g_api": 10583.6969062949,
@@ -67,7 +70,7 @@
     "class": "Class I - ICEV",
     "status": "done",
     "problems": [],
-    "seconds": 6.46,
+    "seconds": 7.36,
     "targets": {
      "co2": {
       "estimated_g_api": 16233.679079894606,
@@ -91,8 +94,14 @@
     "file": "Volkswagen_Jetta_2016_(August_2019)",
     "class": "Class I - ICEV",
     "status": "done",
-    "problems": [],
-    "seconds": 3.52,
+    "problems": [
+     "values_out_of_range",
+     "gap",
+     "long_gap",
+     "data_missing",
+     "constant_signal"
+    ],
+    "seconds": 3.69,
     "targets": {
      "co2": {
       "estimated_g_api": 5248.722265826689,
@@ -117,7 +126,7 @@
     "class": "Class II",
     "status": "done",
     "problems": [],
-    "seconds": 6.05,
+    "seconds": 6.27,
     "targets": {
      "co2": {
       "estimated_g_api": 16759.950179597043,
@@ -146,7 +155,7 @@
   "same_upload": true,
   "same_reports": true,
   "reports_stored": 2,
-  "second_upload_seconds": 0.008,
+  "second_upload_seconds": 0.009,
   "gate_pass": true
  },
  "latency": {
@@ -155,97 +164,97 @@
     "file": "Chevrolet_Volt_2015_PHEV_(August_2022)",
     "rows": 3600,
     "status": "done",
-    "seconds": 3.65
+    "seconds": 3.98
    },
    {
     "file": "Chevrolet_Volt_2015_PHEV_(August_2022)",
     "rows": 3600,
     "status": "done",
-    "seconds": 3.56
+    "seconds": 4.23
    },
    {
     "file": "Chevrolet_Volt_2015_PHEV_(August_2022)",
     "rows": 3600,
     "status": "done",
-    "seconds": 3.56
+    "seconds": 3.89
    },
    {
     "file": "Chevrolet_Malibu_2019_(October_2019)",
     "rows": 3600,
     "status": "done",
-    "seconds": 3.61
+    "seconds": 3.89
    },
    {
     "file": "Chevrolet_Malibu_2019_(October_2019)",
     "rows": 3600,
     "status": "done",
-    "seconds": 3.59
+    "seconds": 4.13
    },
    {
     "file": "Chevrolet_Malibu_2019_(October_2019)",
     "rows": 3600,
     "status": "done",
-    "seconds": 3.52
+    "seconds": 3.92
    },
    {
     "file": "Nissan_Micra_2019_(November_2019)",
     "rows": 3600,
     "status": "done",
-    "seconds": 3.52
+    "seconds": 3.96
    },
    {
     "file": "Nissan_Micra_2019_(November_2019)",
     "rows": 3600,
     "status": "done",
-    "seconds": 3.54
+    "seconds": 3.83
    },
    {
     "file": "Nissan_Micra_2019_(November_2019)",
     "rows": 3600,
     "status": "done",
-    "seconds": 3.64
+    "seconds": 4.19
    },
    {
     "file": "Volkswagen_Jetta_2016_(August_2019)",
     "rows": 3600,
     "status": "done",
-    "seconds": 3.38
+    "seconds": 3.91
    },
    {
     "file": "Volkswagen_Jetta_2016_(August_2019)",
     "rows": 3600,
     "status": "done",
-    "seconds": 3.35
+    "seconds": 4.03
    },
    {
     "file": "Volkswagen_Jetta_2016_(August_2019)",
     "rows": 3600,
     "status": "done",
-    "seconds": 3.32
+    "seconds": 3.89
    },
    {
     "file": "Ford_Transit_250_2023_(July_2023)",
     "rows": 3600,
     "status": "done",
-    "seconds": 3.65
+    "seconds": 4.29
    },
    {
     "file": "Ford_Transit_250_2023_(July_2023)",
     "rows": 3600,
     "status": "done",
-    "seconds": 3.63
+    "seconds": 4.22
    },
    {
     "file": "Ford_Transit_250_2023_(July_2023)",
     "rows": 3600,
     "status": "done",
-    "seconds": 3.73
+    "seconds": 4.45
    }
   ],
   "n": 15,
-  "median_s": 3.56,
-  "p95_s": 3.674,
-  "max_s": 3.73,
+  "median_s": 3.98,
+  "p95_s": 4.338,
+  "max_s": 4.45,
   "gate_pass": true
  },
  "load": {
@@ -255,13 +264,13 @@
    "200": 1200
   },
   "five_xx": 0,
-  "wall_s": 2.6,
+  "wall_s": 2.7,
   "latency_s": {
-   "median": 0.04,
-   "p95": 0.054,
-   "max": 0.136
+   "median": 0.042,
+   "p95": 0.058,
+   "max": 0.141
   },
-  "server_peak_mb": 218.0,
+  "server_peak_mb": 219.7,
   "gate_pass": true
  },
  "gates": {
