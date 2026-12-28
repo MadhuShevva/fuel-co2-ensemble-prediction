@@ -202,3 +202,15 @@ Workflow for every module: specification in `docs/stage2/` → build → unit te
 * **Check:** every number in the results and why-analysis sections was taken from `docs/paper/tables.md`; feature counts (144, 144, 144, 148) and row counts (47,826 and 47,767) were re-computed from `scripts/paper_benchmark.py`; the nine references were checked against Crossref and the rest against proceedings pages. Barbado and Corcho (2022) was checked as a record only and is marked as not read; the dataset citation is taken from the dataset README and was not independently checked.
 * **Found on the way:** one sentence I wrote first was wrong and was corrected before the draft was shared: it said every forecast model beats "stays as now" (the decision tree and SVR on CO₂ do not),. A statement about SVR on fuel was also dropped after checking it against the table. The paper states the negative result plainly: ensembles are not shown to be best.
 * **Not done:** the optional experiments (second dataset, tuned versus fixed settings, learning curve over the number of vehicles, more repeats, explanations on the forecast task); a read of the full text of the three papers that were only checked as records; a co-author read.
+
+## IEEE-format paper (28 Dec 2026)
+
+**Change.** Rebuilt the research paper as a two-column IEEE conference paper in `docs/paper/ieee/`: `main.tex` (IEEEtran), `refs.bib` (16 references), four vector figures drawn by `scripts/make_ieee_figures.py` from `results/paper/*.csv`, and the compiled `main.pdf` (6 pages).
+
+**Why.** The Claude Doc draft is good for reading and commenting, but a conference submission needs IEEE layout, numbered references, equations and figures that scale to a column.
+
+**Check.** Table III was compared cell by cell with `results/paper/summary_P3.csv` (no mismatches). Leakage drops, Kendall tau values and the five contrasts were compared with `leakage.csv`, `leakage_tau.csv` and `contrasts_P1/P2/P3.csv`. SHAP stability and group shares were compared with `results/paper/explain/`. LaTeX builds with no overfull boxes and no undefined citations.
+
+**Found on the way.** (1) The model count was written as 33 in several places; the table has 31 scored models plus the stays-as-now baseline, and 32 models counting the persistence gate, so the paper now says 32 models. (2) The related-work text had an unsupported "about 6 %" claim for Moradi and Miranda-Moreno and a claim about Gurcan's split that I had not read; both were rewritten to what the notes and records support. (3) The C1 interval with the two best models fixed in advance, [-0.0076, +0.0156], is now reported next to the re-selected one.
+
+**Not done.** Barbado and Corcho, Gurcan and the dataset citation are cited from records, not full text, and the paper says so. Page ranges for some older references come from memory of well-known values and should be checked before submission. Second dataset, tuning study and learning curves are still unrun.

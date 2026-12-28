@@ -1,0 +1,304 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125em X}}
+\newcommand{\RR}{$R^{2}$}
+\newcommand{\COtwo}{CO$_2$}
+\hyphenation{en-sem-ble en-sem-bles}
+
+\begin{document}
+
+\title{Do Ensembles Win on Unseen Vehicles? A Leakage-Controlled Benchmark for Vehicle Fuel and CO$_2$ Prediction from On-Board Diagnostics Data}
+
+\author{\IEEEauthorblockN{Shevva Madhusudhan Reddy,
+Kallu Abhinav Reddy,
+Modhumpelly Jayavardhan}
+\IEEEauthorblockA{Department of Computer Science and Engineering (Data Science)\\
+CVR College of Engineering, Hyderabad, India\\
+madhusudhanshevva@gmail.com}}
+
+\maketitle
+
+\begin{abstract}
+Ensemble models are widely reported as the best predictors of vehicle fuel use and CO$_2$ emissions, but most reports score models with random row splits. In second-by-second driving data, neighbouring rows are near copies, so such splits reward memorisation. We ask whether ensembles still win when whole vehicles are held out. We benchmark 32 models, from linear regression and a single decision tree to heterogeneous stacks with eight meta-regressors, on 25 vehicles and 71 trips of public on-road data. Four tasks are predicted: fuel and CO$_2$ rates for the current second and for the mean of the next five seconds. Each model is scored under random rows, unseen trips and unseen vehicles. Every model loses accuracy as the split becomes stricter, by 0.02--0.03 $R^2$ for linear models but 0.06--0.08 for tree ensembles, and the model ranking changes (Kendall $\tau = 0.54$ between random-row and unseen-vehicle rankings). On unseen vehicles the best stack reaches a mean $R^2$ of 0.786 against 0.781 for a Random Forest; a vehicle-cluster bootstrap interval of $[-0.014, +0.011]$ cannot separate them, and a ridge regression reaches 0.777. The tree models' errors are almost identical (correlation 0.93--0.97 on the forecast tasks), which explains why combining them adds little. Three new ensemble designs give no gain. Hypotheses, models, splits and decision rules were fixed in writing before the runs. The result is a leakage-controlled benchmark with a negative finding for the ensemble advantage on this dataset.
+\end{abstract}
+
+\begin{IEEEkeywords}
+ensemble learning, stacking, data leakage, grouped cross-validation, vehicle emissions, fuel consumption, SHAP, LIME
+\end{IEEEkeywords}
+
+%% ------------------------------------------------------------------
+\section{Introduction}
+\IEEEPARstart{A}{} car's on-board computer reports engine speed, air flow, manifold pressure and temperatures every second, while fuel and CO$_2$ flow normally need a portable emissions analyser. Models that estimate these flows from signals the car already reports could support eco-driving feedback and emission inventories without extra hardware.
+
+Published models of this kind are usually ranked by one number measured on one split, and the splits differ. A table of vehicle-model specifications split 80/20 at random is a different problem from second-by-second driving data split by vehicle, so reported $R^2$ values such as 0.998 and 0.88 cannot be compared. Within driving data, neighbouring seconds are almost identical, so a random row split places near copies of every test row in the training set. This is a known source of inflated scores in machine learning \cite{kapoor2023}, and the reason that grouped data should be cross-validated by group \cite{roberts2017}. Flexible tree ensembles memorise more than linear models do, so they gain most from such a split.
+
+We ask a direct question: \emph{do ensembles win once the evaluation does not leak?} We answer it on the public IMaTS-McGill on-road dataset \cite{alakus2024} with a benchmark whose hypotheses were fixed before any run. The contributions are:
+\begin{enumerate}
+\item A leakage-controlled benchmark of 32 models, including heterogeneous stacks with eight meta-regressors, on four tasks under three protocols: random rows, unseen trips and unseen vehicles.
+\item A measurement of how much a random split inflates each model and how much it changes the model ranking.
+\item Paired, vehicle-cluster bootstrap contrasts between ensembles, single models and non-ensemble models, with decision rules written in advance. Where the data do not decide, we say so.
+\item Three new ensemble designs, a regime-gated stack, a physics-anchored stack and a persistence gate, tested against the best standard stack.
+\item An analysis of why ensembles add little (error correlation, the ambiguity decomposition) and a test of whether SHAP explanations of ensembles are more stable than those of their members, with LIME as a cross-check.
+\end{enumerate}
+
+%% ------------------------------------------------------------------
+\section{Related Work}
+\textbf{Fuel and CO$_2$ models from driving data.} Moradi and Miranda-Moreno \cite{moradi2022} model 35 cars with second-by-second OBD data, combining ensemble learning with time-series methods. They fit recurrent networks per vehicle, stack their outputs with eight meta-regressors, and build category-level models validated by leaving one vehicle out. Stacking with several meta-regressors is the method family we reproduce on our data. We reproduce the family, not their numbers, because their features, vehicles and recurrent-network stage differ from ours, and we could not tell from the text we read whether their first-stage split holds out rows, trips or vehicles.
+
+\textbf{Generic regressor comparisons.} Gurcan \cite{gurcan2024} compares 18 regression algorithms from machine learning, ensemble learning and deep learning for CO$_2$ and reports $R^2$ up to 0.998 for XGBoost; we know this paper from its abstract and record, not its full text. The data are a table of 7{,}385 vehicle-model specifications from a fuel-consumption rating, not driving data, and the split is a random 80/20 one. Such a result describes how well specifications predict a rating, not how well a model transfers to an unseen vehicle.
+
+\textbf{Leakage and grouped validation.} Kapoor and Narayanan \cite{kapoor2023} survey leakage in machine-learning-based science. Roberts \emph{et al.} \cite{roberts2017} show for data with temporal, spatial or hierarchical structure that random cross-validation underestimates error and that blocking by the structure is needed. Our contribution is applied: we measure the inflation for fuel and CO$_2$ prediction from OBD data for 30 models at once and show that it depends on model capacity.
+
+\textbf{Ensembles.} Stacked generalisation \cite{wolpert1992} fits a meta-model on out-of-fold predictions of base models. Random forests \cite{breiman2001}, extremely randomised trees \cite{geurts2006} and gradient-boosted trees (XGBoost \cite{chen2016}, LightGBM \cite{ke2017}, CatBoost \cite{prokhorenkova2018}) are the base models of most tabular ensembles. The ambiguity decomposition \cite{krogh1995} explains why combining helps: for a weighted average, the ensemble's squared error equals the members' average error minus the spread of the members around the ensemble. Gains therefore need members that disagree; we test whether they do here.
+
+\textbf{Explanations.} SHAP \cite{lundberg2017} and LIME \cite{ribeiro2016} are standard post-hoc explanation methods. For fuel consumption, Barbado and Corcho \cite{barbado2022} combine anomaly detection with interpretable models and SHAP/LIME relevance on fleet telematics; we have read only the record of that paper. We are not aware of a study that compares the stability of explanations of ensembles with those of their members across resamples of training vehicles. Our searches were not exhaustive.
+
+%% ------------------------------------------------------------------
+\section{Data and Tasks}
+\textbf{Data.} We use the public IMaTS-McGill on-road dataset \cite{alakus2024}: 1~Hz OBD and portable-emissions measurements from 34 on-road experiments with 27 vehicles in three classes (Class~I conventional, Class~I hybrid, Class~II). Experiments of the same car share a vehicle identifier, so a vehicle split keeps a car's experiments together.
+
+\textbf{Cleaning and trips.} Timestamps are parsed and duplicates removed. Impossible values are masked as missing, short gaps are filled, and rows are kept only if vehicle speed, engine speed, fuel rate and CO$_2$ concentration are present. A gap of more than 60~s starts a new trip, and trips shorter than 30~s are dropped. The usable frame has \textbf{25 vehicles and 71 trips}. Models are trained and tested on every sixth second of each trip (47{,}826 rows for the current-second CO$_2$ task) to keep 32 models and three protocols computable.
+
+\textbf{Features.} All features use only the current and earlier seconds of the same trip: speed and acceleration, lags, rolling means and standard deviations, engine and air-flow signals including a fuel flow estimated from air intake, power and load proxies, time and distance since the last stop, and vehicle-class indicators. There are 144 features for three tasks and 148 for the fuel five-second task, which adds recent fuel-rate history. GPS coordinates are excluded and CO$_2$ models never receive a fuel signal. Unit tests check that changing future rows never changes an earlier feature.
+
+\textbf{Tasks.} Fuel rate and CO$_2$ rate are each predicted at two horizons: \emph{T+0}, the rate in the current second, and \emph{W5}, the mean rate over the next five seconds. We forecast the five-second mean because the single second five seconds ahead depends on driver decisions that no past signal holds; in our earlier single-second experiments on this dataset, that target reached $R^2$ of only 0.35--0.44 for every model. For W5 we also report a ``stays as now'' baseline that repeats the current rate. The fuel rate in this dataset is calculated from vehicle sensors, not weighed, so fuel results measure agreement with that calculation.
+
+%% ------------------------------------------------------------------
+\section{Method}
+\textbf{Pre-registration.} Hypotheses, protocols, model list, contrasts and decision rules were written and committed before the benchmark ran. Eleven dated amendments record every later change (for example, cheaper forest settings inside stacks). Each amendment was written before the run it governs, and no rule was loosened after results were seen.
+
+\subsection{Evaluation protocols}
+All scores are out-of-fold. $R^2$ is pooled over the out-of-fold predictions of one repeat and averaged over repeats:
+\begin{equation}
+R^2 = 1-\frac{\sum_i (y_i-\hat y_i)^2}{\sum_i (y_i-\bar y)^2}.
+\end{equation}
+Table~\ref{tab:protocols} lists the three protocols. Stacked models use inner folds of the same unit as the protocol, so a stack is never trained on predictions that leaked across the unit held out.
+
+\begin{table}[t]
+\caption{Evaluation protocols}
+\label{tab:protocols}
+\centering
+\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+Protocol & Held-out unit & Folds, repeats & Role\\
+\midrule
+P1 random rows & seconds & 80/20, 3 & leaky\\
+P2 unseen trips & trips & 5 folds, 1 & intermediate\\
+P3 unseen vehicles & vehicles & 9 folds, 1 & primary\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Models}
+Thirty-two models and a ``stays as now'' baseline are scored in four groups (Table~\ref{tab:models}); the persistence gate (N3, below) is the thirty-second. Every hyperparameter is fixed in the pre-registration and shared across protocols; none is tuned on the benchmark data. Inside stacks, Random Forest and Extra Trees use cheaper settings (100 trees, depth 14 or 16, minimum leaf 5, 15\% of features per split) than the Stage-I forest, because a nested fit of the latter took 178~s on two cores. To avoid handicapping the single-model side, the Stage-I forest (RF-full) is also run on P3 and belongs to the set from which the best single model is taken.
+
+\begin{table}[t]
+\caption{Model groups}
+\label{tab:models}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{0.25\columnwidth}p{0.67\columnwidth}@{}}
+\toprule
+Group & Models\\
+\midrule
+Linear, simple & Linear regression, Ridge (inner grouped CV), ElasticNet, decision tree, kNN ($k{=}15$), SVR (RBF, 15{,}000-row subsample), physics-only linear\\
+Neural & MLP (128-64, early stopping)\\
+Tree ensembles & Random Forest, Extra Trees, XGBoost, LightGBM, CatBoost, RF-full\\
+Heterogeneous ensembles & Voting over five tree ensembles; voting with a tree and a linear model added; stacks (Ridge or non-negative meta-model) over five or over all members; stacks with Lasso, ElasticNet, linear, kNN, tree, RF or LightGBM meta-regressors\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Three new ensemble designs}
+\textbf{N1, regime-gated stack.} The stack weights depend on the operating regime (speed band, absolute acceleration, idle) through a depth-3 tree fitted on out-of-fold member errors.
+\textbf{N2, physics-anchored stack.} One extra member is linear in the air-flow and load features only, so the ensemble holds a member that extrapolates by physics. It is compared with the same stack without that member.
+\textbf{N3, persistence gate} (W5 tasks only). For each second, a depth-3 classifier trained on training vehicles chooses between ``stays as now'' and the ensemble.
+All three are derived from stored base-model predictions, without refitting, by code committed before the full run. A (non-negative) stack predicts
+\begin{equation}
+\hat y(x)=w_0+\sum_{k=1}^{K} w_k f_k(x),\qquad w_k\ge 0 .
+\end{equation}
+
+\subsection{Statistics and decision rules}
+We resample vehicles, not rows, because rows of one vehicle are not independent. For a contrast of two model sets $A$ and $B$ the statistic is
+\begin{equation}
+\Delta=\max_{m\in A}\bar R^2(m)-\max_{m\in B}\bar R^2(m),
+\end{equation}
+where $\bar R^2(m)$ is the mean over the four tasks of the pooled $R^2$. The maximum is recomputed inside every resample (paired cluster bootstrap, 2{,}000 resamples), so selecting the winner on the scored data does not bias the contrast. Five primary contrasts form one Holm family \cite{holm1979}: C1, best heterogeneous ensemble versus best single model; C2, best tree ensemble versus best non-ensemble; and N1, N2, N3 versus the best standard stack (C1 and C2 are H1c and H1d in the pre-registration). A contrast is \emph{supported} if its 95\% interval excludes zero and the Holm $p<0.05$, \emph{equivalent} if the interval lies within $\pm0.01$ $R^2$, and \emph{inconclusive} otherwise. Rank agreement between protocols is Kendall's $\tau$ with a vehicle-cluster bootstrap interval. All other analyses are exploratory.
+
+\subsection{Why-analyses and explanations}
+For a weighted average of members $f_k$ with weights $w_k$ summing to one, the ambiguity decomposition \cite{krogh1995} is
+\begin{equation}
+(\bar f-y)^2=\sum_k w_k (f_k-y)^2-\sum_k w_k (f_k-\bar f)^2 ,
+\end{equation}
+so an ensemble beats its average member by the ambiguity term. We report the pairwise correlation of member errors and the share of squared error that is a constant offset per vehicle. For explanations we refit each model on 20 random 80\% subsets (18 vehicles) of the 22 pool vehicles, rank features by mean absolute SHAP value on the same 400 rows, and define the stability of a model as the mean pairwise overlap
+\begin{equation}
+S=\frac{2}{R(R-1)}\sum_{i<j}\frac{|T_i\cap T_j|}{8},
+\end{equation}
+where $T_i$ is the set of the top eight features in resample $i$ and $R{=}20$. LIME is run on the same rows as a cross-check. Both analyses use the current-second CO$_2$ task only.
+
+%% ------------------------------------------------------------------
+\section{Results}
+\subsection{Unseen vehicles}
+Table~\ref{tab:p3} lists a selection of the models. Nineteen of the scored models lie within 0.014 $R^2$ of each other, between 0.789 and 0.775. They mix stacks, forests, boosting and linear models; Ridge on engineered features (0.777) sits inside the group. A decision tree, kNN and SVR are clearly worse.
+
+\begin{table}[t]
+\caption{$R^2$ on unseen vehicles (P3), selected models}
+\label{tab:p3}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & CO$_2$ T+0 & Fuel T+0 & CO$_2$ W5 & Fuel W5 & Mean\\
+\midrule
+N2 physics stack (nn) & 0.906 & 0.939 & 0.670 & 0.639 & \textbf{0.789}\\
+Extension stack (nn) & 0.905 & 0.938 & 0.667 & 0.635 & 0.786\\
+Stack, Ridge meta & 0.895 & 0.937 & 0.663 & 0.635 & 0.783\\
+RF-full & 0.915 & 0.938 & 0.654 & 0.616 & 0.781\\
+N1 regime-gated stack & 0.909 & 0.925 & 0.659 & 0.627 & 0.780\\
+Voting (5 trees) & 0.909 & 0.929 & 0.657 & 0.618 & 0.778\\
+LightGBM & 0.901 & 0.933 & 0.657 & 0.620 & 0.778\\
+Ridge & 0.893 & 0.936 & 0.645 & 0.635 & 0.777\\
+Linear regression & 0.889 & 0.935 & 0.642 & 0.633 & 0.775\\
+XGBoost & 0.904 & 0.875 & 0.648 & 0.609 & 0.759\\
+MLP & 0.905 & 0.929 & 0.602 & 0.565 & 0.750\\
+Physics-only linear & 0.840 & 0.936 & 0.583 & 0.591 & 0.738\\
+kNN & 0.796 & 0.794 & 0.553 & 0.505 & 0.662\\
+SVR & 0.786 & 0.775 & 0.548 & 0.500 & 0.652\\
+Decision tree & 0.846 & 0.640 & 0.281 & 0.163 & 0.483\\
+\midrule
+Stays as now & -- & -- & 0.549 & 0.458 & --\\
+N3 persistence gate & -- & -- & 0.624 & 0.511 & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All models do well on the current second (best $R^2$ 0.89--0.94) and far worse on the five-second forecast (0.60--0.67). On the forecast tasks the good models beat ``stays as now'' (0.549 for CO$_2$, 0.458 for fuel) by 0.1 or more; only the decision tree, and SVR on CO$_2$ (0.548), fall below it.
+
+\subsection{What a random split does}
+Every one of the 30 models scored under all three protocols falls from random rows to unseen trips and again to unseen vehicles; the best stack goes from 0.844 to 0.821 to 0.789. Fig.~\ref{fig:family} shows the fall by model family: linear models lose 0.019--0.026 $R^2$, tree ensembles and stacks 0.055--0.083, and kNN, SVR and the decision tree 0.11--0.19.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_leakage_family.pdf}
+\caption{Fall in mean $R^2$ (four tasks) from random rows to unseen vehicles, by model family. Each dot is a model; the bar marks the family median.}
+\label{fig:family}
+\end{figure}
+
+The ranking changes with the split (Fig.~\ref{fig:flip}). Under random rows Ridge (0.802) trails every tree ensemble by at least 0.026. On unseen vehicles it scores 0.777, ahead of Random Forest (cheaper setting, 0.775), CatBoost, Extra Trees and XGBoost and level with LightGBM (0.778). Kendall's $\tau$ is 0.539 between random rows and unseen vehicles (95\% interval 0.253--0.691), 0.760 between random rows and unseen trips (0.599--0.834) and 0.696 between trips and vehicles (0.378--0.793).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_rank_flip.pdf}
+\caption{Mean $R^2$ of selected models under the three protocols. Linear models (blue) fall least and overtake several tree models on unseen vehicles.}
+\label{fig:flip}
+\end{figure}
+
+\subsection{Pre-registered contrasts}
+Table~\ref{tab:contrasts} gives the five primary contrasts on unseen vehicles. The difference need not sit at the middle of its interval because the best model is re-selected inside each resample; with the two best models fixed in advance, the C1 interval is $[-0.0076,+0.0156]$.
+
+\begin{table}[t]
+\caption{Primary contrasts on unseen vehicles (P3). All five are inconclusive under the registered rule; N3 is clearly worse.}
+\label{tab:contrasts}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}p{0.40\columnwidth}rcr@{}}
+\toprule
+Contrast & $\Delta R^2$ & 95\% interval & Holm $p$\\
+\midrule
+C1 ensemble $-$ best single & $+0.0056$ & $[-0.0136, 0.0106]$ & 1.00\\
+C2 tree ens.\ $-$ non-ens. & $+0.0035$ & $[-0.0259, 0.0343]$ & 1.00\\
+N1 gated $-$ best stack & $-0.0063$ & $[-0.0206,-0.0006]$ & 0.13\\
+N2 physics $-$ best stack & $+0.0023$ & $[-0.0160, 0.0083]$ & 1.00\\
+N3 gate $-$ best stack (W5) & $-0.0833$ & $[-0.1337,-0.0487]$ & 0.005\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The data cannot show an advantage of ensembles over the best single model on unseen vehicles. They cannot show a loss either: the interval for C1 spans about 0.024 $R^2$. The best tree ensemble and Ridge are not separable (C2).
+
+On the descriptive protocols the picture differs. On unseen trips the best stack beats LightGBM by 0.0044 (interval 0.0010--0.0090), labelled equivalent, and on random rows by 0.0016, also equivalent. Tree ensembles beat the best non-ensemble model on both, by 0.0213 (trips) and 0.0181 (rows). That comparator is the MLP there; on unseen vehicles it is Ridge, which is why C2 flips from supported to inconclusive.
+
+\subsection{The new designs}
+None of the designs gives a clear gain. N1 is 0.0063 below the best standard stack on unseen vehicles; its interval excludes zero but the Holm-corrected $p$ is 0.13, and it is equivalent on trips and rows. N2 has the highest mean $R^2$ of all (0.789), 0.0023 above the stack without the physics member, with an interval that includes zero. N3 is the one clear result: it lowers the forecast $R^2$ by 0.083 on unseen vehicles and about 0.09 on trips and rows. It still beats ``stays as now'' (0.624 against 0.549 for CO$_2$; 0.511 against 0.458 for fuel) but loses to simply using the stack.
+
+\subsection{Why ensembles add little}
+Combining helps when errors differ. Fig.~\ref{fig:corr} shows that the errors of the tree models are highly correlated on every task (0.93 and 0.79 on the current-second tasks, 0.97 on both forecast tasks). On the forecast tasks the trees' errors correlate 0.86--0.92 even with those of Ridge and the MLP, so whatever makes these targets hard, such as driver actions no sensor records, affects every model alike.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_error_corr.pdf}
+\caption{Mean correlation between model errors on unseen vehicles. Tree models err alike, especially on the five-second forecasts (W5).}
+\label{fig:corr}
+\end{figure}
+
+The extension voting model gains 6.9\% in mean squared error over its best member on CO$_2$ T+0 (ambiguity share 0.22), the only task where diversity is large enough. On the other tasks it is 0.03\% to 7\% worse than its best member, and the five-tree vote never beats its best member. Across tasks the Spearman correlation between gain and ambiguity ranges from $-0.12$ to $+0.49$, so we do not support the hypothesis that more ambiguity predicts more gain (exploratory).
+
+A constant offset per vehicle accounts for only 4\%--14\% of each model's squared error, so calibrating each new vehicle with one correction would help little. The extension stack beats Ridge on 22, 23, 23 and 17 of 25 vehicles on the four tasks, but LightGBM on only 8--10 vehicles and the Stage-I forest on 5--15.
+
+\subsection{Explanation stability}
+Fig.~\ref{fig:shap} gives the stability $S$ of SHAP top-eight features. The voting ensemble (0.916) is 0.072 steadier than the average of its five members (interval 0.047--0.102, exploratory) but only 0.004 below the most stable member, the Random Forest (0.920; interval $-0.032$ to $+0.026$). The registered contrast against the most stable member is therefore equivalent, and the hypothesis that ensembles are steadier than their best member is not supported.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_shap_stability.pdf}
+\caption{Stability of the SHAP top-eight features over 20 resamples of the training vehicles (CO$_2$, T+0).}
+\label{fig:shap}
+\end{figure}
+
+LIME agrees with SHAP in direction but not in fit. On 100 rows for LightGBM its local fit has a median $R^2$ of 0.16 and only 32\% of rows reach 0.3; 3.56 of the top six features are shared on average, all with the same sign. We therefore use LIME as a direction check only. Across models, engine load and air flow carry 60\%--70\% of the importance (voting 0.658, LightGBM 0.700, Ridge 0.602). The fuel flow estimated from air intake is the top feature (0.27 for voting, 0.42 for LightGBM), followed by mass air flow. Vehicle-class indicators take 13\%--14\% in the tree models, which shows that they use class to adjust their level.
+
+\subsection{Published results}
+Published $R^2$ values answer questions about different data, splits and targets (Table~\ref{tab:pub}). We list them for context and do not rank them against ours.
+
+\begin{table}[t]
+\caption{Published results for context (not comparable)}
+\label{tab:pub}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}p{0.16\columnwidth}p{0.22\columnwidth}p{0.2\columnwidth}p{0.3\columnwidth}@{}}
+\toprule
+Study & Data & Split & Reported $R^2$\\
+\midrule
+Gurcan \cite{gurcan2024} & fuel-rating table, 7{,}385 rows & random 80/20 & up to 0.998 (XGBoost), as reported\\
+Moradi \cite{moradi2022} & 35 cars, 1~Hz & leave one vehicle out in a category & 0.95 fuel, 0.88 CO$_2$ (category models), as reported\\
+This paper & 25 vehicles, 1~Hz & unseen vehicles & 0.906 CO$_2$ and 0.939 fuel (T+0); 0.789 mean\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ------------------------------------------------------------------
+\section{Discussion and Limitations}
+A random split favours flexible models because near-identical neighbouring seconds let them memorise. It inflates tree models two to four times as much as linear ones, so a study that ranks models on a random split can pick the wrong winner. Once whole vehicles are held out, most of the signal is physics shared across cars, which a linear model on good features also captures. The new designs address problems that are small on this data: member errors are almost the same and a constant vehicle offset is only 4\%--14\% of the error. The persistence gate fails because the gate itself must be learned from the same noisy signals.
+
+This does not show that ensembles are useless. The intervals are wide, and a gain of 0.01 $R^2$ cannot be excluded.
+
+\textbf{Limitations.} (i) The sample is 25 vehicles from one region, so conclusions about other cars, cities or climates are untested. (ii) The strict splits were run once; another assignment of vehicles to folds could move individual ranks. (iii) Random Forest and Extra Trees inside stacks use cheaper settings, and no model is tuned; a tuned model might do better. (iv) The best model is chosen on the scored data; re-selection inside each resample handles this for the contrasts but not for Table~\ref{tab:p3}. (v) SHAP stability and LIME were run on one task, and LIME's local fit is poor. (vi) Fuel is calculated from sensors, not measured. (vii) Every sixth second is used; other strides were not tested. (viii) Published numbers are not comparable. A second-dataset check, a tuning study and learning curves over the number of training vehicles were not run.
+
+%% ------------------------------------------------------------------
+\section{Conclusion}
+On 25 vehicles, ensembles did not clearly beat the best single model once whole vehicles were held out: the best stack reached a mean $R^2$ of 0.786 against 0.781 for a Random Forest, with a bootstrap interval of $[-0.014,+0.011]$. Three claims are supported: a random split inflates scores and inflates tree models more than linear ones, which changes the ranking; tree-model errors are almost identical, which explains the small ensemble gain; and SHAP rankings of a voting ensemble are about as stable as those of its most stable member. Two claims cannot be made: the data do not show that ensembles work best, and they do not show that they do not. The three new designs gave no gain, and the persistence gate was clearly worse. Future work is a second dataset with more vehicles, explanations for the forecast tasks and more repeats of the strict splits.
+
+\section*{Reproducibility}
+Code, the pre-registration with its dated amendments, and all result tables are in the project repository (\url{https://github.com/MadhuShevva/fuel-co2-ensemble-prediction}). The data are public \cite{alakus2024} and are not redistributed there.
+
+\section*{Acknowledgment}
+The authors thank their project guide, Dr.\ N.\ Satyanarayana, CVR College of Engineering.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
