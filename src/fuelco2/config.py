@@ -92,3 +92,20 @@ DROP_GEO = ["Latitude [deg]", "Longitude [deg]"]
 # Windows (seconds) used by the long-context features.
 LC_MAXMIN_WINDOWS = (15, 30, 60)
 LC_LONG_WINDOWS = (90, 120)
+
+# --- thresholds behind the findings (Stage II, M4) -----------------------------------------------------------------
+# These are judgement defaults, not laws of physics. They are echoed in every report (facts["thresholds"]) so a user or a
+# guide can question them. A share is a fraction of the trip's seconds.
+FINDINGS = {
+    "peer_ratio": {"high": 1.30, "medium": 1.10, "below": 0.90, "praise_max": 1.05},   # trip rate divided by the class mean
+    "idle_share": {"low": 0.08, "medium": 0.15, "high": 0.30},
+    "idle_min_g_share": 0.02,                         # idling that costs less than this share of the trip's grams is shown as info only
+    "hard_accel_share": {"low": 0.02, "medium": 0.04, "high": 0.08},
+    "hard_accel_events_low": 3,                       # this many events is reported even when the share is under "low"
+    "cold_ratio": {"low": 1.15, "medium": 1.30},      # warm-up rate divided by the rate over the rest of the trip
+    "cold_min_seconds": 20,                           # needs this many seconds on each side of the 3-minute mark
+    "high_speed_share": 0.10,
+    "excess": {"window_s": 20, "smooth_s": 10, "rel": 0.25, "high_share": 0.15},
+    "fit": {"good": 0.80, "ok": 0.50},                # R2 of the prediction against the measured rate on this trip
+    "data": {"max_missing": 0.10, "max_rows_lost": 0.20, "out_of_range_share": 0.01, "step_tolerance_s": 0.2},
+}

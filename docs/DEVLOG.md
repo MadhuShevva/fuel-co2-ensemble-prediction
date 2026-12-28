@@ -227,3 +227,16 @@ Workflow for every module: specification in `docs/stage2/` → build → unit te
 **Found on the way.** VED rows are irregular (median gap 0.6 s), not 1 Hz. A search found no other public many-vehicle second-by-second fuel or CO2 data.
 
 **Not done.** No replication on a second dataset. Candidate substitutes are inside Stage I: more P3 repeats, a learning curve, tuned versus fixed settings.
+
+
+## Stage II restart: M1 model serving restored to main (28 Dec 2026)
+
+**Change.** Restored `src/fuelco2/serving.py`, the Stage II thresholds in `config.py`, `tests/test_serving.py`, `evals/run_m1.py`, `evals/make_report.py` and `Models/serving/manifest.json` from `archive/stage2-full`. Added `make serving` (trains the four bundles with the exact settings of the manifest) and `make eval-m1`.
+
+**Why.** One module at a time, each tested and approved before it is pushed.
+
+**Check.** The four bundles were retrained here and match the manifest's held-out R2 (0.8924, 0.5951, 0.8980, 0.6479). The two forecast bundles are byte-identical to the archived ones (same SHA-256); the two estimate bundles differ by 72 bytes of stored metadata with identical scores, so the manifest was regenerated from them. 8 serving tests pass, the whole suite passes (57), and the three gates pass on the real data: reproduction within 0.005, p95 latency 0.26 s for a 3,600 s trip (limit 2 s), 231 MB resident (limit 400 MB).
+
+**Found on the way.** The training settings were not written down in one place (stride 2, tuned parameters from two files, fuel history on only for the forecast). They are now in the Makefile target. Memory is 231 MB here against 190.6 MB in the earlier run, the same gate with a different machine.
+
+**Not done.** Extension Stacking as the estimator and the spread experiment (tasks 4 and 5 of the spec), unchanged from the archive.

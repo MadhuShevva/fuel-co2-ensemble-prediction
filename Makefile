@@ -1,4 +1,4 @@
-.PHONY: help install data test stage1 notebooks paper
+.PHONY: help install data test stage1 notebooks paper serving eval-m1
 help:      ## list the shortcuts
 	@grep -E '^[a-z0-9]+:.*##' Makefile | sed 's/:.*##/\t/'
 install:   ## install the package with the explanation and test extras
@@ -14,3 +14,12 @@ notebooks: ## rebuild and execute the two notebooks
 	python -m jupyter nbconvert --to notebook --execute --inplace notebooks/Co2_Notebook.ipynb notebooks/Fuel_Notebook.ipynb
 paper:     ## regenerate the paper tables from the committed result files (no model fitting)
 	PYTHONPATH=src python scripts/paper_tables.py
+
+serving:   ## Stage II M1: train the four small serving bundles into Models/serving (needs the dataset; DATA=path; about 2 min)
+	for t in co2 fuel; do \
+	  PYTHONPATH=src python -m fuelco2.train --data-dir $(or $(DATA),Dataset/Data) --target $$t --horizon 0 --split vehicle --model lgbm --features extended --stride 2 --params results/tuned_params.json --target-history off --out-dir Models/serving; \
+	  PYTHONPATH=src python -m fuelco2.train --data-dir $(or $(DATA),Dataset/Data) --target $$t --horizon 5 --target-kind window --split vehicle --model lgbm --features long --stride 2 --params results/tuned_params_forecast.json --target-history $$([ $$t = fuel ] && echo on || echo off) --out-dir Models/serving; \
+	done
+	PYTHONPATH=src python -c "from fuelco2.serving import write_manifest; write_manifest('Models/serving')"
+eval-m1:   ## Stage II M1 evaluation: reproduction, latency, memory (needs the dataset and make serving; DATA=path)
+	PYTHONPATH=src python evals/run_m1.py --data-dir $(or $(DATA),Dataset/Data)

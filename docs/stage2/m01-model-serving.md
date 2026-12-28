@@ -1,6 +1,6 @@
 # M1: Model serving (estimate and 5-second forecast)
 
-> **Status of the code (28 Dec 2026):** this module's code is not on `main`. It is kept, tested, on the branch `archive/stage2-full` (commit `b2a2d6e`). This file is the specification and the record of what was built and what was left open. Paths such as `src/fuelco2/...`, `backend/...`, `frontend/...`, `evals/...` and `make eval-mN` refer to that branch. `predict.py` stays on `main`; the serving layer (`serving.py`, bundle manifest) is on the archive branch.
+> **Status of the code (28 Dec 2026):** M1 is back on `main`, restored module by module from the archive branch `archive/stage2-full`. Present on `main`: `src/fuelco2/serving.py`, `Models/serving/manifest.json`, `tests/test_serving.py`, `evals/run_m1.py`, `make serving` and `make eval-m1`. The four bundles are git-ignored; `make serving` trains them in about two minutes (needs the dataset). Modules M2 onward are still only on the archive branch until each is restored and approved.
 
 **Depends on:** nothing (Stage I code). **Used by:** M2, M3, M4, M6.
 
