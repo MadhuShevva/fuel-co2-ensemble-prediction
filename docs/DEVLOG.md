@@ -266,3 +266,16 @@ Workflow for every module: specification in `docs/stage2/` → build → unit te
 **Found on the way.** The runtime gate is still not met and is left as it is: SHAP for a 3,600 s trip takes 0.5 to 0.6 s on the estimate models but 11 to 14 s on the two forecast models (limit 3 s). Computing once per report in a background job and caching it (the design already in the spec) is the answer; the gate was not loosened. The first run in this sandbox took 135 s for one forecast model on all 40,000 rows, which is the same cost, not a regression.
 
 **Not done.** Wording review of the feature descriptions with a non-expert reader (task 4 of the spec).
+
+
+## Stage II: M4 diagnosis restored to main (28 Dec 2026)
+
+**Change.** Restored `src/fuelco2/diagnose.py` (findings, severity, vetted tips, evidence lint, `analyze`, `TripReport.moment`), `tests/test_diagnose.py`, `evals/run_m4.py`, `evals/results/m4.json` and the review sheet `evals/results/m4_review.md`. Added `make eval-m4`. The test fixture that trains a small model and builds an upload moved from the chat test file into `tests/conftest.py`, so M4 does not need M5 to be present. The M2 test that checks `trip_facts` against the report, and two report tests, now live with the code they test.
+
+**Why.** One module at a time. M4 is the first module that joins M1 to M3: it runs a served model, takes the facts from M2 and the drivers from M3. That join is what this module's tests and evaluation check.
+
+**Check.** 41 diagnosis tests plus the report tests pass; all three module files together pass 80 tests and the whole suite passes. On the 14 held-out trips of the two estimate models the output equals the archived run exactly: no evidence or language problems, and no finding's severity moves by more than one level when 5 % of seconds are dropped (largest move is one level, for idling and cold start on fuel).
+
+**Found on the way.** Known issue kept visible: every high-severity excess-emission finding is on the hybrid, where the model under-estimates. The plausibility mark by a person (target 90 %) is still open: it needs your marks or your guide's, not a script's. The sheet is ready.
+
+**Not done.** The plausibility review above.

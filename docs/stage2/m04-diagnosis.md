@@ -1,6 +1,6 @@
 # M4: Diagnosis (findings and tips)
 
-> **Status of the code (28 Dec 2026):** this module's code is not on `main`. It is kept, tested, on the branch `archive/stage2-full` (commit `b2a2d6e`). This file is the specification and the record of what was built and what was left open. Paths such as `src/fuelco2/...`, `backend/...`, `frontend/...`, `evals/...` and `make eval-mN` refer to that branch.
+> **Status of the code (28 Dec 2026):** M4 is back on `main`: `src/fuelco2/diagnose.py`, `tests/test_diagnose.py`, `evals/run_m4.py`, `evals/results/m4_review.md`, `make eval-m4`. With it, two tests that waited for `diagnose.analyze` returned to M2's test file, and the shared test fixture moved to `tests/conftest.py`. M5 onward are still only on `archive/stage2-full`.
 
 **Depends on:** M2, M3. **Used by:** M5, M6, M9.
 

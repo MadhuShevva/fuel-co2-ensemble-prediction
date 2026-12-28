@@ -1,4 +1,4 @@
-.PHONY: help install data test stage1 notebooks paper serving eval-m1 eval-m2 eval-m3
+.PHONY: help install data test stage1 notebooks paper serving eval-m1 eval-m2 eval-m3 eval-m4
 help:      ## list the shortcuts
 	@grep -E '^[a-z0-9]+:.*##' Makefile | sed 's/:.*##/\t/'
 install:   ## install the package with the explanation and test extras
@@ -27,3 +27,5 @@ eval-m2:   ## Stage II M2 evaluation: distance and trip totals on held-out vehic
 	PYTHONPATH=src:evals python evals/run_m2.py --data-dir $(or $(DATA),Dataset/Data)
 eval-m3:   ## Stage II M3 evaluation: SHAP additivity, naming, SHAP vs LIME, stability, runtime (needs the dataset and make serving; DATA=path; about 10 min)
 	PYTHONPATH=src:evals python evals/run_m3.py --data-dir $(or $(DATA),Dataset/Data)
+eval-m4:   ## Stage II M4 evaluation: findings on held-out trips, evidence lint, stability (needs the dataset and make serving; DATA=path)
+	PYTHONPATH=src:evals python evals/run_m4.py --data-dir $(or $(DATA),Dataset/Data)

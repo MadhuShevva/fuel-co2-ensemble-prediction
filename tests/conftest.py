@@ -44,3 +44,22 @@ def raw_frame():
                                     ("E", C.VEHICLE_CLASSES[2]), ("F", C.VEHICLE_CLASSES[2])]):
         parts.append(make_experiment(veh, cls, gap_at=200 if i % 2 == 0 else None, seed=i))
     return pd.concat(parts, ignore_index=True)
+
+
+@pytest.fixture(scope="module")
+def predictor_and_upload(raw_frame, tmp_path_factory):
+    """A quick trip-split CO2 forecast model trained on the synthetic data, and one held-out vehicle as an upload."""
+    from fuelco2.predict import Predictor
+    from fuelco2.train import parse, run
+    tmp = tmp_path_factory.mktemp("report")
+    csv_dir = tmp / "Dataset"
+    for (cls, exp), g in raw_frame.groupby(["vehicle_class", "experiment_id"]):
+        (csv_dir / cls).mkdir(parents=True, exist_ok=True)
+        g.drop(columns=["vehicle_class", "vehicle_id", "experiment_id"]).to_csv(csv_dir / cls / f"{exp}.csv", index=False)
+    run(parse(["--data-dir", str(csv_dir), "--target", "co2", "--horizon", "5", "--split", "trip", "--model", "lgbm",
+               "--features", "long", "--target-kind", "window", "--out-dir", str(tmp / "Models")]))
+    predictor = Predictor.load(tmp / "Models" / "Co2" / "lgbm_trip_h5_win.joblib")
+    upload = raw_frame[raw_frame["vehicle_id"] == "B"].drop(
+        columns=["vehicle_class", "vehicle_id", "experiment_id", "CO2 Rate [g.s-1]", "CO2 Conc. [%]", "CO2 Conc. [ppm]",
+                 "CO2 Conc. [mg.m-3]", "CO2 Rate [kg.s-1]", "Latitude [deg]", "Longitude [deg]"])
+    return predictor, upload

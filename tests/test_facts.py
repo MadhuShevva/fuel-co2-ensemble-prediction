@@ -1,4 +1,4 @@
-"""M2 trip facts: constructed trips with known idle, events, gaps and cold start."""
+"""M2 trip facts: constructed trips with known idle, events, gaps and cold start; consistency with the report (needs M4)."""
 import json
 
 import numpy as np
@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from fuelco2 import config as C, data
+from fuelco2.diagnose import analyze
 from fuelco2.facts import summarise, runs
 
 
@@ -134,4 +135,13 @@ def test_facts_are_deterministic_and_json_roundtrip():
     assert json.loads(json.dumps(a)) == a
 
 
-# The test that the report's findings agree with trip_facts needs diagnose.analyze; it is restored with M4.
+def test_report_carries_trip_facts_that_agree_with_its_findings(predictor_and_upload):
+    predictor, upload = predictor_and_upload
+    facts = analyze(predictor, upload, C.VEHICLE_CLASSES[0], with_lime=False).facts
+    tf = facts["trip_facts"]
+    assert tf["totals"]["estimated_g"] == pytest.approx(facts["summary"]["total_g"], abs=0.06)
+    assert tf["totals"]["distance_km"] == pytest.approx(facts["summary"]["distance_km"], abs=0.006)
+    idle = next((x for x in facts["findings"] if x["id"] == "idling"), None)
+    if idle:
+        assert idle["evidence"]["idle_seconds"] == tf["idle"]["seconds"]
+    assert tf["quality"]["rows_used"] == facts["summary"]["seconds_analysed"]
