@@ -319,3 +319,46 @@ def test_report_shap_adds_up_to_the_prediction(predictor_and_upload):
     r = D.analyze(predictor, upload, C.VEHICLE_CLASSES[0], with_lime=False)
     raw_pred = predictor.model.predict(r.feats[predictor.feature_cols].values.astype(float))
     assert abs((r.contrib.sum(axis=1) + r.base - raw_pred)).max() < 1e-6
+
+
+# --- recommendations: what to try, tied to the SHAP group effects --------------------------------------------
+
+GROUPS = [{"group": "Vehicle type", "mean_effect": 0.22}, {"group": "Engine load and air flow", "mean_effect": 0.203},
+          {"group": "Warm-up and temperature", "mean_effect": 0.068}, {"group": "Engine speed / gear choice", "mean_effect": 0.03},
+          {"group": "Acceleration and braking", "mean_effect": -0.002}, {"group": "Road and environment", "mean_effect": 0.0004}]
+MOMENT = {"drivers": [{"group": "Engine load and air flow", "direction": "raises"}], "agreement": {"n_shared": 4, "n_lime": 5}}
+
+
+def test_recommendations_follow_the_shap_effects_largest_first_with_what_driving_cannot_change_last():
+    rec = D.recommendations(GROUPS, "CO2 rate", MOMENT)
+    got = [(i["group"], i["control"]) for i in rec["items"]]
+    assert got[:3] == [("Engine load and air flow", "partly"), ("Warm-up and temperature", "partly"), ("Engine speed / gear choice", "yes")]
+    assert got[-1] == ("Vehicle type", "no") and "try" not in rec["items"][-1] and "does not change it" in rec["items"][-1]["note"]
+    assert all(i["mean_effect"] > 0 for i in rec["items"])                         # a group that pulls the estimate down is not a thing to fix
+    assert [i["group"] for i in rec["items"] if "at_highest_moment" in i] == ["Engine load and air flow"]
+    assert rec["lime_at_highest_moment"] == {"n_shared": 4, "n_lime": 5, "agrees": True}
+
+
+def test_recommendations_report_when_lime_only_partly_agrees_and_cope_without_lime():
+    weak = D.recommendations(GROUPS, "CO2 rate", {"drivers": [], "agreement": {"n_shared": 1, "n_lime": 5}})
+    assert weak["lime_at_highest_moment"]["agrees"] is False
+    assert D.recommendations(GROUPS, "CO2 rate", None)["lime_at_highest_moment"] is None
+    assert D.recommendations([{"group": "Something new", "mean_effect": 1.0}], "CO2 rate")["items"] == []          # an unknown group gets no invented advice
+
+
+def test_recommendation_texts_are_vetted_and_never_promise_a_saving_or_talk_of_faults():
+    rec = D.recommendations(GROUPS, "CO2 rate", MOMENT)
+    assert D.check_recommendations(rec) == []
+    tampered = {"items": [{**rec["items"][0], "try": "Replace the engine and you will save 30% fuel."}]}
+    problems = D.check_recommendations(tampered)
+    assert any("not in the vetted list" in p for p in problems)
+    said = {"items": [{**rec["items"][0], "why": "You will save fuel if the engine fault is repaired."}]}
+    assert any("fault" in p for p in D.check_recommendations(said)) and any("promises a saving" in p for p in D.check_recommendations(said))
+    assert "not a measured saving" in rec["basis"]
+
+
+def test_every_group_the_explainer_can_produce_has_a_lever_or_is_deliberately_left_out():
+    from fuelco2 import explain
+    produced = set(explain.GROUP_OF.values()) if hasattr(explain, "GROUP_OF") else set()
+    left_out = set()
+    assert produced - set(D.LEVERS) - left_out == set(), produced - set(D.LEVERS)

@@ -233,3 +233,59 @@ def test_the_question_set_has_the_planned_shape():
     assert len({r["id"] for r in rows}) == len(rows)
     assert len({r["intent"] for r in rows if r["category"] == "in_scope"}) == 10
     assert all(r["expect"] in ("answer", "refuse", "not_in_report") for r in rows)
+
+
+# --- recommendations: how to drive to use less fuel and CO2, tied to SHAP and LIME ---------------------------------
+
+REC_FACTS = {**FACTS, "driver_groups": [{"group": "Engine load and air flow", "mean_effect": 0.203}, {"group": "Vehicle type", "mean_effect": 0.22}],
+             "recommendations": {
+                 "basis": "General eco-driving practice, not a measured saving.",
+                 "lime_at_highest_moment": {"n_shared": 5, "n_lime": 5, "agrees": True},
+                 "items": [
+                     {"group": "Engine load and air flow", "mean_effect": 0.203, "share_of_upward_push": 0.48, "control": "partly",
+                      "why": "The model links engine load and air flow to higher CO2 on this trip: it adds 0.203 g/s on average versus a typical prediction.",
+                      "at_highest_moment": "It is also the biggest upward driver at the trip's highest moment.",
+                      "try": "Ease onto the accelerator and hold a steady pedal.", "alternative": "When you can choose, take a route with fewer steep climbs."},
+                     {"group": "Vehicle type", "mean_effect": 0.22, "share_of_upward_push": 0.52, "control": "no",
+                      "why": "The model links vehicle type to higher CO2 on this trip: it adds 0.22 g/s on average versus a typical prediction.",
+                      "note": "This is the type of vehicle and the way you drive does not change it."}]}}
+
+
+@pytest.mark.parametrize("q", ["How can I drive to reduce fuel and CO2?", "Can you recommend alternatives?", "Any suggestions to drive better?",
+                               "What is the best thing I can change?", "Give me eco-driving tips for this trip"])
+def test_a_request_for_recommendations_is_in_scope_and_answered_from_the_findings_and_shap(q):
+    from fuelco2.chat import scope_check
+    assert scope_check(q) == "ok"
+    a = rule_based_answer(q, REC_FACTS)
+    assert "Switch the engine off" in a                                   # the finding's tip comes first
+    assert "adds 0.203 g/s" in a and "Try: Ease onto the accelerator" in a and "Alternative:" in a
+    assert "LIME) agrees" in a and "not a measured saving" in a
+    assert a.index("Idling for 18%") < a.index("engine load and air flow")
+    assert "Context:" in a and "does not change it" in a                  # the vehicle type is context, not a to-do
+    assert ungrounded_numbers(a, REC_FACTS) == []
+
+
+def test_why_and_how_to_improve_in_one_question_gets_the_explanation_then_the_advice():
+    a = rule_based_answer("Why was it so high and how can I improve?", REC_FACTS)
+    assert a.startswith("The biggest peak was at 08:03:10") and "Try: Ease onto the accelerator" in a
+
+
+def test_reports_made_before_recommendations_existed_still_get_the_findings_tips():
+    a = rule_based_answer("How can I reduce this?", FACTS)
+    assert "Switch the engine off" in a and "SHAP" not in a
+
+
+def test_advice_that_invents_a_saving_number_is_replaced():
+    c = Recorder("Drive smoothly and you will cut fuel use by 37% on this trip.")
+    out = ChatSession(REC_FACTS, c).ask("How can I drive to reduce fuel?")
+    assert out["source"] == "rules" and "37" not in out["answer"] and out["ungrounded"] == ["37"] and "adds 0.203 g/s" in out["answer"]
+
+
+def test_a_grounded_model_answer_with_the_recommendation_is_delivered():
+    reply = "The model links engine load and air flow to higher CO2 (0.203 g/s). Ease onto the accelerator; LIME agrees. This is general practice, not a measured saving."
+    out = ChatSession(REC_FACTS, Recorder(reply)).ask("Can you recommend how to drive?")
+    assert out["source"] == "llm" and out["answer"] == reply
+
+
+def test_the_prompt_tells_a_model_to_use_only_the_recommendations_and_not_to_promise_a_saving():
+    assert "recommendations" in SYSTEM_PROMPT and "never promise a saving" in SYSTEM_PROMPT

@@ -5,7 +5,7 @@ import type { ReportSource } from "../data/source";
 import { ErrorBox } from "./ui";
 
 interface Msg { role: "user" | "assistant"; content: string; source?: string | null; ungrounded?: string[] }
-export const SUGGESTED = ["What are the main problems with this trip?", "Why was the highest moment so high?", "How reliable is this report?", "What is the best thing I can change?"];
+export const SUGGESTED = ["What are the main problems with this trip?", "Why was the highest moment so high?", "How reliable is this report?", "How can I drive to cut fuel and CO₂?"];
 
 export function sourceLabel(source: string | null | undefined): string | null {
   if (!source || source === "off_topic") return null;

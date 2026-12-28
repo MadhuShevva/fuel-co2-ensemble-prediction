@@ -32,6 +32,119 @@ TIPS = {
 }
 
 
+# What a driver can try for each group of things the model relies on (the groups of explain.group_effects). The texts are fixed and vetted, like TIPS:
+# they are general eco-driving practice, not a measured saving for this trip. The trip-specific part (which group, how much the model links to higher
+# output, whether it matters at the highest moment, whether LIME agrees) is computed from the report's own SHAP effects.
+LEVERS = {
+    "Engine load and air flow": {
+        "control": "partly",
+        "try": "Ease onto the accelerator and hold a steady pedal: the engine burns most when it is asked for a lot of power quickly, or when it carries more weight than it needs to.",
+        "alternative": "When you can choose, take the route with fewer steep climbs and less stop-and-go, and do not carry weight you do not need.",
+    },
+    "Engine speed / gear choice": {
+        "control": "yes",
+        "try": TIPS["engine_speed"],
+        "alternative": "In an automatic car, use its eco mode or lift off the accelerator slightly so it shifts up earlier.",
+    },
+    "Vehicle speed": {
+        "control": "yes",
+        "try": "Hold a steady, moderate speed: fuel use and CO2 rise quickly as speed goes up.",
+        "alternative": "On open roads, cruise control keeps the speed steady without small speeding up and slowing down.",
+    },
+    "Acceleration and braking": {
+        "control": "yes",
+        "try": TIPS["aggressive_driving"],
+        "alternative": "Leave a longer gap to the vehicle ahead: it gives you room to coast instead of braking hard.",
+    },
+    "Stops and idling": {
+        "control": "yes",
+        "try": TIPS["idling"],
+        "alternative": "If you know where traffic builds up, leaving at another time or taking another way can mean fewer long waits.",
+    },
+    "Warm-up and temperature": {
+        "control": "partly",
+        "try": "Drive gently for the first few minutes while the engine warms up.",
+        "alternative": "Combine short errands into one trip, so the engine warms up once instead of several times.",
+    },
+    "Road and environment": {
+        "control": "partly",
+        "try": "",
+        "alternative": "When you can choose, a flatter and less congested route gives the model less to push upward.",
+    },
+    "Vehicle type": {
+        "control": "no",
+        "try": "",
+        "alternative": "",
+        "note": "This is the type of vehicle. The model uses it to set the starting level for vehicles of this type, and the way you drive does not change it.",
+    },
+}
+LEVERS["Idling"] = LEVERS["Stops and idling"]
+LEVERS["Recent fuel rate"] = {
+    "control": "no",
+    "try": "",
+    "alternative": "",
+    "note": "This is how much fuel the engine was using a moment earlier, which the model uses to predict the next seconds. It reflects the other factors listed here, so changing those is what matters.",
+}
+RECOMMENDATION_BASIS = ("What the model links to higher output on this trip comes from this report's SHAP effects. The suggestions are general eco-driving practice "
+                        "for each of those factors, not a measured saving: the explanation shows what the model relies on, not what would change if you drove differently.")
+
+
+def recommendations(groups: list[dict], label: str, highest_moment: dict | None = None, max_items: int = 4) -> dict:
+    """Driving suggestions tied to this trip's SHAP group effects: the groups that push the estimate up, largest first, each with its vetted
+    suggestion and alternative. Says whether the same group leads at the highest moment and whether LIME agrees there. Never promises a saving."""
+    pos = [g for g in groups if g["mean_effect"] > 0 and g["group"] in LEVERS]
+    total = sum(g["mean_effect"] for g in pos)
+    top_at_moment = None
+    lime = None
+    if highest_moment:
+        ds = highest_moment.get("drivers") or []
+        raising = [d for d in ds if d.get("direction") == "raises"]
+        if raising:
+            top_at_moment = raising[0].get("group")
+        a = highest_moment.get("agreement")
+        if a and a.get("n_lime"):
+            lime = {"n_shared": a["n_shared"], "n_lime": a["n_lime"], "agrees": a["n_shared"] * 2 >= a["n_lime"]}
+    items, seen = [], set()
+    for g in pos:
+        lev = LEVERS[g["group"]]
+        key = lev.get("note") or lev["try"] + lev["alternative"]
+        if key in seen:                                      # "Stops and idling" and "Idling" share one entry
+            continue
+        seen.add(key)
+        share = g["mean_effect"] / total if total > 0 else 0
+        if items and share < 0.03:                           # a group that adds almost nothing is not worth a suggestion
+            continue
+        item = {
+            "group": g["group"], "mean_effect": g["mean_effect"], "share_of_upward_push": round(share, 2), "control": lev["control"],
+            "why": f"The model links {g['group'].lower()} to higher {label} on this trip: it adds {g['mean_effect']:g} g/s on average versus a typical prediction.",
+        }
+        if top_at_moment == g["group"]:
+            item["at_highest_moment"] = "It is also the biggest upward driver at the trip's highest moment."
+        for k in ("try", "alternative", "note"):
+            if lev.get(k):
+                item[k] = lev[k]
+        items.append(item)
+        if len(items) >= max_items:
+            break
+    items.sort(key=lambda it: it["control"] == "no")       # what a driver can act on first; the type of vehicle is context, last (the sort keeps the order otherwise)
+    return {"basis": RECOMMENDATION_BASIS, "lime_at_highest_moment": lime, "items": items}
+
+
+def check_recommendations(rec: dict) -> list[str]:
+    """Problems in a recommendations block (empty means clean): every suggestion text must come from LEVERS, no fault language, no promised saving."""
+    allowed = {v for lev in LEVERS.values() for k, v in lev.items() if k in ("try", "alternative", "note") and v}
+    problems = []
+    for it in rec.get("items", []):
+        for k in ("try", "alternative", "note"):
+            if k in it and it[k] not in allowed:
+                problems.append(f"{it['group']}: {k} is not in the vetted list")
+        text = " ".join(str(it.get(k, "")) for k in ("why", "try", "alternative", "note", "at_highest_moment")).lower()
+        problems += [f"{it['group']}: contains the word '{w}'" for w in FORBIDDEN_WORDS if w in text]
+        if re.search(r"\bsav(e|es|ing|ings)\b|\bsave\b|cut your|reduce (it |your )?by", text):
+            problems.append(f"{it['group']}: promises a saving")
+    return problems
+
+
 FORBIDDEN_WORDS = ("fault", "defect", "broken", "failure")   # findings describe driving, never the condition of the vehicle
 _NUMBER = re.compile(r"(?<![A-Za-z\d.\-])\d+(?:\.\d+)?")
 
@@ -147,6 +260,7 @@ def analyze(predictor, raw: pd.DataFrame, vehicle_class: str, vehicle_id: str = 
             facts["highest_moment"] = report_moment(report, facts, i, cols)
         except Exception as exc:  # LIME is a bonus, never block the report
             facts["highest_moment_error"] = f"LIME unavailable: {type(exc).__name__}"
+    facts["recommendations"] = recommendations(groups, label, facts.get("highest_moment"))
     facts["trip_facts"] = tf.to_dict()
     facts["thresholds"] = C.FINDINGS
     report.facts = to_jsonable(facts)

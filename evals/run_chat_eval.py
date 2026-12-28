@@ -79,8 +79,11 @@ def hit(intent: str, facts: dict, answer: str) -> bool | None:
     if intent == "reliability":
         return facts["reliability"]["plain"].lower() in a
     if intent == "improve":
-        tips = [x["tip"] for x in facts["findings"] if x.get("tip") and x["severity"] != "info"]
-        return any(t.lower() in a for t in tips) if tips else ("nothing in this trip" in a)
+        tips = [x["tip"] for x in facts["findings"] if x.get("tip") and x["severity"] != "info" and x["id"] != "above_peers"]
+        if tips:
+            return any(t.lower() in a for t in tips)
+        rec = facts.get("recommendations") or {}
+        return any(it.get("try", "")[:40].lower() in a for it in rec.get("items", []) if it.get("try")) or ("nothing in this trip" in a)
     if intent == "clicked_moment":
         hm = facts.get("highest_moment")
         return (hm["time"] in answer) if hm else None
