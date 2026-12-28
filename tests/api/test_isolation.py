@@ -79,10 +79,11 @@ def test_report_of_another_vehicle_cannot_be_compared_under_mine(client, world):
     assert r.status_code == 404
 
 
-def test_account_deletion_removes_every_row_and_file(client, world, settings):
+def test_account_deletion_removes_every_row_and_file(client, world, stored_files):
+    assert stored_files("alice", "reports")
     r = client.delete("/api/v1/account", headers=A)
-    assert r.json()["deleted"] == {"vehicles": 1, "uploads": 1, "reports": 2, "messages": 2}
-    assert not (settings.data_dir / "files" / "alice").exists()
+    assert {k: r.json()["deleted"][k] for k in ("vehicles", "uploads", "reports", "messages")} == {"vehicles": 1, "uploads": 1, "reports": 2, "messages": 2}
+    assert stored_files("alice", "reports") == [] and stored_files("alice", "uploads") == []
     assert client.get("/api/v1/vehicles", headers=A).json() == []
     assert client.get(f"/api/v1/reports/{world['rid']}", headers=A).status_code == 404
 

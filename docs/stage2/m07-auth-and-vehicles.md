@@ -1,7 +1,5 @@
 # M7: Accounts and vehicles (Supabase)
 
-> **Status of the code (28 Dec 2026):** this module's code is not on `main`. It is kept, tested, on the branch `archive/stage2-full` (commit `b2a2d6e`). This file is the specification and the record of what was built and what was left open. Paths such as `src/fuelco2/...`, `backend/...`, `frontend/...`, `evals/...` and `make eval-mN` refer to that branch.
-
 **Depends on:** nothing technical (Supabase project). **Used by:** M6, M8, M9.
 
 ## Purpose

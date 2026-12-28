@@ -92,6 +92,20 @@
     "title": "HTTPValidationError",
     "type": "object"
    },
+   "ProfilePatch": {
+    "properties": {
+     "display_name": {
+      "maxLength": 80,
+      "title": "Display Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "display_name"
+    ],
+    "title": "ProfilePatch",
+    "type": "object"
+   },
    "SampleChatIn": {
     "properties": {
      "focus": {
@@ -424,6 +438,62 @@
     "summary": "Health",
     "tags": [
      "public"
+    ]
+   }
+  },
+  "/api/v1/me": {
+   "get": {
+    "operationId": "me_api_v1_me_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Me",
+    "tags": [
+     "account"
+    ]
+   },
+   "patch": {
+    "operationId": "update_me_api_v1_me_patch",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProfilePatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Me",
+    "tags": [
+     "account"
     ]
    }
   },

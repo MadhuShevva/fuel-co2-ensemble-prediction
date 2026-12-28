@@ -1,4 +1,6 @@
 """Shared fixtures for the API tests: a real app over a temporary store, the real serving models, and a signed-token helper."""
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -42,8 +44,53 @@ def settings(tmp_path):
 
 
 @pytest.fixture()
-def client(settings, models):
-    app = create_app(settings, verifier=JwtVerifier(SECRET, ["HS256"]), models=models, client=None)
+def store(settings, tmp_path):
+    """The local store, or with FUELCO2_TEST_STORE=postgres a PostgresStore on a throwaway server (`make test-pg`): the same API tests, a different store."""
+    if os.environ.get("FUELCO2_TEST_STORE") != "postgres":
+        yield None
+        return
+    cluster = request_cluster()
+    name = cluster.new_db()
+    from pgcluster import store_for_tests
+    s = store_for_tests(cluster.dsn(name), tmp_path / "blobs")
+    yield s
+    s.close()
+    cluster.drop_db(name)
+
+
+_CLUSTER = []
+
+
+def request_cluster():
+    if not _CLUSTER:
+        from pgcluster import Cluster
+        c = Cluster()
+        if not c.available:
+            pytest.skip("no PostgreSQL available for FUELCO2_TEST_STORE=postgres")
+        c.start()
+        _CLUSTER.append(c)
+    return _CLUSTER[0]
+
+
+def pytest_sessionfinish(session, exitstatus):
+    for c in _CLUSTER:
+        c.stop()
+
+
+@pytest.fixture()
+def stored_files(settings, store):
+    """files(owner, kind) -> the stored files of one user in the local store folder or in the Postgres store's blob folder; kind is 'uploads' or 'reports'."""
+    def files(owner: str, kind: str) -> list:
+        if store is None:
+            return list((settings.data_dir / "files" / owner / kind).glob("*"))
+        from fuelco2_api.pgstore import owner_uuid
+        return list((store.blobs.root / kind / str(owner_uuid(owner))).glob("*"))
+    return files
+
+
+@pytest.fixture()
+def client(settings, models, store):
+    app = create_app(settings, verifier=JwtVerifier(SECRET, ["HS256"]), store=store, models=models, client=None)
     with TestClient(app, raise_server_exceptions=False) as c:
         instrument(c, app)
         yield c

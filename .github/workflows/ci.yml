@@ -1,16 +1,16 @@
 name: tests
 on: [push, pull_request]
 jobs:
-  test:
+  pytest:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - name: Install
-        run: |
-          sudo apt-get update && sudo apt-get install -y libgomp1
-          pip install -e ".[explain,dev]"
-      - name: Unit tests (synthetic data only, no dataset needed)
-        run: python -m pytest -q
+          python-version: "3.11"
+      - run: pip install -e ".[explain,dev,stage2]"
+      - name: SQL migrations keep row-level security on every table
+        run: python scripts/check_migrations.py
+      # The database tests start their own throwaway PostgreSQL from the binaries on the runner. The serving models (*.joblib) are not in git,
+      # so the API tests that need them are skipped here; run them locally with `make test`.
+      - run: pytest -q

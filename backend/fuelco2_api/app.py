@@ -21,9 +21,11 @@ from fuelco2.serving import ServingModels
 
 from . import auth as auth_mod
 from . import errors, pipeline
+from .blobs import delete_auth_user
 from .errors import ApiError, not_found
 from .settings import Settings
-from .store import LocalStore, Store
+from .store import Store
+from .stores import build_store
 
 API = "/api/v1"
 log = logging.getLogger("fuelco2.api")
@@ -40,6 +42,10 @@ class VehicleIn(BaseModel):
     model_year: int | None = Field(default=None, ge=1950, le=2100)
     notes: str = Field(default="", max_length=500)
     keep_raw_days: int = Field(default=0, ge=0, le=30)
+
+
+class ProfilePatch(BaseModel):
+    display_name: str = Field(max_length=80)
 
 
 class VehiclePatch(BaseModel):
@@ -162,7 +168,7 @@ def create_app(settings: Settings | None = None, verifier: auth_mod.Verifier | N
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.settings = settings
-        app.state.store = store or LocalStore(settings.data_dir)
+        app.state.store = store or build_store(settings)
         app.state.models = models or ServingModels(settings.serving_dir)
         app.state.verifier = verifier or auth_mod.from_settings(settings)
         app.state.client = client if client is not None else chat.make_client()
@@ -352,7 +358,25 @@ def create_app(settings: Settings | None = None, verifier: auth_mod.Verifier | N
     def delete_account(request: Request, uid: str = Depends(user)):
         counts = S(request).delete_account_data(uid)
         request.app.state.cache.items.clear()
-        return {"deleted": counts}
+        receipt = {"deleted": counts}
+        if settings.supabase_url and settings.supabase_service_key and settings.auth_mode != "dev":
+            try:
+                receipt["sign_in_account_deleted"] = delete_auth_user(settings.supabase_url, settings.supabase_service_key, uid)
+            except Exception:          # the data is gone either way; say so rather than fail the whole request
+                log.exception("auth user deletion failed")
+                receipt["sign_in_account_deleted"] = False
+                receipt["note"] = "Your data was deleted, but the sign-in account could not be removed just now. Please try again or contact support."
+        return receipt
+
+    @app.get(API + "/me", tags=["account"])
+    def me(request: Request, uid: str = Depends(user)):
+        p = S(request).get_profile(uid) or {"id": uid, "display_name": "", "created_at": None}
+        return {"id": uid, "display_name": p["display_name"], "created_at": p["created_at"]}
+
+    @app.patch(API + "/me", tags=["account"])
+    def update_me(body: ProfilePatch, request: Request, uid: str = Depends(user)):
+        p = S(request).update_profile(uid, body.display_name.strip())
+        return {"id": uid, "display_name": p["display_name"], "created_at": p["created_at"]}
 
     # -- sample (public, read-only) --
     def sample_or_404(request: Request) -> dict:
