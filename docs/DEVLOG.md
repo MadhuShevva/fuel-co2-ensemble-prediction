@@ -214,3 +214,16 @@ Workflow for every module: specification in `docs/stage2/` → build → unit te
 **Found on the way.** (1) The model count was written as 33 in several places; the table has 31 scored models plus the stays-as-now baseline, and 32 models counting the persistence gate, so the paper now says 32 models. (2) The related-work text had an unsupported "about 6 %" claim for Moradi and Miranda-Moreno and a claim about Gurcan's split that I had not read; both were rewritten to what the notes and records support. (3) The C1 interval with the two best models fixed in advance, [-0.0076, +0.0156], is now reported next to the re-selected one.
 
 **Not done.** Barbado and Corcho, Gurcan and the dataset citation are cited from records, not full text, and the paper says so. Page ranges for some older references come from memory of well-known values and should be checked before submission. Second dataset, tuning study and learning curves are still unrun.
+
+
+## Second-dataset check: VED audited, not feasible (28 Dec 2026)
+
+**Change.** Downloaded the Vehicle Energy Dataset, wrote `scripts/audit_ved.py`, ran it (output in `results/paper/ved_audit_output.txt`), and wrote `docs/paper/ved-feasibility.md` plus Amendment 12 in the pre-registration closing S3.
+
+**Why.** The paper's biggest open limitation is one dataset with 25 vehicles; VED (383 cars) was the planned second dataset.
+
+**Check.** Counted signals only; fitted nothing. 13 of the vehicles report a fuel rate (12 plug-in hybrids), without air-flow or load signals; the rest have fuel computed from air flow and fuel trims, which would make the target a function of an input.
+
+**Found on the way.** VED rows are irregular (median gap 0.6 s), not 1 Hz. A search found no other public many-vehicle second-by-second fuel or CO2 data.
+
+**Not done.** No replication on a second dataset. Candidate substitutes are inside Stage I: more P3 repeats, a learning curve, tuned versus fixed settings.

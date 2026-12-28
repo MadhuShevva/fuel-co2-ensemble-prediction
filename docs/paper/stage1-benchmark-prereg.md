@@ -109,3 +109,8 @@ Every table in the paper is produced by a script from a committed result file. A
     * **E3 (SHAP and LIME).** LightGBM on 100 of the 400 rows (first 100 after the seeded shuffle), LIME with 1,000 samples, 6 features, as in the app (`explain.lime_explain`): number of shared features and shared directions with SHAP's top 6, and the distribution of LIME's local R².
     * **E4 (physical reading).** Share of mean |SHAP| by cause group for LightGBM and Voting5, and the ten most important features with their plain-language meaning from `explain.describe_feature`; judged against the air-flow and engine physics, not against the scores.
 
+
+
+## Amendment 12 (28 Dec 2026): S3 external check closed, no model fitted
+
+Written before any VED model exists. A coverage audit of the Vehicle Energy Dataset (`docs/paper/ved-feasibility.md`) shows that only 13 of its vehicles report a fuel rate (12 plug-in hybrids and one conventional car), none of them with air-flow or load signals, and that fuel for the other vehicles is computed from air flow and fuel trims. The S3 design (fuel target, shared signals, VED vehicles held out) therefore cannot be run as written, and the computed-fuel alternative would make the target a function of an input. S3 is withdrawn. Nothing was fitted or scored on VED, so no rule was changed after seeing results.
