@@ -6,7 +6,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives import serialization
 
-from fuelco2_api.auth import DevVerifier, JwtVerifier, from_settings
+from fuelco2_api.auth import DevVerifier, JwtVerifier, LocalVerifier, from_settings
 from fuelco2_api.errors import ApiError
 from fuelco2_api.settings import Settings
 
@@ -68,3 +68,25 @@ def test_verifier_needs_its_configuration():
     with pytest.raises(RuntimeError):
         from_settings(Settings(auth_mode="jwks", supabase_url=None))
     assert from_settings(Settings(auth_mode="jwks", supabase_url="https://x.supabase.co")) is not None
+
+
+def test_local_mode_is_a_personal_install_and_never_silently_public():
+    with pytest.raises(RuntimeError):
+        Settings(auth_mode="local", environment="production")                       # refused unless the personal-install compose file says so
+    assert Settings(auth_mode="local", environment="production", allow_local_auth=True).auth_mode == "local"
+    assert Settings(auth_mode="local", environment="development").auth_mode == "local"
+    assert isinstance(from_settings(Settings(auth_mode="local", environment="development")), LocalVerifier)
+    assert LocalVerifier().user_id("local:madhu") == "madhu"
+
+
+@pytest.mark.parametrize("bad", ["", "madhu", "dev:madhu", "local:", "local:Madhu", "local:a b", "local:../x", "local:" + "a" * 33, "local:a;b"])
+def test_local_mode_refuses_odd_names_and_other_modes_tokens(bad):
+    with pytest.raises(ApiError):
+        LocalVerifier().user_id(bad)
+
+
+def test_a_local_token_is_not_accepted_by_the_other_modes():
+    with pytest.raises(ApiError):
+        DevVerifier().user_id("local:madhu")
+    with pytest.raises(ApiError):
+        JwtVerifier(SECRET, ["HS256"]).user_id("local:madhu")

@@ -196,6 +196,8 @@ def create_app(settings: Settings | None = None, verifier: auth_mod.Verifier | N
         app.state.store = store or build_store(settings)
         app.state.models = models or ServingModels(settings.serving_dir)
         app.state.verifier = verifier or auth_mod.from_settings(settings)
+        if settings.auth_mode == "local":
+            log.warning("AUTH_MODE=local: there are no passwords. Keep this on your own computer (port published on 127.0.0.1 only).")
         app.state.client = client if client is not None else chat.make_client()
         app.state.jobs = pipeline.Jobs(sync=settings.sync_jobs)
         app.state.limiter, app.state.cache = RateLimiter(), ArrayCache()
@@ -434,7 +436,7 @@ def create_app(settings: Settings | None = None, verifier: auth_mod.Verifier | N
         counts = S(request).delete_account_data(uid)
         request.app.state.cache.items.clear()
         receipt = {"deleted": counts}
-        if settings.supabase_url and settings.supabase_service_key and settings.auth_mode != "dev":
+        if settings.supabase_url and settings.supabase_service_key and settings.auth_mode not in ("dev", "local"):
             try:
                 receipt["sign_in_account_deleted"] = delete_auth_user(settings.supabase_url, settings.supabase_service_key, uid)
             except Exception:          # the data is gone either way; say so rather than fail the whole request

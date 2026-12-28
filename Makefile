@@ -59,10 +59,10 @@ contract:  ## regenerate backend/openapi.json and the TypeScript client; CI fail
 	cd frontend && npx openapi-typescript ../backend/openapi.json -o src/api/schema.d.ts
 smoke:     ## smoke-test a running deployment (usage: make smoke URL=http://localhost:8000 [SMOKE_TOKEN=... LOG=trip.csv])
 	python scripts/smoke.py $(or $(URL),http://localhost:8000) $(if $(LOG),--log $(LOG),)
-docker-build: ## build the image (needs Models/serving/*.joblib; see docs/DEPLOY.md)
+docker-build: ## build the personal-install image (sign-in is a name, no passwords; see docs/DEPLOY.md)
 	python scripts/fetch_models.py --check-local
-	docker build -t fuelco2:local .
-docker-up: ## build and run the image on http://localhost:8000
+	docker build --build-arg VITE_AUTH_MODE=local -t fuelprint:local .
+docker-up: ## build and run the personal install on http://localhost:8000
 	docker compose up --build
 local:     ## run API and web app together on http://localhost:5173 (development sign-in, data in .local-data/)
 	bash scripts/run_local.sh

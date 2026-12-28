@@ -1,6 +1,7 @@
 # One image = the whole product: the API, the built web app and the serving models.
-#   docker build -t fuelco2 .                        (needs Models/serving/*.joblib in the build context; see docs/DEPLOY.md)
-#   docker run -p 8000:8000 -v fuelco2-data:/data fuelco2
+#   docker compose up --build                        (personal install: sign-in is a name, no passwords; see docker-compose.yml and docs/DEPLOY.md)
+#   docker build -t fuelprint .                      (public build: Supabase sign-in; pass VITE_* build args, see docker-compose.supabase.yml)
+# The serving models (Models/serving, about 9 MB) are committed to git, so a plain clone builds with nothing else to download.
 # Stage 1: build the web app. Only PUBLIC settings may be passed here (they end up in files the browser downloads).
 FROM node:22-slim AS web
 WORKDIR /w/frontend

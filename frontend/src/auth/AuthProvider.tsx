@@ -1,9 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { setTokenProvider, setUnauthorisedHandler } from "../api/client";
 
-// Two modes. "dev" is for working on this machine against the API's AUTH_MODE=dev: the token is just `dev:<name>` and is refused by a production API.
+// Three modes. "dev" is for working on this machine against the API's AUTH_MODE=dev: the token is just `dev:<name>` and is refused by a production API.
+// "local" is a personal install (the Docker image run on your own computer): no passwords, you only pick a name, the token is `local:<name>` and the
+// API accepts it only when it was started with AUTH_MODE=local. It is meant for one computer or one trusted network, never for a public host.
 // "supabase" uses Supabase Auth with the PUBLIC anon key only (never a service-role key; `make check-key` fails a build that contains one).
-export type AuthMode = "dev" | "supabase";
+export type AuthMode = "dev" | "local" | "supabase";
 export const AUTH_MODE: AuthMode = (import.meta.env.VITE_AUTH_MODE as AuthMode | undefined) ?? (import.meta.env.PROD ? "supabase" : "dev");
 
 export interface AuthUser { id: string; label: string }
@@ -29,15 +31,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [configError, setConfigError] = useState<string | null>(null);
   const sb = useRef<SB | null>(null);
 
-  const devAllowed = AUTH_MODE === "dev" && !import.meta.env.PROD;       // a production build never accepts dev sign-in
+  const devAllowed = (AUTH_MODE === "dev" && !import.meta.env.PROD) || AUTH_MODE === "local";       // a production build never accepts dev sign-in; a personal install is built to
   useEffect(() => {
     let off = () => {};
     (async () => {
-      if (AUTH_MODE === "dev") {
+      if (AUTH_MODE === "dev" || AUTH_MODE === "local") {
         if (!devAllowed) setConfigError("Developer sign-in is switched off in a production build. Set VITE_AUTH_MODE=supabase.");
         const n = safeGet();
         if (n && devAllowed) setUser({ id: n, label: n });
-        setTokenProvider(async () => { const c = safeGet(); return c ? `dev:${c}` : null; });
+        setTokenProvider(async () => { const c = safeGet(); return c ? `${AUTH_MODE}:${c}` : null; });
         setReady(true);
         return;
       }

@@ -9,6 +9,9 @@ Models/Fuel/*
 *.sav
 *.pkl
 *.joblib
+# ...except the four small serving models the app runs on (about 9 MB in all, trained from the public dataset, each pinned by SHA-256 in Models/serving/manifest.json),
+# so a plain clone or `docker compose up --build` works with nothing else to download.
+!Models/serving/**/*.joblib
 
 # Python
 __pycache__/

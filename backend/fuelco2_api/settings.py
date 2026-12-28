@@ -19,7 +19,8 @@ class Settings:
     serving_dir: Path = field(default_factory=lambda: Path(_env("FUELCO2_SERVING_DIR", str(ROOT / "Models" / "serving"))))
     sample_dir: Path = field(default_factory=lambda: Path(_env("FUELCO2_SAMPLE_DIR", str(ROOT / "backend" / "sample"))))
     environment: str = field(default_factory=lambda: _env("ENVIRONMENT", "development"))
-    # auth: "jwks" (Supabase asymmetric keys), "secret" (Supabase HS256 secret) or "dev" (development only: "Bearer dev:<user>")
+    # auth: "jwks" (Supabase asymmetric keys), "secret" (Supabase HS256 secret), "dev" (development only: "Bearer dev:<user>") or
+    # "local" (a personal install on one computer, no passwords: "Bearer local:<name>"; see docs/DEPLOY.md before using it anywhere but your own machine)
     auth_mode: str = field(default_factory=lambda: _env("AUTH_MODE", "jwks"))
     supabase_url: str | None = field(default_factory=lambda: _env("SUPABASE_URL"))
     jwt_secret: str | None = field(default_factory=lambda: _env("SUPABASE_JWT_SECRET"))
@@ -43,6 +44,11 @@ class Settings:
     # the built frontend (frontend/dist). When it exists the API also serves the web app, so one container is the whole product.
     web_dist: Path | None = field(default_factory=lambda: Path(_env("FUELCO2_WEB_DIST")) if _env("FUELCO2_WEB_DIST") else None)
 
+    allow_local_auth: bool = field(default_factory=lambda: _env("ALLOW_LOCAL_AUTH") == "1")
+
     def __post_init__(self):
         if self.auth_mode == "dev" and self.environment == "production":
             raise RuntimeError("AUTH_MODE=dev is refused when ENVIRONMENT=production")
+        if self.auth_mode == "local" and self.environment == "production" and not self.allow_local_auth:
+            raise RuntimeError("AUTH_MODE=local has no passwords: anyone who can reach the page can use any name. It is refused when ENVIRONMENT=production "
+                               "unless ALLOW_LOCAL_AUTH=1 is set, which the docker-compose.yml of a personal install does. Do not set it on a public host.")

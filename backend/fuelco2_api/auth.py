@@ -1,6 +1,8 @@
 """Verify the access token that the browser got from Supabase. The user id is the token's `sub`; nothing else is trusted."""
 from __future__ import annotations
 
+import re
+
 from typing import Protocol
 
 import jwt
@@ -44,9 +46,22 @@ class DevVerifier:
         return token[4:]
 
 
+class LocalVerifier:
+    """A personal install ("Bearer local:<name>"): there are no passwords, the name only keeps one person's cars apart from another's on the same computer.
+    Settings refuses it in production unless ALLOW_LOCAL_AUTH=1, and the compose file publishes the port on 127.0.0.1 only."""
+
+    def user_id(self, token: str) -> str:
+        name = token[6:] if token.startswith("local:") else ""
+        if not re.fullmatch(r"[a-z0-9_-]{1,32}", name):
+            raise _unauthorised()
+        return name
+
+
 def from_settings(s) -> Verifier:
     if s.auth_mode == "dev":
         return DevVerifier()
+    if s.auth_mode == "local":
+        return LocalVerifier()
     if s.auth_mode == "secret":
         if not s.jwt_secret:
             raise RuntimeError("AUTH_MODE=secret needs SUPABASE_JWT_SECRET")

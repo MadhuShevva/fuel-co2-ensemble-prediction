@@ -1,0 +1,23 @@
+# A SHARED or PUBLIC deployment with real sign-in (Supabase). For your own computer use docker-compose.yml instead (no accounts needed).
+#   cp backend/.env.example .env   (fill in; never commit it)      docker compose -f docker-compose.supabase.yml up --build
+# Open http://localhost:8000 . Without Supabase settings the public sample report still works; sign-in says "not configured". See docs/DEPLOY.md.
+services:
+  app:
+    build:
+      context: .
+      args:                       # PUBLIC values only: they are written into files the browser downloads
+        VITE_AUTH_MODE: supabase
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
+    image: fuelprint:supabase
+    ports: ["8000:8000"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      ENVIRONMENT: production
+      STORE: ${STORE:-local}      # local = SQLite and a folder in the volume; postgres = Supabase (needs DATABASE_URL and SUPABASE_SERVICE_KEY)
+    volumes: ["fuelprint-data:/data"]
+    restart: unless-stopped
+volumes:
+  fuelprint-data:

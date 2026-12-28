@@ -15,7 +15,7 @@ export function SignIn() {
   async function submit(e: FormEvent) {
     e.preventDefault(); setError(null); setNote(null); setBusy(true);
     try {
-      if (auth.mode === "dev") { auth.signInDev(name); nav(to, { replace: true }); return; }
+      if (auth.mode === "dev" || auth.mode === "local") { auth.signInDev(name); nav(to, { replace: true }); return; }
       if (tab === "in") { await auth.signIn(email, password); nav(to, { replace: true }); }
       else {
         const r = await auth.signUp(email, password);
@@ -28,7 +28,7 @@ export function SignIn() {
   return (
     <main id="main">
       <div className="form-card">
-        <h1 style={{ fontSize: "2rem" }}>{auth.mode === "dev" ? "Developer sign-in" : tab === "in" ? "Sign in" : "Create account"}</h1>
+        <h1 style={{ fontSize: "2rem" }}>{auth.mode === "dev" ? "Developer sign-in" : auth.mode === "local" ? "Who is driving?" : tab === "in" ? "Sign in" : "Create account"}</h1>
         {auth.configError && <div className="panel notice" role="alert"><p>{auth.configError}</p></div>}
         {auth.mode === "supabase" && (
           <div className="tabs" role="tablist" aria-label="Sign in or create an account">
@@ -37,7 +37,14 @@ export function SignIn() {
           </div>
         )}
         <form onSubmit={submit} noValidate={false}>
-          {auth.mode === "dev" ? (
+          {auth.mode === "local" ? (
+            <>
+              <p className="dim small">This copy of Fuelprint runs on this computer and has no passwords. Type a name so your cars and reports stay separate from other people who use this copy. Anyone who can open this page can use any name, so keep it on your own computer or a network you trust.</p>
+              <label htmlFor="local-name">Your name</label>
+              <input id="local-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" required maxLength={32} />
+              <p className="hint">Letters, numbers, - and _ are kept. Use the same name next time to see your cars again.</p>
+            </>
+          ) : auth.mode === "dev" ? (
             <>
               <p className="dim small">Local development only: pick any name. It is sent as a test token that only a local server in developer mode accepts.</p>
               <label htmlFor="dev-name">Test user name</label>
@@ -54,7 +61,7 @@ export function SignIn() {
           )}
           {error && <p className="field-error" role="alert">{error}</p>}
           {note && <p role="status" className="dim">{note}</p>}
-          <p style={{ marginTop: 20 }}><button className="btn" type="submit" disabled={busy || !!auth.configError}>{busy ? "Please wait…" : auth.mode === "dev" ? "Continue" : tab === "in" ? "Sign in" : "Create account"}</button></p>
+          <p style={{ marginTop: 20 }}><button className="btn" type="submit" disabled={busy || !!auth.configError}>{busy ? "Please wait…" : auth.mode === "dev" || auth.mode === "local" ? "Continue" : tab === "in" ? "Sign in" : "Create account"}</button></p>
         </form>
       </div>
     </main>

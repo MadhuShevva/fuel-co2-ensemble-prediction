@@ -1,23 +1,31 @@
-# Run the whole product from one image:   cp backend/.env.example .env  (fill in)   docker compose up --build
-# Open http://localhost:8000 . Without Supabase settings the public sample report still works; sign-in is "not configured".
-# The serving models (Models/serving/*.joblib) are not in git: copy them next to this file first (docs/DEPLOY.md, "Models").
+# Fuelprint on YOUR computer, one command, any system with Docker (Windows, Mac, Linux):
+#
+#     docker compose up --build          (the first build takes a few minutes; later starts take seconds)
+#
+# Then open http://localhost:8000 , type a name, add your car, upload a driving log. Stop with Ctrl+C. Your cars and reports live in the
+# Docker volume "fuelprint-data" and stay when you stop it; `docker compose down -v` deletes them.
+#
+# There are no passwords in this mode, so by default the port is published on THIS computer only (127.0.0.1). To let a friend on the same
+# Wi-Fi use your copy, start it with FUELPRINT_BIND=0.0.0.0, and only on a network you trust. For a public site use docker-compose.supabase.yml.
+# Optional: a language-model key for the chat (GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY or ANTHROPIC_API_KEY) goes in a file called .env
+# next to this one. Without it the chat answers from fixed rules and says so.
 services:
   app:
     build:
       context: .
-      args:                       # PUBLIC values only: they are written into files the browser downloads
-        VITE_AUTH_MODE: ${VITE_AUTH_MODE:-supabase}
-        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
-        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
-    image: fuelco2:local
-    ports: ["8000:8000"]
+      args:
+        VITE_AUTH_MODE: local     # sign-in is just a name (no passwords); see docs/DEPLOY.md
+    image: fuelprint:local
+    ports: ["${FUELPRINT_BIND:-127.0.0.1}:${FUELPRINT_PORT:-8000}:8000"]
     env_file:
       - path: .env
         required: false
     environment:
       ENVIRONMENT: production
-      STORE: ${STORE:-local}      # local = SQLite and a folder in the volume; postgres = Supabase (needs DATABASE_URL and SUPABASE_SERVICE_KEY)
-    volumes: ["fuelco2-data:/data"]
+      AUTH_MODE: local
+      ALLOW_LOCAL_AUTH: "1"       # this file is the personal-install setup; never set this on a public host
+      STORE: local                # SQLite and a folder, both in the volume
+    volumes: ["fuelprint-data:/data"]
     restart: unless-stopped
 volumes:
-  fuelco2-data:
+  fuelprint-data:

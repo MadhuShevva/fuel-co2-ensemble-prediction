@@ -64,6 +64,10 @@ No feature uses a future second or another trip, the CO₂ model never sees a fu
 
 ## Quick start
 
+**The app (Fuelprint), on any computer with Docker:** `docker compose up --build`, then open http://localhost:8000. Windows, Mac and Linux; no Python, Node, dataset or accounts needed. Step by step: [docs/RUN_WITH_DOCKER.md](docs/RUN_WITH_DOCKER.md). Without Docker: `make local` ([docs/RUN_LOCALLY.md](docs/RUN_LOCALLY.md)).
+
+**The Stage 1 benchmark and notebooks:**
+
 ```bash
 git clone https://github.com/MadhuShevva/fuel-co2-ensemble-prediction.git
 cd fuel-co2-ensemble-prediction

@@ -10,8 +10,8 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# The serving models (*.joblib) are not in git. Jobs that need them download the release asset named by the repository variable MODELS_URL and check every file
-# against Models/serving/manifest.json (scripts/fetch_models.py). With no MODELS_URL those jobs still run but skip the tests that need models; the image job is skipped.
+# The four small serving models (Models/serving/**/*.joblib, about 9 MB) are committed, so every job has them after checkout. `unit` checks every file against
+# Models/serving/manifest.json (scripts/fetch_models.py --check-local) so a swapped or damaged model fails the build.
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -40,14 +40,12 @@ jobs:
       - run: pip install -c constraints-stage2.txt -e ".[explain,dev,stage2,postgres]" pytest-cov
       - name: SQL migrations keep row-level security on every table
         run: python scripts/check_migrations.py
-      - name: serving models
-        if: ${{ vars.MODELS_URL != '' }}
-        run: python scripts/fetch_models.py "${{ vars.MODELS_URL }}"
+      - name: serving models match the committed manifest
+        run: python scripts/fetch_models.py --check-local
       - name: tests (library, API on both stores, database policies)
         run: pytest -q --cov=fuelco2 --cov=fuelco2_api
       - name: coverage of the four modules the spec names is at least 85 %
         run: coverage report --include="src/fuelco2/chat.py,src/fuelco2/diagnose.py,src/fuelco2/ingest.py,src/fuelco2/facts.py" --fail-under=85
-        if: ${{ vars.MODELS_URL != '' }}
       - name: the API tests again on the PostgreSQL store
         run: FUELCO2_TEST_STORE=postgres pytest -q tests/api tests/pg
 
@@ -60,9 +58,6 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: pip install -c constraints-stage2.txt -e ".[explain,stage2,postgres]"
-      - name: models (the OpenAPI file does not need them, the app factory does)
-        if: ${{ vars.MODELS_URL != '' }}
-        run: python scripts/fetch_models.py "${{ vars.MODELS_URL }}"
       - run: make contract
       - name: the committed OpenAPI file and TypeScript client equal what the code produces
         run: git diff --exit-code backend/openapi.json frontend/src/api/schema.d.ts
@@ -82,7 +77,6 @@ jobs:
 
   e2e:
     needs: [unit, frontend]
-    if: ${{ vars.MODELS_URL != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -91,7 +85,6 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: pip install -c constraints-stage2.txt -e ".[explain,stage2,postgres]"
-      - run: python scripts/fetch_models.py "${{ vars.MODELS_URL }}"
       - run: cd frontend && npm ci --no-audit --no-fund
       - name: browser tests (system Chrome), axe on every screen, 360 px
         run: cd frontend && CHROME_PATH=$(which google-chrome) npx playwright test
@@ -115,20 +108,41 @@ jobs:
 
   image:
     needs: [unit, frontend]
-    if: ${{ vars.MODELS_URL != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
-      - run: python scripts/fetch_models.py "${{ vars.MODELS_URL }}"
-      - run: docker build -t fuelco2:ci .
-      - name: run the image and smoke-test it
+      - name: build the personal-install image (the one the compose file builds)
+        run: docker build --build-arg VITE_AUTH_MODE=local -t fuelprint:ci .
+      - name: run it as the compose file does, then smoke-test it signed in
         run: |
-          docker run -d --name app -p 8000:8000 fuelco2:ci
-          python scripts/smoke.py http://localhost:8000 --wait 90
+          docker run -d --name app -p 127.0.0.1:8000:8000 -e ENVIRONMENT=production -e AUTH_MODE=local -e ALLOW_LOCAL_AUTH=1 fuelprint:ci
+          SMOKE_TOKEN=local:ci python scripts/smoke.py http://localhost:8000 --wait 90
+      - name: the image refuses to start in production with passwordless sign-in unless the personal-install switch is set
+        run: |
+          ! docker run --rm -e ENVIRONMENT=production -e AUTH_MODE=local fuelprint:ci python -c "from fuelco2_api.settings import Settings; Settings()"
       - if: failure()
         run: docker logs app | tail -50
+      - name: the public (Supabase) variant builds too
+        run: docker build --build-arg VITE_AUTH_MODE=supabase -t fuelprint:ci-public .
+
+  publish-local:
+    # every green push to main publishes the personal-install image, so a friend can run it with one `docker run` and no build:
+    #   docker run -p 127.0.0.1:8000:8000 -v fuelprint-data:/data -e AUTH_MODE=local -e ALLOW_LOCAL_AUTH=1 ghcr.io/<owner>/<repo>:local
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [lint, unit, contract, frontend, security, image]
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: build and push the personal-install image
+        run: |
+          IMAGE=ghcr.io/$(echo "${{ github.repository }}" | tr A-Z a-z)
+          docker build --build-arg VITE_AUTH_MODE=local -t $IMAGE:local .
+          docker push $IMAGE:local
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -139,13 +153,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
-      - run: python scripts/fetch_models.py "${{ vars.MODELS_URL }}"
       - uses: docker/login-action@v3
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - name: build and push the image (tag = the git tag)
         run: |
           IMAGE=ghcr.io/$(echo "${{ github.repository }}" | tr A-Z a-z)
-          docker build -t $IMAGE:${{ github.ref_name }} -t $IMAGE:latest .
+          docker build --build-arg VITE_AUTH_MODE=supabase -t $IMAGE:${{ github.ref_name }} -t $IMAGE:latest .
           docker push $IMAGE:${{ github.ref_name }} && docker push $IMAGE:latest
       - uses: softprops/action-gh-release@v2
         with:
