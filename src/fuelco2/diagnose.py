@@ -294,6 +294,14 @@ def _summary(feats, predictor, label, base) -> dict:
         out["l_per_100km"] = _r(100 * litres / dist, 1)
         out["km_per_l"] = _r(dist / litres, 1)
         out["mileage_note"] = f"Mileage assumes petrol (density {FUEL_DENSITY_G_PER_L:g} g/L)."
+    elif predictor.target != "fuel" and dist >= 0.5:
+        # A CO2 report has no litres, so mileage is an estimate: burning one litre of petrol releases about 2310 g of CO2.
+        litres = total / CO2_G_PER_L_PETROL
+        out["litres"] = _r(litres, 2)
+        out["l_per_100km"] = _r(100 * litres / dist, 1)
+        out["km_per_l"] = _r(dist / litres, 1)
+        out["mileage_note"] = (f"Estimated from the CO2 released, assuming petrol (about {CO2_G_PER_L_PETROL:g} g of CO2 per litre). "
+                               "Diesel releases more CO2 per litre, so a diesel car would get a few more kilometres per litre than this.")
     return out
 
 
@@ -364,6 +372,9 @@ def _impact_g(f: dict) -> float:
     """Grams the finding is about, where it has a number for that; used to order findings within a severity."""
     e = f.get("evidence", {})
     return float(e.get("excess_g") or e.get("idle_g") or e.get("extra_g_vs_warm") or e.get("hard_accel_g") or 0.0)
+
+
+CO2_G_PER_L_PETROL = 2310.0   # grams of CO2 released by burning one litre of petrol (standard figure, about 2.31 kg)
 
 
 PEERS_PLAIN = {"all": "all vehicles", "Class I - ICEV": "ordinary petrol or diesel cars", "Class I - HEV": "hybrid cars", "Class II": "Class II vehicles"}
@@ -589,7 +600,7 @@ def _data_findings(findings, q: dict):
     if bad:
         findings.append({
             "id": "data_missing", "severity": "medium",
-            "title": (f"1 sensor reading is" if len(bad) == 1 else f"{len(bad)} sensor readings are") + f" more than {round(100 * D['max_missing'])}% empty",
+            "title": ("1 sensor reading is" if len(bad) == 1 else f"{len(bad)} sensor readings are") + f" more than {round(100 * D['max_missing'])}% empty",
             "detail": f"Gaps of up to {C.INTERPOLATION_LIMIT} seconds are filled in; longer gaps are skipped. Affected readings: " + ", ".join(sorted(bad)),
             "evidence": {"missing_share": bad, "n_columns": len(bad), "limit_share": D["max_missing"], "fill_limit_s": C.INTERPOLATION_LIMIT},
         })

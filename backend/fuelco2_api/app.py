@@ -18,6 +18,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from fuelco2 import __version__, chat, ingest
+from fuelco2 import history as chat_history
 from fuelco2 import config as C
 from fuelco2 import mapping as colmap
 from fuelco2.serving import ServingModels
@@ -407,23 +408,45 @@ def create_app(settings: Settings | None = None, verifier: auth_mod.Verifier | N
         return out
 
     # -- chat --
-    def _answer(request: Request, facts: dict, history: list[dict], question: str, focus: dict | None) -> dict:
-        session = chat.ChatSession(facts, request.app.state.client)
+    def _moment_for(request: Request, target: str, features: dict):
+        """"around minute 5" -> the explained moment of the first trip at that minute, or None when the trip is not that long."""
+        ids = [str(x) for x in dict.fromkeys(features["trip_id"].tolist())]
+
+        def find(minute: float) -> dict | None:
+            sel = features["trip_id"] == ids[0]
+            if not ids or not sel.any() or minute * 60 > float(features["elapsed"][sel].max()) + 5:
+                return None
+            return _moment(request, target, features, ids[0], minute * 60, False)
+        return find
+
+    def _answer(request: Request, facts: dict, history: list[dict], question: str, focus: dict | None, fuel_type: str | None = None, moment_for=None) -> dict:
+        session = chat.ChatSession(facts, request.app.state.client, fuel_type=fuel_type or "petrol", moment_for=moment_for)
         session.history = [{"role": m["role"], "content": m["content"]} for m in history][-2 * session.max_history:]
         return session.ask(question, focus=focus)
+
+    def _drive_history(request: Request, uid: str, report: dict) -> dict | None:
+        """Everything the person has uploaded so far, summarised per car and per month, for "what is my average mileage?" and "is it improving?"."""
+        store = S(request)
+        vehicles = store.list_vehicles(uid)
+        found = {v["id"]: store.list_reports(uid, v["id"]) for v in vehicles}
+        return chat_history.build(vehicles, found, report["id"])
 
     @app.post(API + "/chat", tags=["chat"])
     def post_chat(body: ChatIn, request: Request, uid: str = Depends(user)):
         r = report_or_404(request, uid, body.report_id)
         request.app.state.limiter.check(f"chat:{uid}", settings.chat_rate_per_hour)
+        feats = arrays(request, uid, body.report_id, "features")
         focus = None
         if body.focus:
-            focus = _moment(request, r["target"], arrays(request, uid, body.report_id, "features"), body.focus.trip_id, body.focus.t, False)
+            focus = _moment(request, r["target"], feats, body.focus.trip_id, body.focus.t, False)
         history = S(request).list_messages(uid, body.report_id, limit=2 * 6)
-        res = _answer(request, r["facts"], history, body.question, focus)
+        vehicle = S(request).get_vehicle(uid, r["vehicle_id"]) or {}
+        facts = {**r["facts"], "history": _drive_history(request, uid, r)}
+        res = _answer(request, facts, history, body.question, focus, vehicle.get("fuel_type"), _moment_for(request, r["target"], feats))
         S(request).add_message(uid, body.report_id, "user", body.question)
         m = S(request).add_message(uid, body.report_id, "assistant", res["answer"], res["source"], res["ungrounded"])
-        return {"answer": res["answer"], "source": res["source"], "ungrounded": res["ungrounded"], "first_attempt_ok": res["first_attempt_ok"], "attempts": res["attempts"], "message_id": m["id"]}
+        return {"answer": res["answer"], "source": res["source"], "ungrounded": res["ungrounded"], "first_attempt_ok": res["first_attempt_ok"], "attempts": res["attempts"],
+                "message_id": m["id"], "suggestions": res["suggestions"]}
 
     @app.get(API + "/reports/{rid}/chat", tags=["chat"])
     def get_chat(rid: str, request: Request, uid: str = Depends(user)):
@@ -485,8 +508,9 @@ def create_app(settings: Settings | None = None, verifier: auth_mod.Verifier | N
         s = sample_or_404(request)
         request.app.state.limiter.check(f"samplechat:{client_key(request)}", settings.sample_chat_rate_per_hour)
         focus = _moment(request, s["report"]["target"], s["features"], body.focus.trip_id, body.focus.t, False) if body.focus else None
-        res = _answer(request, s["report"]["facts"], [], body.question, focus)                  # no stored history for anonymous visitors
-        return {"answer": res["answer"], "source": res["source"], "ungrounded": res["ungrounded"], "first_attempt_ok": res["first_attempt_ok"], "attempts": res["attempts"]}
+        res = _answer(request, s["report"]["facts"], [], body.question, focus, "petrol", _moment_for(request, s["report"]["target"], s["features"]))   # no stored history for anonymous visitors
+        return {"answer": res["answer"], "source": res["source"], "ungrounded": res["ungrounded"], "first_attempt_ok": res["first_attempt_ok"], "attempts": res["attempts"],
+                "suggestions": res["suggestions"]}
 
     # -- the web app (only when a build is present) --
     if settings.web_dist is not None and (settings.web_dist / "index.html").exists():

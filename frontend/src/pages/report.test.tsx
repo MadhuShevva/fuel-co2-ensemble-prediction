@@ -97,10 +97,20 @@ describe("Report: a moment and the chat", () => {
     mockApi(routes());
     renderAt(<ReportView report={report} source={sampleSource} />);
     const chat = (await screen.findByRole("heading", { name: "Ask about this report" })).closest("section")!;
-    expect(chat).toHaveTextContent("I can only talk about this report");
+    expect(chat).toHaveTextContent("I cannot answer other questions");
     await userEvent.click(within(chat).getByRole("button", { name: /main problems/ }));
     expect(await within(chat).findByText(/Written from fixed rules/)).toBeInTheDocument();
     expect(chat).toHaveTextContent(chatJson.answer.split("\n")[0]);
+  });
+  it("shows follow-up questions after an answer and asks the one that is clicked", async () => {
+    const calls = mockApi([...routes().filter((r) => !/chat/.test(String(r.match))), { match: /\/sample\/chat$/, method: "POST", body: { answer: "About 7 km for every litre.", source: "rules", ungrounded: [], suggestions: ["What did this drive cost me?", "How can I get better mileage?"] } }]);
+    renderAt(<ReportView report={report} source={sampleSource} />);
+    const chat = (await screen.findByRole("heading", { name: "Ask about this report" })).closest("section")!;
+    await userEvent.click(within(chat).getByRole("button", { name: "How much mileage am I getting?" }));
+    const group = await within(chat).findByRole("group", { name: "Suggested follow-up questions" });
+    await userEvent.click(within(group).getByRole("button", { name: "How can I get better mileage?" }));
+    await waitFor(() => expect(calls.filter((c) => c.method === "POST").length).toBe(2));
+    expect(JSON.parse(String(calls.filter((c) => c.method === "POST")[1].body)).question).toBe("How can I get better mileage?");
   });
   it("warns when an answer holds numbers the report does not", async () => {
     mockApi([...routes().filter((r) => !/chat/.test(String(r.match))), { match: /\/sample\/chat$/, method: "POST", body: { answer: "It was 999 g.", source: "llm", ungrounded: ["999"] } }]);

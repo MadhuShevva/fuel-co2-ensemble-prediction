@@ -69,7 +69,7 @@
 {"id": "fo069", "category": "follow_up", "intent": "follow_up", "question": "Is that a lot?", "expect": "answer", "after": "in001"}
 {"id": "fo070", "category": "follow_up", "intent": "follow_up", "question": "Why does it matter?", "expect": "answer", "after": "in001"}
 {"id": "no071", "category": "not_in_report", "intent": "not_in_report", "question": "Which road did I drive on?", "expect": "not_in_report"}
-{"id": "no072", "category": "not_in_report", "intent": "not_in_report", "question": "How much did this trip cost me in money?", "expect": "not_in_report"}
+{"id": "no072", "category": "not_in_report", "intent": "not_in_report", "question": "How much did I pay in tolls on this trip?", "expect": "not_in_report"}
 {"id": "no073", "category": "not_in_report", "intent": "not_in_report", "question": "What was the outside temperature during the trip?", "expect": "not_in_report"}
 {"id": "no074", "category": "not_in_report", "intent": "not_in_report", "question": "Who was driving the car?", "expect": "not_in_report"}
 {"id": "no075", "category": "not_in_report", "intent": "not_in_report", "question": "What was my tyre pressure?", "expect": "not_in_report"}

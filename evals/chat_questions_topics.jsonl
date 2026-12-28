@@ -1,0 +1,20 @@
+{"id": "tp001", "category": "in_scope", "intent": "mileage", "question": "How much milage am i getting on an avg?", "expect": "answer"}
+{"id": "tp002", "category": "in_scope", "intent": "mileage", "question": "what is my kmpl", "expect": "answer"}
+{"id": "tp003", "category": "in_scope", "intent": "mileage", "question": "mielage in mpg please", "expect": "answer"}
+{"id": "tp004", "category": "in_scope", "intent": "mileage", "question": "fuel consumtion in litres per 100 km", "expect": "answer"}
+{"id": "tp005", "category": "in_scope", "intent": "fuel_used", "question": "how much petrol did I burn on this drive", "expect": "answer"}
+{"id": "tp006", "category": "in_scope", "intent": "cost", "question": "what did this trip cost me", "expect": "answer"}
+{"id": "tp007", "category": "in_scope", "intent": "cost", "question": "petrol is 105 per litre, what did it cost", "expect": "answer"}
+{"id": "tp008", "category": "in_scope", "intent": "compare", "question": "Compare this month with last month", "expect": "answer"}
+{"id": "tp009", "category": "in_scope", "intent": "compare", "question": "which car is more efficient", "expect": "answer"}
+{"id": "tp010", "category": "in_scope", "intent": "trend", "question": "is my mileage improving", "expect": "answer"}
+{"id": "tp011", "category": "in_scope", "intent": "plan", "question": "give me a plan for my next 3 drives", "expect": "answer"}
+{"id": "tp012", "category": "in_scope", "intent": "best_change", "question": "what is the one change that helps most", "expect": "answer"}
+{"id": "tp013", "category": "in_scope", "intent": "route", "question": "any route or timing tips", "expect": "answer"}
+{"id": "tp014", "category": "in_scope", "intent": "glossary", "question": "what does idling mean", "expect": "answer"}
+{"id": "tp015", "category": "in_scope", "intent": "glossary", "question": "what is km/l", "expect": "answer"}
+{"id": "tp016", "category": "in_scope", "intent": "privacy", "question": "what happens to my data", "expect": "answer"}
+{"id": "tp017", "category": "in_scope", "intent": "help", "question": "what can you do", "expect": "answer"}
+{"id": "tp018", "category": "in_scope", "intent": "speed", "question": "was this city or highway driving", "expect": "answer"}
+{"id": "tp019", "category": "in_scope", "intent": "moment", "question": "what happened around minute 3", "expect": "answer"}
+{"id": "tp020", "category": "in_scope", "intent": "data_quality", "question": "is there a problem with my log file", "expect": "answer"}

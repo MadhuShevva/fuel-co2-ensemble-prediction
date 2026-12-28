@@ -131,3 +131,44 @@ def test_the_bundled_sample_was_made_by_the_served_models(models):
     assert m.exists(), "backend/sample is missing: python scripts/build_sample.py --data-dir Dataset/Data"
     made = json.loads(m.read_text())["model_manifest"]
     assert made["estimate"] == models.model_version("co2", "estimate") and made["forecast"] == models.model_version("co2", "forecast")
+
+
+# --- mileage across the person's drives, follow-up chips, "around minute N" -------------------------------------------
+
+def _two_drives(client, vehicle):
+    ids = []
+    for seed in (40, 41):
+        r = upload(client, vehicle["id"], csv_bytes(seed=seed))
+        u = client.get(f"/api/v1/uploads/{r.json()['upload_id']}", headers=A).json()
+        ids.append(u["report_ids"][0])
+    return ids
+
+
+def test_mileage_uses_all_the_uploaded_drives_and_offers_follow_ups(client, vehicle):
+    rid = _two_drives(client, vehicle)[0]
+    r = client.post("/api/v1/chat", json={"report_id": rid, "question": "how much milage am i getting on an avg"}, headers=A).json()
+    assert r["source"] == "rules" and "I can only help" not in r["answer"]
+    assert "Across all 2 of your drives" in r["answer"] and "km per litre" in r["answer"]
+    assert 1 <= len(r["suggestions"]) <= 3 and r["ungrounded"] == []
+    assert "Swift" not in r["answer"] or vehicle["name"] in r["answer"]
+    t = client.post("/api/v1/chat", json={"report_id": rid, "question": "is my mileage improving"}, headers=A).json()
+    assert "Best drive" in t["answer"]
+
+
+def test_cost_needs_a_price_then_remembers_it(client, report):
+    a = client.post("/api/v1/chat", json={"report_id": report["rid"], "question": "what did this trip cost me"}, headers=A).json()
+    assert "What do you pay for a litre" in a["answer"]
+    b = client.post("/api/v1/chat", json={"report_id": report["rid"], "question": "petrol is 100 per litre"}, headers=A).json()
+    assert "At 100 per litre" in b["answer"]
+
+
+def test_a_minute_in_the_question_is_turned_into_the_explained_moment(client, report):
+    r = client.post("/api/v1/chat", json={"report_id": report["rid"], "question": "what happened around minute 1"}, headers=A).json()
+    assert r["source"] == "rules" and "grams per second" in r["answer"]
+    far = client.post("/api/v1/chat", json={"report_id": report["rid"], "question": "what happened around minute 900"}, headers=A).json()
+    assert "could not find that moment" in far["answer"]
+
+
+def test_the_public_sample_chat_answers_mileage_too(sample_client):
+    r = sample_client.post("/api/v1/sample/chat", json={"question": "mielage?"})
+    assert r.status_code == 200 and "km per litre" in r.json()["answer"] and r.json()["suggestions"]

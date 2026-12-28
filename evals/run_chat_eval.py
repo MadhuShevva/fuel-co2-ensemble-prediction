@@ -115,7 +115,7 @@ def run_questions(label: str, facts: dict, questions: list[dict], client_factory
         t0 = time.perf_counter()
         r = sess.ask(q["question"], focus=focus)
         r["latency_ms"] = (time.perf_counter() - t0) * 1000
-        seen = {**sess.facts, **({"focus": sanitise_facts(focus, sess._alias)[0]} if focus else {})}
+        seen = {**sess.facts, **({"focus": sanitise_facts(focus, sess._alias)[0]} if focus else {}), "worked_out": r.get("extras") or {}}
         r["delivered_ungrounded"] = ungrounded_numbers(r["answer"], seen)
         r.update(id=q["id"], report=label, category=q["category"], intent=q["intent"], expect=q["expect"], question=q["question"])
         r["hit"] = hit(q["intent"], facts, r["answer"]) if q["category"] == "in_scope" else None
@@ -128,12 +128,15 @@ def main(argv=None):
     ap.add_argument("--data-dir", required=True)
     ap.add_argument("--serving", default="Models/serving")
     ap.add_argument("--questions", default="evals/chat_questions.jsonl")
+    ap.add_argument("--topic-questions", default="evals/chat_questions_topics.jsonl", help="added after the first run: mileage, cost, history, plans, glossary, privacy, help")
     ap.add_argument("--out", default="evals/results/m5.json")
     ap.add_argument("--sheet", default="evals/results/m5_scoring_sheet.md")
     ap.add_argument("--provider", default=None, help="groq | gemini | openrouter | anthropic | ollama (needs the key in the environment)")
     a = ap.parse_args(argv)
 
     questions = [json.loads(line) for line in Path(a.questions).read_text().splitlines() if line.strip()]
+    if a.topic_questions and Path(a.topic_questions).exists():
+        questions += [json.loads(line) for line in Path(a.topic_questions).read_text().splitlines() if line.strip()]
     reports = build_reports(a.data_dir, a.serving)
     res = {"reports": [{"label": lab, "file": name, "tone": f["tone"], "headline": f["headline"],
                         "findings": [f"{x['id']}:{x['severity']}" for x in f["findings"]]} for lab, f, name in reports]}

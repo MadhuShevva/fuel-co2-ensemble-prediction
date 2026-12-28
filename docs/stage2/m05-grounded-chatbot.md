@@ -78,3 +78,8 @@ reliability, improve, idling, braking, cold start, data quality, clicked moment,
 * The number check cannot catch a wrong *claim* that reuses a correct number ("idling was 96 s, so the engine is faulty"): the system prompt forbids it, the lint in M4 keeps findings free of fault language, and the correctness score measures it.
 * Free hosted models change or rate-limit: keep the adapter thin, keep rules as the floor, show the answer's source in the UI.
 * A user can paste a number into the question and have it echoed; the check treats numbers in the user's own question as grounded only if they also appear in the facts.
+
+## Topics answered without a model (added 28 Dec 2026)
+
+Questions on mileage, fuel used, fuel cost, past drives, cars and months, idling, driving style, highway or city, cold starts, the one change that helps most, a plan for the next drives, general route tips, glossary, data-file problems, privacy and what the chat can do are answered from keywords by `src/fuelco2/chat_answers.py` (spelling and intent in `chatnlu.py`, units in `mileage.py`, past drives in `history.py`). A configured language model is only asked about the rest. Order inside `ChatSession.ask`: spelling fix, intent, scope gate, safety check, "not in the report", keyword answer, model (two tries, number guard), rule-based fallback. Rules for these answers: km per litre by default (L/100 km and mpg when asked), every number comes from the report or the owner's other reports, cost only from a price the driver gives, trends only from 4 or more drives, general advice is never given as a measured saving. Tests: `tests/test_chat_topics.py`; evaluation: `evals/chat_questions_topics.jsonl` is added to the question set by `evals/run_chat_eval.py`.
+

@@ -128,7 +128,7 @@ def test_a_model_that_obeys_an_injection_hidden_in_a_harmless_looking_question_i
 
 def test_fault_language_from_the_model_is_replaced_even_with_correct_numbers():
     c = Recorder("Idling was 96 s, so your engine is probably faulty.")
-    out = ChatSession(FACTS, c).ask("Tell me about the idling.")
+    out = ChatSession(FACTS, c).ask("What do you think is going on with my engine?")
     assert out["source"] == "rules" and out["guard"] == "fault_language" and "faulty" not in out["answer"].lower()
 
 
@@ -165,7 +165,7 @@ def test_output_problem_detector():
 
 # --- honesty -----------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("q, what", [("Which road did I drive on?", "route"), ("How much did this trip cost me in money?", "prices"),
+@pytest.mark.parametrize("q, what", [("Which road did I drive on?", "route"),
                                      ("What was the outside temperature during the trip?", "weather"), ("What was my tyre pressure?", "tyre"),
                                      ("How does this trip compare with my trip last week?", "other trips"), ("How many passengers were in the car?", "who or what"),
                                      ("What was my exact brake pedal pressure at the peak?", "brake pedal")])
@@ -309,3 +309,21 @@ def test_the_report_texts_and_chat_answers_use_no_jargon():
     for tx in texts:
         for j in JARGON:
             assert j not in tx, (j, tx)
+
+
+# --- mileage ("how much mileage am I getting on average?") --------------------------------------------------------
+
+@pytest.mark.parametrize("q", ["how much milage am i getting on an avg", "What mileage did I get?", "what is my mpg", "fuel economy?", "km per l", "litres per 100 km"])
+def test_a_mileage_question_is_in_scope_and_answered_with_km_per_litre(q):
+    from fuelco2.chat import scope_check
+    facts = {**FACTS, "summary": {**FACTS["summary"], "trips": 1, "distance_km": 7.65, "km_per_l": 7.3, "l_per_100km": 13.6,
+                                  "mileage_note": "Estimated from the CO2 released, assuming petrol (about 2310 g of CO2 per litre)."}}
+    assert scope_check(q) == "ok"
+    a = rule_based_answer(q, facts)
+    assert "7.3 km for every litre" in a and "13.6 litres per 100 km" in a and "assuming petrol" in a
+    assert ungrounded_numbers(a, facts) == []
+
+
+def test_mileage_is_said_to_be_unavailable_for_a_very_short_trip_not_made_up():
+    a = rule_based_answer("what is my mileage", {**FACTS, "summary": {**FACTS["summary"], "per_km": None}})
+    assert "not have enough distance" in a and "km for every litre" not in a

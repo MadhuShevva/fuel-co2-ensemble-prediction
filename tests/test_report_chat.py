@@ -111,7 +111,7 @@ def test_session_never_calls_the_llm_for_off_topic_or_greetings():
 
 
 def test_session_maps_model_out_of_scope_marker():
-    out = ChatSession(FACTS, _Fixed("OUT_OF_SCOPE")).ask("Why was fuel use high?")
+    out = ChatSession(FACTS, _Fixed("OUT_OF_SCOPE")).ask("Why is this so high?")
     assert out["source"] == "off_topic" and out["answer"] == OUT_OF_SCOPE_REPLY
 
 

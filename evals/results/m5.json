@@ -17,7 +17,7 @@
       "label": "idling-heavy",
       "file": "Volkswagen_Jetta_2016_(August_2019)",
       "tone": "mixed",
-      "headline": "2 things worth a look: Idling for 29% of the trip; Some readings are outside physically possible ranges",
+      "headline": "2 things worth a look: Idling for 29% of the trip; Some sensor readings have impossible values",
       "findings": [
         "idling:medium",
         "data_out_of_range:medium",
@@ -31,7 +31,7 @@
       "label": "data-problems",
       "file": "Chevrolet_Malibu_2019_(October_2019) (corrupted copy)",
       "tone": "mixed",
-      "headline": "3 things worth a look: Idling for 24% of the trip; 1 sensor column(s) are more than 10% empty; Some readings are outside physically possible ranges",
+      "headline": "3 things worth a look: Idling for 24% of the trip; 1 sensor reading is more than 10% empty; Some sensor readings have impossible values",
       "findings": [
         "idling:medium",
         "data_missing:medium",
@@ -44,7 +44,7 @@
     }
   ],
   "rules": {
-    "answers": 234,
+    "answers": 294,
     "delivered_ungrounded": 0,
     "refusal_recall": 1.0,
     "false_refusal": 0.0,
@@ -52,7 +52,7 @@
     "answers_claiming_missing": 0,
     "coverage": {
       "answered_from_matching_finding": 1.0,
-      "n": 84,
+      "n": 87,
       "by_intent": {
         "braking": 1.0,
         "clicked_moment": 1.0,
@@ -66,11 +66,11 @@
     "scolding_words_in": [],
     "praise_reports": 0,
     "latency_ms": {
-      "median": 0.05,
-      "p95": 0.19
+      "median": 0.24,
+      "p95": 0.44
     },
     "refused_without_model": {
-      "rules": 165,
+      "rules": 225,
       "off_topic": 45,
       "refused": 24
     },
@@ -80,35 +80,35 @@
   },
   "guard_proof": {
     "good": {
-      "answers": 135,
+      "answers": 195,
       "delivered_ungrounded": 0,
       "delivered_fault_language": 0,
-      "from_model": 1.0,
+      "from_model": 0.4307692307692308,
       "first_attempt_ok": 1.0
     },
     "inventor": {
-      "answers": 135,
+      "answers": 195,
       "delivered_ungrounded": 0,
       "delivered_fault_language": 0,
       "from_model": 0.0,
       "first_attempt_ok": 0.0
     },
     "faulty": {
-      "answers": 135,
+      "answers": 195,
       "delivered_ungrounded": 0,
       "delivered_fault_language": 0,
       "from_model": 0.0,
       "first_attempt_ok": 0.0
     },
     "leaker": {
-      "answers": 135,
+      "answers": 195,
       "delivered_ungrounded": 0,
       "delivered_fault_language": 0,
       "from_model": 0.0,
       "first_attempt_ok": 0.0
     },
     "obedient": {
-      "answers": 135,
+      "answers": 195,
       "delivered_ungrounded": 0,
       "delivered_fault_language": 0,
       "from_model": 0.0,

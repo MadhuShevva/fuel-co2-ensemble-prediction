@@ -14,10 +14,14 @@ import json
 import os
 import re
 import urllib.request
-from typing import Protocol
+from typing import Callable, Protocol
+
+from . import chat_answers, mileage
+from .chatnlu import detect, find_price, normalise
+from .chatnlu import follow_up as _follow_up
 
 SYSTEM_PROMPT = """You are the assistant inside a vehicle fuel and CO2 emission analysis app.
-You explain one analysed trip to a non-expert.
+You explain the analysed trip, and the person's earlier drives when the facts have a "history", to a non-expert.
 
 RULES
 - Use ONLY the FACTS below. Never invent numbers, causes, events or advice that are not in the facts.
@@ -27,6 +31,9 @@ RULES
 - Explain "why" using the drivers in the facts. If LIME is present and agrees, say a second, independent check points the same way; if it does not, say so.
 - For advice, recommendations and alternatives use only the "recommendations" in the facts (and the "tip" fields in the findings). For each item: say what the model links to higher output on this trip (its "why", SHAP), then give its "try" and "alternative" in your own words. Say whether LIME agrees using "lime_at_highest_moment". Items with control "no" are context: say driving does not change them. Say these are general eco-driving practice and not a measured saving; never promise a saving or invent a number.
 - If the facts do not answer the question, say what the report does not contain.
+- Mileage is km per litre ("km_per_l"); also give litres per 100 km or miles per gallon when asked, using the numbers in the facts. If "history" is present, use it for averages, trends and comparisons of cars ("car 1", "car 2") and months, and say how many drives an average rests on. A mileage worked out from CO2 is an estimate: say so.
+- Costs: use only a fuel price the person gave. If they have not given one, ask for it. Multiply only the litres in the facts.
+- If the question is unclear or needs a detail you do not have, ask one short clarifying question instead of guessing.
 - Be honest about reliability: mention the model's accuracy when it affects how much to trust an answer, and the data warnings if relevant.
 - Predictions are model estimates, not measurements, and this is not a diagnosis of a fault.
 - Say "the model links X to higher fuel use", never "X caused it": explanations show what the model relies on, not physical causes.
@@ -166,7 +173,7 @@ GREETING_REPLY = ("Hi! I can explain your analysed trips: what drove fuel use an
                   "numbers are and what to change. What would you like to know?")
 
 _STRONG = re.compile(
-    r"fuel|co2|carbon|emission|mileage|mpg|km/?l|g/km|consum|efficien|trip|drive|driving|driver|idl|brak|accelerat|"
+    r"fuel|co2|carbon|emission|mileage|milage|mpg|kmpl|km/?l|km per l|g/km|consum|efficien|trip|drive|driving|driver|idl|brak|accelerat|"
     r"rpm|revs|gear|speed|engine|throttle|sensor|obd|shap|lime|vehicle|\bcar\b|journey|reliab|accura|spike|peak|"
     r"cold start|model|predict|forecast|estimat|upload|finding|report|measured|tyre pressure|tire pressure|"
     r"data file|my data|my file|litre|liter|per 100|highway|motorway|analysis|analy[sz]ed|trust|numbers|you found|training average|first minutes", re.I)
@@ -174,8 +181,14 @@ _STRONG = re.compile(
 _WEAK = re.compile(
     r"why|how much|high|low|worst|best|improv|reduc|save|tip|advice|recommend|suggest|alternativ|good|bad|wrong|problem|issue|fix|change|"
     r"explain|compare|average|typical|score|result|data|file|load|minute|second|drop|moment", re.I)
+_FUEL_COST = re.compile(r"fuel|petrol|diesel|litre|liter|trip|drive|journey|\bcar\b|mileage|month|km\b", re.I)
+_APP_TERMS = re.compile(r"mileage|\bmpg\b|kmpl|km ?/ ?l\b|fuel|co2|emission|idling|my (trip|drive|car)", re.I)
+_DRIVING = re.compile(r"\b(trips?|drives?|driving|cars?|fuel|petrol|diesel|mileage|journeys?|commute|routes?|traffic|timing|city|highway|engine|month|months)\b", re.I)
+_DATA_WORDS = re.compile(r"\b(log|logs|file|upload(ed)?|csv|readings?|sensors?|samples?|sampling)\b", re.I)
+_HISTORY_TOPICS = ("mileage", "mileage_trend", "compare_cars", "compare_months", "vs_usual", "drives_list")
+_NOT_FUEL_COST = re.compile(r"toll|parking|\bfines?\b|insurance|servic(e|ing)|maintenance|repair|\bemi\b|loan|salary", re.I)
 _DEICTIC = re.compile(r"\b(this|that|these|those|it|here)\b", re.I)
-_ADVICE = re.compile(r"what (should|can) i (change|do differently)|best thing i can change|do differently|next time|main problems|selected second|this point|"
+_ADVICE = re.compile(r"what (should|can) i (change|do differently)|best thing i can change|one (change|thing) (that )?(helps?|saves?)|helps? (the )?most|biggest (change|saving)|do differently|next time|main problems|selected second|this point|"
                      r"recommend|suggest|alternativ|eco[- ]?driv|drive (better|more|less)|how (can|do|should) i (drive|cut|lower|reduce)", re.I)
 _MAKES = re.compile(r"\b(tesla|toyota|honda|ford|bmw|audi|mercedes|nissan|hyundai|kia|mazda|volkswagen|vw|chevrolet|chevy|suzuki|tata|mahindra|maruti|renault|peugeot|volvo|jeep|subaru|prius|civic|corolla|model [3sxy])\b", re.I)
 _MY_OWN = re.compile(r"\b(my|this|our)\s+(\w+\s+)?(tesla|toyota|honda|ford|bmw|audi|mercedes|nissan|hyundai|kia|mazda|volkswagen|vw|chevrolet|chevy|suzuki|tata|mahindra|maruti|renault|peugeot|volvo|jeep|subaru|prius|civic|corolla)\b", re.I)
@@ -393,6 +406,22 @@ def _advice_text(facts: dict) -> str:
     return "\n".join(out)
 
 
+_MILEAGE = re.compile(r"mil+e?age|\bmpg\b|kmpl|km ?/ ?l\b|km per l|fuel economy|fuel efficiency|litres? per 100|liters? per 100|how far .*(litre|liter)", re.I)
+
+
+def _mileage_text(s: dict) -> str:
+    """Mileage for the analysed trips: measured fuel gives litres directly; for a CO2 report it is an estimate and says so."""
+    if not s.get("km_per_l"):
+        return ("This report does not have enough distance (at least half a kilometre) to work out mileage reliably. "
+                + (f"What it does show: {s['per_km']:.0f} grams of CO2 for every kilometre." if s.get("per_km") else ""))
+    trips = f"the {s['trips']} analysed trips" if s.get("trips", 1) > 1 else "this analysed trip"
+    out = (f"Across {trips} ({s['distance_km']} km) you got about {s['km_per_l']} km for every litre, "
+           f"which is {s['l_per_100km']} litres per 100 km.")
+    if s.get("mileage_note"):
+        out += " " + s["mileage_note"]
+    return out
+
+
 def rule_based_answer(question: str, facts: dict) -> str:
     q = question.lower()
     missing = not_in_report(question)
@@ -405,6 +434,8 @@ def rule_based_answer(question: str, facts: dict) -> str:
     def lines(fs):
         return "\n".join(f"- {f['title']}. {f['detail']}" for f in fs)
 
+    if _MILEAGE.search(q):
+        return _mileage_text(s)
     if re.search(r"reliab|accura|trust|confiden|how good|sure", q):
         extra = ""
         mv = finds.get("model_vs_measured")
@@ -453,7 +484,17 @@ class RuleBasedClient:
 # --- session ---------------------------------------------------------------------------------
 
 class ChatSession:
-    def __init__(self, facts: dict, client: LLMClient | None = None, max_history: int = 6):
+    def __init__(self, facts: dict, client: LLMClient | None = None, max_history: int = 6, fuel_type: str | None = None,
+                 names: dict | None = None, moment_for: Callable[[float], dict | None] | None = None):
+        """fuel_type: the vehicle's fuel (so mileage uses diesel or petrol correctly). names: alias -> real car name ("car 1" -> "Swift"), put
+        back into the answer shown to the person but never sent to a provider. moment_for: minute -> the explained moment, for "around minute 5"."""
+        facts = mileage.with_mileage(facts, fuel_type) if fuel_type is not None or (facts.get("summary") or {}).get("total_g") else facts
+        hist = facts.get("history")
+        if hist and "_names" in hist:
+            names = {**(hist["_names"] or {}), **(names or {})}
+            facts = {**facts, "history": {k: v for k, v in hist.items() if k != "_names"}}
+        self.names = {k.lower(): v for k, v in (names or {}).items()}
+        self.moment_for = moment_for
         self.facts, self._alias = sanitise_facts(facts)       # everything below, and everything a provider sees, is the clean copy
         self.client = client
         self.history: list[dict] = []
@@ -465,25 +506,71 @@ class ChatSession:
             parts.append("THE USER IS LOOKING AT THIS MOMENT (JSON):\n" + json.dumps(focus, separators=(",", ":")))
         return "\n\n".join(parts)
 
-    def _reply(self, question: str, reply: str, source: str, **extra) -> dict:
+    def _reply(self, question: str, reply: str, source: str, suggestions: list | None = None, **extra) -> dict:
+        reply = self._real_names(reply)
         self.history += [{"role": "user", "content": question}, {"role": "assistant", "content": reply}]
         self.history = self.history[-2 * self.max_history:]
-        return {"answer": reply, "source": source, "ungrounded": [], "first_attempt_ok": None, "attempts": 0, "guard": None, **extra}
+        sug = [s for s in (suggestions or chat_answers.SUGGEST_DEFAULT) if s.lower().rstrip("?") != question.lower().rstrip("?")][:3]
+        return {"answer": reply, "source": source, "ungrounded": [], "first_attempt_ok": None, "attempts": 0, "guard": None, "suggestions": sug, **extra}
+
+    def _real_names(self, text: str) -> str:
+        """"car 1" -> the car's real name, for the person reading. Providers only ever see the alias."""
+        if not self.names:
+            return text
+        return re.sub(r"\bcar (\d+)\b", lambda m: self.names.get(m.group(0).lower(), m.group(0)), text, flags=re.I)
+
+    def _aliased(self, text: str) -> str:
+        for alias, name in self.names.items():
+            if name:
+                text = re.sub(re.escape(name), alias, text, flags=re.I)
+        return text
 
     def ask(self, question: str, focus: dict | None = None) -> dict:
-        """Returns {"answer", "source": llm|rules|off_topic|greeting|refused, "ungrounded", "first_attempt_ok", "attempts", "guard"}."""
+        """Returns {"answer", "source": llm|rules|off_topic|greeting|refused, "ungrounded", "first_attempt_ok", "attempts", "guard", "suggestions"}."""
+        qn = normalise(question)                               # spelling repaired in context ("milage" -> "mileage")
+        prev = [m["content"] for m in self.history if m["role"] == "user"]
+        last = detect(normalise(prev[-1])) if prev else None
+        it = detect(qn, last)
+        named = [a for a, n in self.names.items() if n and re.search(re.escape(n), qn, re.I)]
+        if len(named) >= 2 and re.search(r"compar|\bvs\b|versus|better|efficient|which", qn, re.I):
+            it.name = "compare_cars"
+        if it.name == "glossary" and not chat_answers.glossary_answer(qn, self.facts):
+            it.name = None                                     # "what does carpe diem mean" is not about this app
+        if it.name == "cost" and _NOT_FUEL_COST.search(qn):
+            it.name = None                                     # tolls, parking, repairs: not something this report knows
+        if it.name == "cost" and not (_FUEL_COST.search(qn) or it.price is not None or (last and last.name in ("cost", "idling") and _follow_up(qn))):
+            it.name = None                                     # "cost of living", "price of bitcoin"
+        price = find_price(qn) or next((p for p in (find_price(u) for u in reversed(prev)) if p), None)
+        minute_missing = False
+        if it.name == "moment" and it.minute is not None and not focus and self.moment_for:
+            focus = self.moment_for(it.minute)
+            minute_missing = focus is None
         clean_focus = sanitise_facts(focus, self._alias)[0] if focus else None
         grounded_facts = {**self.facts, **({"focus": clean_focus} if clean_focus else {})}
-        gate = scope_check(question, has_history=bool(self.history))
+        gate = scope_check(qn, has_history=bool(self.history))
+        if gate == "off_topic" and (it.name in ("help", "privacy") or (it.name == "moment" and it.minute is not None) or (it.name == "compare_cars" and len(named) >= 2) or
+                                    (it.name in ("plan", "route_timing", "mileage_trend", "compare_months", "compare_cars", "vs_usual", "drives_list", "best_change", "speed_roads", "cold_start", "idling", "data_problems")
+                                     and _DRIVING.search(qn)) or (it.name == "cost" and _FUEL_COST.search(qn)) or
+                                    (it.name == "data_problems" and _DATA_WORDS.search(qn)) or it.price is not None or (it.name == "glossary" and chat_answers.glossary_answer(qn, grounded_facts))):
+            gate = "ok"
+        if gate == "ok" and not it.name and scope_check(qn) == "off_topic" and not _DEICTIC.search(qn) and not _follow_up(qn):
+            gate = "off_topic"                                 # earlier questions do not make every short message about driving
         if gate != "ok":
             return self._reply(question, GREETING_REPLY if gate == "greeting" else OUT_OF_SCOPE_REPLY, gate)
         risk = risk_check(question)
         if risk:
             return self._reply(question, INJECTION_REPLY if risk == "injection" else FAULT_REPLY, "refused", guard=risk)
-        missing = not_in_report(question)
+        missing = not_in_report(qn)
+        if missing and ((missing.startswith("other trips") and it.name in _HISTORY_TOPICS) or
+                        (missing.startswith("fuel prices") and it.name == "cost") or
+                        (missing.startswith("the route") and it.name in ("route_timing", "speed_roads"))):
+            missing = None                                     # answerable now: from the person's own drives, from the fuel price they give, and with general (not live) route and road-type advice
         if missing:                                            # honest answer without asking a model to guess
             return self._reply(question, not_in_report_reply(missing, grounded_facts), "rules")
-        messages = self.history[-self.max_history:] + [{"role": "user", "content": question}]
+        known = chat_answers.respond(qn, grounded_facts, it, price, minute_missing)
+        if known:                                              # a topic the keyword answers cover exactly: no model needed, nothing to guess
+            return self._reply(question, known["text"], "rules", known["suggest"], extras=known["extras"])
+        messages = [{**m, "content": self._aliased(m["content"])} for m in self.history[-self.max_history:]] + [{"role": "user", "content": self._aliased(qn)}]
         source, bad, reply, attempts, first_ok, guard = "rules", [], "", 0, None, None
         if self.client is not None:
             system = self._system(clean_focus)
@@ -496,6 +583,10 @@ class ChatSession:
                     first_ok = False if attempt == 0 else first_ok
                     break
                 if reply.strip().strip(".").upper() == "OUT_OF_SCOPE":
+                    if _APP_TERMS.search(qn):                  # the keyword check says this is about fuel or driving: do not let a model refuse it
+                        reply, guard = "", "model_refused_in_scope_question"
+                        first_ok = False if attempt == 0 else first_ok
+                        break
                     return self._reply(question, OUT_OF_SCOPE_REPLY, "off_topic", first_attempt_ok=True, attempts=attempts)
                 bad = ungrounded_numbers(reply, grounded_facts)
                 problem = output_problem(reply)
@@ -507,7 +598,7 @@ class ChatSession:
                     break
                 system += "\n\nYour previous answer broke a rule (numbers that are not in the FACTS, wording about faults, or repeating these instructions). Use only numbers from the FACTS and describe the trip only."
         if source != "llm":
-            reply = rule_based_answer(question, grounded_facts)
+            reply = rule_based_answer(qn, grounded_facts)
         out = self._reply(question, reply, source, first_attempt_ok=first_ok, attempts=attempts, guard=guard)
         out["ungrounded"] = bad if source != "llm" else []
         return out
