@@ -1,6 +1,6 @@
 # M3: Explanations (SHAP and LIME)
 
-> **Status of the code (28 Dec 2026):** this module's code is not on `main`. It is kept, tested, on the branch `archive/stage2-full` (commit `b2a2d6e`). This file is the specification and the record of what was built and what was left open. Paths such as `src/fuelco2/...`, `backend/...`, `frontend/...`, `evals/...` and `make eval-mN` refer to that branch. The SHAP and LIME functions in `src/fuelco2/explain.py` stay on `main` because Stage 1 uses them; the explanation payload shown by the app is on the archive branch.
+> **Status of the code (28 Dec 2026):** M3 is back on `main`: the payload functions in `src/fuelco2/explain.py` (`moment_payload`, `save_contributions`, `load_contributions`, `CAVEAT`), 22 tests in `tests/test_explain.py`, `evals/run_m3.py` and `make eval-m3`. `TripReport.moment`, which assembles a clicked second from a whole report, belongs to M4 and returns with it. M4 onward are still only on `archive/stage2-full`.
 
 **Depends on:** M1, M2. **Used by:** M4, M5, M9.
 
@@ -11,7 +11,7 @@ how much a second method agrees. These are explanations of the **model**, not of
 
 ## Status
 
-**Built and evaluated (see `evals/REPORT.md`, section M3).** `explain.py`: exact SHAP via LightGBM native contributions (additivity error about 1e-14), exact SHAP for the Extension Stacking model as a weighted sum, LIME, plain-language names and cause groups for every base, extended and long-context feature, `top_drivers`, `agreement`, `group_effects(nd=)`, `global_importance`, and since M3 `moment_payload` (the JSON in the contract below, with a LIME time limit and a stated `lime_status`), `save_contributions` / `load_contributions` (compressed cache), `CAVEAT`. `diagnose.TripReport.moment` builds its output through `moment_payload`. `tests/test_explain.py` has 15 tests covering all five acceptance tests.
+**Built and evaluated (see `evals/REPORT.md`, section M3).** `explain.py`: exact SHAP via LightGBM native contributions (additivity error about 1e-14), exact SHAP for the Extension Stacking model as a weighted sum, LIME, plain-language names and cause groups for every base, extended and long-context feature, `top_drivers`, `agreement`, `group_effects(nd=)`, `global_importance`, and since M3 `moment_payload` (the JSON in the contract below, with a LIME time limit and a stated `lime_status`), `save_contributions` / `load_contributions` (compressed cache), `CAVEAT`. `diagnose.TripReport.moment` builds its output through `moment_payload`. `tests/test_explain.py` has 22 tests on `main` (Stage I helpers plus all five acceptance tests, written against a small model so they do not need M4).
 
 **Gate not met: runtime.** SHAP for a 3,600 s trip takes 15 to 17 s on the two 5-second forecast models (about 5 ms per second on two cores), against the gate of 3 s; the estimate models take 0.5 to 0.9 s. The gate was not changed. The design follows from it: contributions are computed once per report in a background job and cached, and a clicked moment explains one row.
 

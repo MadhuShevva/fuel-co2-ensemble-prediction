@@ -253,3 +253,16 @@ Workflow for every module: specification in `docs/stage2/` → build → unit te
 **Found on the way.** The distance gate is still not met and stays reported as not met. Integrating the speed signal differs from the GPS path by 0.4 % to 4.3 % and from the GPS Doppler speed integral by 0.7 % to 4.6 % on the five longest trips. The dataset has no odometer, so there is no better reference. The 1 % threshold was not loosened.
 
 **Not done.** `diagnose.py` still computes a few of its own numbers; that switch happens in M4 with its own gates.
+
+
+## Stage II: M3 explanations restored to main (28 Dec 2026)
+
+**Change.** Restored the Stage II additions to `src/fuelco2/explain.py` (the moment payload with a LIME time limit and a stated `lime_status`, the compressed contribution cache, the caveat text), `evals/run_m3.py` and `evals/results/m3.json`. Added `make eval-m3`. Rewrote the archived tests so that they build a small LightGBM from the synthetic frame instead of calling `diagnose.analyze`; the Stage I tests of the same file are kept.
+
+**Why.** One module at a time on `main`. The archived tests needed M4 (`analyze`, `TripReport.moment`), which would have pulled a later module in. Everything the tests check is about functions that M3 owns.
+
+**Check.** 22 explanation tests pass, the whole suite passes. The evaluation was re-run on the four serving bundles and every statistic equals the archived run: additivity error under 1e-12, every feature named and grouped, group effects sum exactly, LIME for one moment takes 0.07 to 0.13 s. SHAP and LIME agree on 41 % to 54 % of the top eight features, and 62 % to 68 % of LIME fits are weak (local R2 under 0.3), so the app must call LIME a weak second opinion. The top-3 cause groups of a trip stay within one place when 20 % of the seconds are dropped (99.5 % to 100 % of 200 resamples).
+
+**Found on the way.** The runtime gate is still not met and is left as it is: SHAP for a 3,600 s trip takes 0.5 to 0.6 s on the estimate models but 11 to 14 s on the two forecast models (limit 3 s). Computing once per report in a background job and caching it (the design already in the spec) is the answer; the gate was not loosened. The first run in this sandbox took 135 s for one forecast model on all 40,000 rows, which is the same cost, not a regression.
+
+**Not done.** Wording review of the feature descriptions with a non-expert reader (task 4 of the spec).
