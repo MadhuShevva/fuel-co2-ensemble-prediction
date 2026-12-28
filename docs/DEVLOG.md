@@ -279,3 +279,16 @@ Workflow for every module: specification in `docs/stage2/` → build → unit te
 **Found on the way.** Known issue kept visible: every high-severity excess-emission finding is on the hybrid, where the model under-estimates. The plausibility mark by a person (target 90 %) is still open: it needs your marks or your guide's, not a script's. The sheet is ready.
 
 **Not done.** The plausibility review above.
+
+
+## Stage II: M5 grounded chatbot restored to main (28 Dec 2026)
+
+**Change.** Restored `src/fuelco2/chat.py` (scope gate, risk check, number guard, honest "not in the report" answers, rule-based floor, adapters for hosted models), its two test files, the fixed question set `evals/chat_questions.jsonl` (written before any result), `evals/run_chat_eval.py`, the stored results and the scoring sheet. Added `make eval-m5`. `src/fuelco2/corpus.py` came along by mistake with the first checkout; it belongs to M8 (upload), so I removed it again. The chat test file lost its own copy of the model fixture, which now comes from `tests/conftest.py`.
+
+**Why.** One module at a time, each only with what it needs. M5 depends on M4 for the facts and nothing else.
+
+**Check.** 78 chat tests pass and the whole suite passes. The question set was run on three real reports with the rule-based floor (234 answers): zero delivered numbers that are not in the facts, refusal recall 100 %, false refusals 0 %, honesty on out-of-report questions 100 %, no scolding words. Scripted bad models (one that invents numbers, one that uses fault language, one that leaks the prompt, one that obeys an injection) delivered nothing bad in 135 answers each. The result equals the archived one apart from timing.
+
+**Found on the way.** Not yet measured: the hosted model (needs a key in your own environment, never in chat) and the two-reader correctness score. Without them the gates for first-attempt guard failures, fallback rate under 25 %, correctness and latency of a hosted call are open. "Improve" questions are answered from a matching finding only 75 % of the time on the rule floor (all other intents 100 %).
+
+**Not done.** Hosted-model run; two-reader scoring (`evals/results/m5_scoring_sheet.md`).
