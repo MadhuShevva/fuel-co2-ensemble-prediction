@@ -1,0 +1,2570 @@
+{
+ "bases": [
+  {
+   "name": "Chevrolet_Malibu_2019_(October_2019)",
+   "class": "Class I - ICEV",
+   "rows": 1500
+  },
+  {
+   "name": "Nissan_Micra_2019_(November_2019)",
+   "class": "Class I - ICEV",
+   "rows": 1500
+  },
+  {
+   "name": "Volkswagen_Jetta_2016_(August_2019)",
+   "class": "Class I - ICEV",
+   "rows": 1500
+  }
+ ],
+ "gates": {
+  "corpus": true,
+  "repair_fidelity": true,
+  "fuzzing": true,
+  "throughput": true,
+  "security": true
+ },
+ "corpus": {
+  "n_files": 135,
+  "n_kinds": 45,
+  "failed": [],
+  "crashes": [],
+  "refused": 69,
+  "repaired": 66,
+  "by_group": {
+   "columns": {
+    "files": 21,
+    "ok": 21
+   },
+   "file": {
+    "files": 33,
+    "ok": 33
+   },
+   "gaps": {
+    "files": 9,
+    "ok": 9
+   },
+   "numbers": {
+    "files": 27,
+    "ok": 27
+   },
+   "time": {
+    "files": 27,
+    "ok": 27
+   },
+   "values": {
+    "files": 18,
+    "ok": 18
+   }
+  },
+  "slowest_s": 0.107,
+  "rows": [
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "empty_file",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "header_only",
+    "group": "file",
+    "expected": "refused",
+    "code": "too_few_rows",
+    "got": "refused",
+    "got_code": "too_few_rows",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.002
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "one_row",
+    "group": "file",
+    "expected": "refused",
+    "code": "too_few_rows",
+    "got": "refused",
+    "got_code": "too_few_rows",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.002
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "thirty_rows",
+    "group": "file",
+    "expected": "refused",
+    "code": "too_few_rows",
+    "got": "refused",
+    "got_code": "too_few_rows",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.002
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "png_image",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "zip_archive",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "prose_text",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "null_bytes",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "one_giant_line",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "larger_than_25_MB",
+    "group": "file",
+    "expected": "refused",
+    "code": "too_large",
+    "got": "refused",
+    "got_code": "too_large",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "more_than_200000_rows",
+    "group": "file",
+    "expected": "refused",
+    "code": "too_large",
+    "got": "refused",
+    "got_code": "too_large",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.003
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "no_speed_column",
+    "group": "columns",
+    "expected": "refused",
+    "code": "missing_columns",
+    "got": "refused",
+    "got_code": "missing_columns",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.009
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "no_engine_speed_column",
+    "group": "columns",
+    "expected": "refused",
+    "code": "missing_columns",
+    "got": "refused",
+    "got_code": "missing_columns",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.009
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "no_time_information",
+    "group": "columns",
+    "expected": "refused",
+    "code": "missing_columns",
+    "got": "refused",
+    "got_code": "missing_columns",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.008
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "unreadable_dates",
+    "group": "columns",
+    "expected": "refused",
+    "code": "missing_columns",
+    "got": "refused",
+    "got_code": "missing_columns",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.055
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "common_short_headers",
+    "group": "columns",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.039,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "elapsed_seconds_instead_of_clock",
+    "group": "columns",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.039,
+    "rows_out": 1500,
+    "warnings": [
+     "time_inferred"
+    ]
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "formula_in_a_column_name",
+    "group": "columns",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.04,
+    "rows_out": 1500,
+    "warnings": [
+     "non_numeric_cells"
+    ]
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "semicolons_and_decimal_comma",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.032,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "tab_separated",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.038,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "tab_and_decimal_comma",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.032,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "byte_order_mark",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.04,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "windows_1252_text",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.04,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "thousands_separators",
+    "group": "numbers",
+    "expected": "refused",
+    "code": "bad_numbers",
+    "got": "refused",
+    "got_code": "bad_numbers",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.015
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "speed_is_text",
+    "group": "numbers",
+    "expected": "refused",
+    "code": "bad_numbers",
+    "got": "refused",
+    "got_code": "bad_numbers",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.014
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "speed_column_empty",
+    "group": "numbers",
+    "expected": "refused",
+    "code": "bad_numbers",
+    "got": "refused",
+    "got_code": "bad_numbers",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.013
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "text_cells_in_an_optional_column",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.037,
+    "rows_out": 1500,
+    "warnings": [
+     "non_numeric_cells"
+    ]
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "one_reading_every_10_s",
+    "group": "time",
+    "expected": "refused",
+    "code": "bad_sampling_rate",
+    "got": "refused",
+    "got_code": "bad_sampling_rate",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.022
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "twenty_readings_per_second",
+    "group": "time",
+    "expected": "refused",
+    "code": "bad_sampling_rate",
+    "got": "refused",
+    "got_code": "bad_sampling_rate",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.107
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "five_readings_per_second",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.103,
+    "rows_out": 1500,
+    "warnings": [
+     "resampled"
+    ]
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "two_readings_per_second",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.055,
+    "rows_out": 1500,
+    "warnings": [
+     "resampled"
+    ]
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "one_reading_every_2_s",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.033,
+    "rows_out": 1499,
+    "warnings": [
+     "resampled_slow"
+    ]
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "one_reading_every_5_s",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.028,
+    "rows_out": 1496,
+    "warnings": [
+     "resampled_slow"
+    ]
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "rows_out_of_time_order",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.038,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "header_repeated_in_the_middle",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.04,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "duplicate_rows",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.039,
+    "rows_out": 1500,
+    "warnings": [
+     "duplicate_rows"
+    ]
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "some_negative_speeds",
+    "group": "values",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.038,
+    "rows_out": 1500,
+    "warnings": [
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "a_third_of_speeds_impossible",
+    "group": "values",
+    "expected": "refused",
+    "code": "too_many_out_of_range",
+    "got": "refused",
+    "got_code": "too_many_out_of_range",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.037
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "speed_in_miles_per_hour",
+    "group": "values",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.038,
+    "rows_out": 1500,
+    "warnings": [
+     "units_converted"
+    ]
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "never_moves",
+    "group": "values",
+    "expected": "refused",
+    "code": "no_movement",
+    "got": "refused",
+    "got_code": "no_movement",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.037
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "engine_speed_never_changes",
+    "group": "values",
+    "expected": "refused",
+    "code": "constant_signal",
+    "got": "refused",
+    "got_code": "constant_signal",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.036
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "air_flow_stuck",
+    "group": "values",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.036,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal"
+    ]
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "a_few_short_gaps",
+    "group": "gaps",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.039,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "one_gap_of_two_minutes",
+    "group": "gaps",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.037,
+    "rows_out": 1380,
+    "warnings": [
+     "long_gap"
+    ]
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "more_than_a_tenth_missing",
+    "group": "gaps",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.038,
+    "rows_out": 1500,
+    "warnings": [
+     "data_missing"
+    ]
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "empty_file",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "header_only",
+    "group": "file",
+    "expected": "refused",
+    "code": "too_few_rows",
+    "got": "refused",
+    "got_code": "too_few_rows",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.002
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "one_row",
+    "group": "file",
+    "expected": "refused",
+    "code": "too_few_rows",
+    "got": "refused",
+    "got_code": "too_few_rows",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.002
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "thirty_rows",
+    "group": "file",
+    "expected": "refused",
+    "code": "too_few_rows",
+    "got": "refused",
+    "got_code": "too_few_rows",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.002
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "png_image",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "zip_archive",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "prose_text",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "null_bytes",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "one_giant_line",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "larger_than_25_MB",
+    "group": "file",
+    "expected": "refused",
+    "code": "too_large",
+    "got": "refused",
+    "got_code": "too_large",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "more_than_200000_rows",
+    "group": "file",
+    "expected": "refused",
+    "code": "too_large",
+    "got": "refused",
+    "got_code": "too_large",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.003
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "no_speed_column",
+    "group": "columns",
+    "expected": "refused",
+    "code": "missing_columns",
+    "got": "refused",
+    "got_code": "missing_columns",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.009
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "no_engine_speed_column",
+    "group": "columns",
+    "expected": "refused",
+    "code": "missing_columns",
+    "got": "refused",
+    "got_code": "missing_columns",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.009
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "no_time_information",
+    "group": "columns",
+    "expected": "refused",
+    "code": "missing_columns",
+    "got": "refused",
+    "got_code": "missing_columns",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.008
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "unreadable_dates",
+    "group": "columns",
+    "expected": "refused",
+    "code": "missing_columns",
+    "got": "refused",
+    "got_code": "missing_columns",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.056
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "common_short_headers",
+    "group": "columns",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.039,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "elapsed_seconds_instead_of_clock",
+    "group": "columns",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.04,
+    "rows_out": 1500,
+    "warnings": [
+     "time_inferred"
+    ]
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "formula_in_a_column_name",
+    "group": "columns",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.04,
+    "rows_out": 1500,
+    "warnings": [
+     "non_numeric_cells"
+    ]
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "semicolons_and_decimal_comma",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.033,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "tab_separated",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.039,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "tab_and_decimal_comma",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.033,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "byte_order_mark",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.039,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "windows_1252_text",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.041,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "thousands_separators",
+    "group": "numbers",
+    "expected": "refused",
+    "code": "bad_numbers",
+    "got": "refused",
+    "got_code": "bad_numbers",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.015
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "speed_is_text",
+    "group": "numbers",
+    "expected": "refused",
+    "code": "bad_numbers",
+    "got": "refused",
+    "got_code": "bad_numbers",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.014
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "speed_column_empty",
+    "group": "numbers",
+    "expected": "refused",
+    "code": "bad_numbers",
+    "got": "refused",
+    "got_code": "bad_numbers",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.013
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "text_cells_in_an_optional_column",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.043,
+    "rows_out": 1500,
+    "warnings": [
+     "non_numeric_cells"
+    ]
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "one_reading_every_10_s",
+    "group": "time",
+    "expected": "refused",
+    "code": "bad_sampling_rate",
+    "got": "refused",
+    "got_code": "bad_sampling_rate",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.021
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "twenty_readings_per_second",
+    "group": "time",
+    "expected": "refused",
+    "code": "bad_sampling_rate",
+    "got": "refused",
+    "got_code": "bad_sampling_rate",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.105
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "five_readings_per_second",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.103,
+    "rows_out": 1500,
+    "warnings": [
+     "resampled"
+    ]
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "two_readings_per_second",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.056,
+    "rows_out": 1500,
+    "warnings": [
+     "resampled"
+    ]
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "one_reading_every_2_s",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.035,
+    "rows_out": 1499,
+    "warnings": [
+     "resampled_slow"
+    ]
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "one_reading_every_5_s",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.028,
+    "rows_out": 1496,
+    "warnings": [
+     "resampled_slow"
+    ]
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "rows_out_of_time_order",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.04,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "header_repeated_in_the_middle",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.041,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "duplicate_rows",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.04,
+    "rows_out": 1500,
+    "warnings": [
+     "duplicate_rows"
+    ]
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "some_negative_speeds",
+    "group": "values",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.039,
+    "rows_out": 1500,
+    "warnings": [
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "a_third_of_speeds_impossible",
+    "group": "values",
+    "expected": "refused",
+    "code": "too_many_out_of_range",
+    "got": "refused",
+    "got_code": "too_many_out_of_range",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.038
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "speed_in_miles_per_hour",
+    "group": "values",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.039,
+    "rows_out": 1500,
+    "warnings": [
+     "units_converted"
+    ]
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "never_moves",
+    "group": "values",
+    "expected": "refused",
+    "code": "no_movement",
+    "got": "refused",
+    "got_code": "no_movement",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.038
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "engine_speed_never_changes",
+    "group": "values",
+    "expected": "refused",
+    "code": "constant_signal",
+    "got": "refused",
+    "got_code": "constant_signal",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.037
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "air_flow_stuck",
+    "group": "values",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.038,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal"
+    ]
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "a_few_short_gaps",
+    "group": "gaps",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.04,
+    "rows_out": 1500,
+    "warnings": []
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "one_gap_of_two_minutes",
+    "group": "gaps",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.038,
+    "rows_out": 1380,
+    "warnings": [
+     "long_gap"
+    ]
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "more_than_a_tenth_missing",
+    "group": "gaps",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.04,
+    "rows_out": 1500,
+    "warnings": [
+     "data_missing"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "empty_file",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "header_only",
+    "group": "file",
+    "expected": "refused",
+    "code": "too_few_rows",
+    "got": "refused",
+    "got_code": "too_few_rows",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.002
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "one_row",
+    "group": "file",
+    "expected": "refused",
+    "code": "too_few_rows",
+    "got": "refused",
+    "got_code": "too_few_rows",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.002
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "thirty_rows",
+    "group": "file",
+    "expected": "refused",
+    "code": "too_few_rows",
+    "got": "refused",
+    "got_code": "too_few_rows",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.002
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "png_image",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "zip_archive",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "prose_text",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "null_bytes",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "one_giant_line",
+    "group": "file",
+    "expected": "refused",
+    "code": "not_csv",
+    "got": "refused",
+    "got_code": "not_csv",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "larger_than_25_MB",
+    "group": "file",
+    "expected": "refused",
+    "code": "too_large",
+    "got": "refused",
+    "got_code": "too_large",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.0
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "more_than_200000_rows",
+    "group": "file",
+    "expected": "refused",
+    "code": "too_large",
+    "got": "refused",
+    "got_code": "too_large",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.003
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "no_speed_column",
+    "group": "columns",
+    "expected": "refused",
+    "code": "missing_columns",
+    "got": "refused",
+    "got_code": "missing_columns",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.01
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "no_engine_speed_column",
+    "group": "columns",
+    "expected": "refused",
+    "code": "missing_columns",
+    "got": "refused",
+    "got_code": "missing_columns",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.009
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "no_time_information",
+    "group": "columns",
+    "expected": "refused",
+    "code": "missing_columns",
+    "got": "refused",
+    "got_code": "missing_columns",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.008
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "unreadable_dates",
+    "group": "columns",
+    "expected": "refused",
+    "code": "missing_columns",
+    "got": "refused",
+    "got_code": "missing_columns",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.056
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "common_short_headers",
+    "group": "columns",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.039,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "gap",
+     "long_gap",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "elapsed_seconds_instead_of_clock",
+    "group": "columns",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.04,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "time_inferred",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "formula_in_a_column_name",
+    "group": "columns",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.041,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "gap",
+     "long_gap",
+     "non_numeric_cells",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "semicolons_and_decimal_comma",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.034,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "gap",
+     "long_gap",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "tab_separated",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.04,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "gap",
+     "long_gap",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "tab_and_decimal_comma",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.033,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "gap",
+     "long_gap",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "byte_order_mark",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.039,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "gap",
+     "long_gap",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "windows_1252_text",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.042,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "gap",
+     "long_gap",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "thousands_separators",
+    "group": "numbers",
+    "expected": "refused",
+    "code": "bad_numbers",
+    "got": "refused",
+    "got_code": "bad_numbers",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.016
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "speed_is_text",
+    "group": "numbers",
+    "expected": "refused",
+    "code": "bad_numbers",
+    "got": "refused",
+    "got_code": "bad_numbers",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.015
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "speed_column_empty",
+    "group": "numbers",
+    "expected": "refused",
+    "code": "bad_numbers",
+    "got": "refused",
+    "got_code": "bad_numbers",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.014
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "text_cells_in_an_optional_column",
+    "group": "numbers",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.038,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "gap",
+     "long_gap",
+     "non_numeric_cells",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "one_reading_every_10_s",
+    "group": "time",
+    "expected": "refused",
+    "code": "bad_sampling_rate",
+    "got": "refused",
+    "got_code": "bad_sampling_rate",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.021
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "twenty_readings_per_second",
+    "group": "time",
+    "expected": "refused",
+    "code": "bad_sampling_rate",
+    "got": "refused",
+    "got_code": "bad_sampling_rate",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.105
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "five_readings_per_second",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.106,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "resampled",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "two_readings_per_second",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.057,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "resampled",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "one_reading_every_2_s",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.033,
+    "rows_out": 1499,
+    "warnings": [
+     "constant_signal",
+     "resampled_slow",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "one_reading_every_5_s",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.028,
+    "rows_out": 1496,
+    "warnings": [
+     "constant_signal",
+     "resampled_slow",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "rows_out_of_time_order",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.04,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "gap",
+     "long_gap",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "header_repeated_in_the_middle",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.04,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "gap",
+     "long_gap",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "duplicate_rows",
+    "group": "time",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.04,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "duplicate_rows",
+     "gap",
+     "long_gap",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "some_negative_speeds",
+    "group": "values",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.039,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "gap",
+     "long_gap",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "a_third_of_speeds_impossible",
+    "group": "values",
+    "expected": "refused",
+    "code": "too_many_out_of_range",
+    "got": "refused",
+    "got_code": "too_many_out_of_range",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.059
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "speed_in_miles_per_hour",
+    "group": "values",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.062,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "gap",
+     "long_gap",
+     "units_converted",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "never_moves",
+    "group": "values",
+    "expected": "refused",
+    "code": "no_movement",
+    "got": "refused",
+    "got_code": "no_movement",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.038
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "engine_speed_never_changes",
+    "group": "values",
+    "expected": "refused",
+    "code": "constant_signal",
+    "got": "refused",
+    "got_code": "constant_signal",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.037
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "air_flow_stuck",
+    "group": "values",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.038,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "gap",
+     "long_gap",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "a_few_short_gaps",
+    "group": "gaps",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.04,
+    "rows_out": 1500,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "gap",
+     "long_gap",
+     "values_out_of_range"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "one_gap_of_two_minutes",
+    "group": "gaps",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.038,
+    "rows_out": 1380,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "gap",
+     "long_gap",
+     "signal_unusable"
+    ]
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "more_than_a_tenth_missing",
+    "group": "gaps",
+    "expected": "repaired",
+    "code": "",
+    "got": "repaired",
+    "got_code": "",
+    "ok": true,
+    "failures": [],
+    "seconds": 0.039,
+    "rows_out": 1499,
+    "warnings": [
+     "constant_signal",
+     "data_missing",
+     "gap",
+     "long_gap",
+     "values_out_of_range"
+    ]
+   }
+  ]
+ },
+ "fidelity": {
+  "gate": 0.02,
+  "gated": [
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "common_short_headers",
+    "clean_g": 2406.8,
+    "repaired_g": 2406.8,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "semicolons_and_decimal_comma",
+    "clean_g": 2406.8,
+    "repaired_g": 2406.8,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "tab_separated",
+    "clean_g": 2406.8,
+    "repaired_g": 2406.8,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "tab_and_decimal_comma",
+    "clean_g": 2406.8,
+    "repaired_g": 2406.8,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "byte_order_mark",
+    "clean_g": 2406.8,
+    "repaired_g": 2406.8,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "windows_1252_text",
+    "clean_g": 2406.8,
+    "repaired_g": 2406.8,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "five_readings_per_second",
+    "clean_g": 2406.8,
+    "repaired_g": 2400.6,
+    "rel_error": 0.00256,
+    "gated": true
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "two_readings_per_second",
+    "clean_g": 2406.8,
+    "repaired_g": 2401.0,
+    "rel_error": 0.0024,
+    "gated": true
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "rows_out_of_time_order",
+    "clean_g": 2406.8,
+    "repaired_g": 2406.8,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "header_repeated_in_the_middle",
+    "clean_g": 2406.8,
+    "repaired_g": 2406.8,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "duplicate_rows",
+    "clean_g": 2406.8,
+    "repaired_g": 2406.8,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "speed_in_miles_per_hour",
+    "clean_g": 2406.8,
+    "repaired_g": 2406.7,
+    "rel_error": 2e-05,
+    "gated": true
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "a_few_short_gaps",
+    "clean_g": 2406.8,
+    "repaired_g": 2407.6,
+    "rel_error": 0.00033,
+    "gated": true
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "common_short_headers",
+    "clean_g": 1769.1,
+    "repaired_g": 1769.1,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "semicolons_and_decimal_comma",
+    "clean_g": 1769.1,
+    "repaired_g": 1769.1,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "tab_separated",
+    "clean_g": 1769.1,
+    "repaired_g": 1769.1,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "tab_and_decimal_comma",
+    "clean_g": 1769.1,
+    "repaired_g": 1769.1,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "byte_order_mark",
+    "clean_g": 1769.1,
+    "repaired_g": 1769.1,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "windows_1252_text",
+    "clean_g": 1769.1,
+    "repaired_g": 1769.1,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "five_readings_per_second",
+    "clean_g": 1769.1,
+    "repaired_g": 1769.1,
+    "rel_error": 1e-05,
+    "gated": true
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "two_readings_per_second",
+    "clean_g": 1769.1,
+    "repaired_g": 1769.8,
+    "rel_error": 0.00036,
+    "gated": true
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "rows_out_of_time_order",
+    "clean_g": 1769.1,
+    "repaired_g": 1769.1,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "header_repeated_in_the_middle",
+    "clean_g": 1769.1,
+    "repaired_g": 1769.1,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "duplicate_rows",
+    "clean_g": 1769.1,
+    "repaired_g": 1769.1,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "speed_in_miles_per_hour",
+    "clean_g": 1769.1,
+    "repaired_g": 1769.1,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "a_few_short_gaps",
+    "clean_g": 1769.1,
+    "repaired_g": 1768.1,
+    "rel_error": 0.00057,
+    "gated": true
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "common_short_headers",
+    "clean_g": 2231.5,
+    "repaired_g": 2231.5,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "semicolons_and_decimal_comma",
+    "clean_g": 2231.5,
+    "repaired_g": 2231.5,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "tab_separated",
+    "clean_g": 2231.5,
+    "repaired_g": 2231.5,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "tab_and_decimal_comma",
+    "clean_g": 2231.5,
+    "repaired_g": 2231.5,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "byte_order_mark",
+    "clean_g": 2231.5,
+    "repaired_g": 2231.5,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "windows_1252_text",
+    "clean_g": 2231.5,
+    "repaired_g": 2231.5,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "five_readings_per_second",
+    "clean_g": 2231.5,
+    "repaired_g": 2261.3,
+    "rel_error": 0.01334,
+    "gated": true
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "two_readings_per_second",
+    "clean_g": 2231.5,
+    "repaired_g": 2237.1,
+    "rel_error": 0.00249,
+    "gated": true
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "rows_out_of_time_order",
+    "clean_g": 2231.5,
+    "repaired_g": 2231.5,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "header_repeated_in_the_middle",
+    "clean_g": 2231.5,
+    "repaired_g": 2231.5,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "duplicate_rows",
+    "clean_g": 2231.5,
+    "repaired_g": 2231.5,
+    "rel_error": 0.0,
+    "gated": true
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "speed_in_miles_per_hour",
+    "clean_g": 2231.5,
+    "repaired_g": 2231.4,
+    "rel_error": 5e-05,
+    "gated": true
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "a_few_short_gaps",
+    "clean_g": 2231.5,
+    "repaired_g": 2225.7,
+    "rel_error": 0.00262,
+    "gated": true
+   }
+  ],
+  "measured_only": [
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "elapsed_seconds_instead_of_clock",
+    "clean_g": 2406.8,
+    "repaired_g": 2403.5,
+    "rel_error": 0.00137,
+    "gated": false
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "formula_in_a_column_name",
+    "clean_g": 2406.8,
+    "repaired_g": 2406.8,
+    "rel_error": 0.0,
+    "gated": false
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "text_cells_in_an_optional_column",
+    "clean_g": 2406.8,
+    "repaired_g": 2404.7,
+    "rel_error": 0.00087,
+    "gated": false
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "one_reading_every_2_s",
+    "clean_g": 2406.8,
+    "repaired_g": 2407.3,
+    "rel_error": 0.00021,
+    "gated": false
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "one_reading_every_5_s",
+    "clean_g": 2406.8,
+    "repaired_g": 2325.1,
+    "rel_error": 0.03395,
+    "gated": false
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "some_negative_speeds",
+    "clean_g": 2406.8,
+    "repaired_g": 2406.8,
+    "rel_error": 0.0,
+    "gated": false
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "air_flow_stuck",
+    "clean_g": 2406.8,
+    "repaired_g": 1707.8,
+    "rel_error": 0.29042,
+    "gated": false
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "one_gap_of_two_minutes",
+    "clean_g": 2406.8,
+    "repaired_g": 2169.0,
+    "rel_error": 0.0988,
+    "gated": false
+   },
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "case": "more_than_a_tenth_missing",
+    "clean_g": 2406.8,
+    "repaired_g": 2406.5,
+    "rel_error": 0.00012,
+    "gated": false
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "elapsed_seconds_instead_of_clock",
+    "clean_g": 1769.1,
+    "repaired_g": 1767.9,
+    "rel_error": 0.00069,
+    "gated": false
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "formula_in_a_column_name",
+    "clean_g": 1769.1,
+    "repaired_g": 1769.1,
+    "rel_error": 0.0,
+    "gated": false
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "text_cells_in_an_optional_column",
+    "clean_g": 1769.1,
+    "repaired_g": 1768.2,
+    "rel_error": 0.00053,
+    "gated": false
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "one_reading_every_2_s",
+    "clean_g": 1769.1,
+    "repaired_g": 1766.5,
+    "rel_error": 0.00148,
+    "gated": false
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "one_reading_every_5_s",
+    "clean_g": 1769.1,
+    "repaired_g": 1772.0,
+    "rel_error": 0.00164,
+    "gated": false
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "some_negative_speeds",
+    "clean_g": 1769.1,
+    "repaired_g": 1769.1,
+    "rel_error": 0.0,
+    "gated": false
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "air_flow_stuck",
+    "clean_g": 1769.1,
+    "repaired_g": 1784.4,
+    "rel_error": 0.00864,
+    "gated": false
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "one_gap_of_two_minutes",
+    "clean_g": 1769.1,
+    "repaired_g": 1627.9,
+    "rel_error": 0.07985,
+    "gated": false
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "case": "more_than_a_tenth_missing",
+    "clean_g": 1769.1,
+    "repaired_g": 1764.4,
+    "rel_error": 0.00271,
+    "gated": false
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "elapsed_seconds_instead_of_clock",
+    "clean_g": 2231.5,
+    "repaired_g": 2247.2,
+    "rel_error": 0.00702,
+    "gated": false
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "formula_in_a_column_name",
+    "clean_g": 2231.5,
+    "repaired_g": 2231.5,
+    "rel_error": 0.0,
+    "gated": false
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "text_cells_in_an_optional_column",
+    "clean_g": 2231.5,
+    "repaired_g": 2224.9,
+    "rel_error": 0.00296,
+    "gated": false
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "one_reading_every_2_s",
+    "clean_g": 2231.5,
+    "repaired_g": 2232.0,
+    "rel_error": 0.00022,
+    "gated": false
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "one_reading_every_5_s",
+    "clean_g": 2231.5,
+    "repaired_g": 2015.0,
+    "rel_error": 0.09703,
+    "gated": false
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "some_negative_speeds",
+    "clean_g": 2231.5,
+    "repaired_g": 2231.5,
+    "rel_error": 0.0,
+    "gated": false
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "air_flow_stuck",
+    "clean_g": 2231.5,
+    "repaired_g": 1082.1,
+    "rel_error": 0.51508,
+    "gated": false
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "one_gap_of_two_minutes",
+    "clean_g": 2231.5,
+    "repaired_g": 1898.1,
+    "rel_error": 0.1494,
+    "gated": false
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "case": "more_than_a_tenth_missing",
+    "clean_g": 2231.5,
+    "repaired_g": 2219.0,
+    "rel_error": 0.00562,
+    "gated": false
+   }
+  ],
+  "worst_gated": 0.01334
+ },
+ "fuzz": {
+  "n": 1000,
+  "outcomes": {
+   "not_csv": 378,
+   "repaired": 464,
+   "clean": 132,
+   "missing_columns": 22,
+   "too_few_rows": 4
+  },
+  "unhandled": [],
+  "max_s": 0.116,
+  "median_s": 0.0353,
+  "gate_pass": true
+ },
+ "throughput": {
+  "rows": 200000,
+  "megabytes": 10.9,
+  "seconds": [
+   0.404,
+   0.389,
+   0.391
+  ],
+  "median_s": 0.391,
+  "rows_read": 200000,
+  "full_layout_bytes_per_row": 260,
+  "full_layout_rows_in_25_MB": 100923,
+  "gate_pass": true
+ },
+ "security": {
+  "formula_in_a_column_name": true,
+  "larger_than_25_MB": true,
+  "one_giant_line": true,
+  "zip_archive": true,
+  "null_bytes": true,
+  "file_name_is_never_a_path": "checked by tests/api/test_upload.py::test_a_file_name_is_never_used_as_a_path"
+ },
+ "message_quality": {
+  "status": "open: manual reading with five non-engineers",
+  "messages_on_the_sheet": 23,
+  "sheet": "evals/results/m8_message_sheet.md"
+ }
+}

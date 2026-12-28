@@ -1,4 +1,4 @@
-.PHONY: help install data test stage1 notebooks paper serving eval-m1 eval-m2 eval-m3 eval-m4 eval-m5 eval-m6 eval-m7 api install-stage2 check-sql check-key test-pg
+.PHONY: help install data test stage1 notebooks paper serving eval-m1 eval-m2 eval-m3 eval-m4 eval-m5 eval-m6 eval-m7 eval-m8 api install-stage2 check-sql check-key test-pg
 help:      ## list the shortcuts
 	@grep -E '^[a-z0-9]+:.*##' Makefile | sed 's/:.*##/\t/'
 install:   ## install the package with the explanation and test extras
@@ -35,6 +35,8 @@ eval-m6:   ## Stage II M6 evaluation: API end to end, latency, load (needs the d
 	PYTHONPATH=src:backend:evals python evals/run_m6.py --data-dir $(or $(DATA),Dataset/Data)
 eval-m7:   ## module 7 evaluation: row-level security, store parity, account deletion (needs PostgreSQL binaries; about 1 min)
 	PYTHONPATH=src:backend python evals/run_m7.py
+eval-m8:   ## module 8 evaluation: damaged-file corpus on real trips, repair fidelity, fuzzing, speed (needs the dataset; DATA=path; about 2 min)
+	PYTHONPATH=src:backend:evals python evals/run_m8.py --data-dir $(or $(DATA),Dataset/Data)
 check-key: ## fail if a frontend build contains the service-role key (usage: make check-key DIR=frontend/dist)
 	python scripts/check_no_service_key.py $(DIR)
 check-sql: ## fail if a migration leaves a table without row-level security

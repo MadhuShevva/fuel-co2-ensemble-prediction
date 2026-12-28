@@ -9,7 +9,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from fuelco2.ingest import CODES, IngestError
 
 STATUS = {"unauthorised": 401, "not_found": 404, "too_large": 413, "not_csv": 415, "missing_columns": 422, "bad_sampling_rate": 422,
-          "too_few_rows": 422, "unsupported_vehicle_class": 422, "rate_limited": 429, "internal": 500, "invalid_request": 422}
+          "too_few_rows": 422, "unsupported_vehicle_class": 422, "rate_limited": 429, "internal": 500, "invalid_request": 422,
+          "bad_numbers": 422, "too_many_out_of_range": 422, "no_movement": 422, "constant_signal": 422}
 assert set(STATUS) == set(CODES)
 
 
