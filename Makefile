@@ -1,4 +1,4 @@
-.PHONY: help install data test stage1 notebooks paper serving eval-m1
+.PHONY: help install data test stage1 notebooks paper serving eval-m1 eval-m2
 help:      ## list the shortcuts
 	@grep -E '^[a-z0-9]+:.*##' Makefile | sed 's/:.*##/\t/'
 install:   ## install the package with the explanation and test extras
@@ -23,3 +23,5 @@ serving:   ## Stage II M1: train the four small serving bundles into Models/serv
 	PYTHONPATH=src python -c "from fuelco2.serving import write_manifest; write_manifest('Models/serving')"
 eval-m1:   ## Stage II M1 evaluation: reproduction, latency, memory (needs the dataset and make serving; DATA=path)
 	PYTHONPATH=src python evals/run_m1.py --data-dir $(or $(DATA),Dataset/Data)
+eval-m2:   ## Stage II M2 evaluation: distance and trip totals on held-out vehicles (needs the dataset and make serving; DATA=path)
+	PYTHONPATH=src:evals python evals/run_m2.py --data-dir $(or $(DATA),Dataset/Data)

@@ -240,3 +240,16 @@ Workflow for every module: specification in `docs/stage2/` → build → unit te
 **Found on the way.** The training settings were not written down in one place (stride 2, tuned parameters from two files, fuel history on only for the forecast). They are now in the Makefile target. Memory is 231 MB here against 190.6 MB in the earlier run, the same gate with a different machine.
 
 **Not done.** Extension Stacking as the estimator and the spread experiment (tasks 4 and 5 of the spec), unchanged from the archive.
+
+
+## Stage II: M2 analysis service restored to main (28 Dec 2026)
+
+**Change.** Restored `src/fuelco2/facts.py` (`summarise()`, `TripFacts`), `tests/test_facts.py`, `evals/run_m2.py` and `evals/results/m2.json` from `archive/stage2-full`. Added `make eval-m2`. Removed one test from the restored file: the check that a report's findings agree with `trip_facts` needs `diagnose.analyze`, which belongs to M4 and returns with it.
+
+**Why.** One module at a time on `main`, each tested before it is pushed. Nothing in M2 depends on a later module.
+
+**Check.** 14 facts tests pass on constructed trips (idle share, event counts, trip count, dropped rows, gaps, cold start, missing columns, determinism, JSON round trip); whole suite passes. The evaluation was re-run on the real held-out vehicles and its output is identical to the archived result: totals within 15 % on the two largest held-out trips (CO2 0.4 % and 4.1 %, fuel 1.1 % and 1.8 %) and deterministic.
+
+**Found on the way.** The distance gate is still not met and stays reported as not met. Integrating the speed signal differs from the GPS path by 0.4 % to 4.3 % and from the GPS Doppler speed integral by 0.7 % to 4.6 % on the five longest trips. The dataset has no odometer, so there is no better reference. The 1 % threshold was not loosened.
+
+**Not done.** `diagnose.py` still computes a few of its own numbers; that switch happens in M4 with its own gates.

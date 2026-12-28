@@ -1,6 +1,6 @@
 # M2: Analysis service (trips, rates, mileage, events)
 
-> **Status of the code (28 Dec 2026):** this module's code is not on `main`. It is kept, tested, on the branch `archive/stage2-full` (commit `b2a2d6e`). This file is the specification and the record of what was built and what was left open. Paths such as `src/fuelco2/...`, `backend/...`, `frontend/...`, `evals/...` and `make eval-mN` refer to that branch.
+> **Status of the code (28 Dec 2026):** M2 is back on `main`: `src/fuelco2/facts.py`, `tests/test_facts.py` (14 tests), `evals/run_m2.py`, `make eval-m2`. The one test that checks the report's findings against `trip_facts` needs `diagnose.analyze` and returns with M4. M3 onward are still only on `archive/stage2-full`.
 
 **Depends on:** M1. **Used by:** M3, M4, M6.
 
@@ -12,7 +12,7 @@ computed, so M4 and M5 can only quote what M2 produced.
 
 ## Status
 
-**Built and evaluated (see `evals/REPORT.md` and `docs/DEVLOG.md`).** `src/fuelco2/facts.py` holds `summarise()` and `TripFacts`; `diagnose.analyze` adds the result to every report as `facts["trip_facts"]`, and the run detection, JSON conversion and data-quality checks used by the findings now come from that module (one implementation). 15 tests in `tests/test_facts.py`.
+**Built and evaluated (see `evals/REPORT.md` and `docs/DEVLOG.md`).** `src/fuelco2/facts.py` holds `summarise()` and `TripFacts`; `diagnose.analyze` adds the result to every report as `facts["trip_facts"]`, and the run detection, JSON conversion and data-quality checks used by the findings now come from that module (one implementation). 14 tests in `tests/test_facts.py` on `main` (the 15th, which needs `diagnose.analyze`, returns with M4).
 
 Not done: the findings in `diagnose.py` still compute some of their own numbers from the same frame; a test pins the overlap (totals, distance, idle seconds, rows used) to `trip_facts`, and the full switch to reading only `TripFacts` is done in M4, where the findings get their own gates.
 
