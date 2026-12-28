@@ -19,7 +19,7 @@ The folder name is the vehicle class; the file name (`Make_Model_Year_(Month_Yea
 The CSV files are not committed (see `.gitignore`).
 
 **Do not replace these files with generated or edited data.** An earlier run of this project used a folder of
-synthetic files; see `archive/synthetic_data_run/README.md` for why those results are not reported.
+synthetic files; see `results/old_synthetic_run/README.md` for why those results are not reported.
 
 ## Citation
 Alakus, C., Miranda-Moreno, L., Labbe, A., Perez Villasenor, A. & Sun, L. (2024),

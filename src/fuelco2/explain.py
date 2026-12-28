@@ -282,57 +282,6 @@ def lime_explain(model, row: np.ndarray, feature_cols: list[str], background: np
     return {"local_r2": _r(float(exp.score)), "items": items}
 
 
-LIME_WEAK_R2 = 0.3      # below this the local surrogate says little, so no agreement line is shown
-LIME_TIME_LIMIT_S = 5.0
-CAVEAT = "These are the factors the model relied on, not proven causes."
-
-
-def moment_payload(model, contrib_row: np.ndarray, value_row: np.ndarray, feature_cols: list[str], base: float,
-                   predicted: float, background: np.ndarray | None = None, with_lime: bool = True, k: int = 5,
-                   time_limit_s: float = LIME_TIME_LIMIT_S, lime_fn=None) -> dict:
-    """The explanation of one second, in the shape the API returns (docs/stage2/m03-explanations.md).
-
-    SHAP drivers are exact and always present. LIME is a second opinion with a time limit: on timeout or failure the payload
-    still holds the drivers and says why LIME is missing. A weak LIME fit (local R² under LIME_WEAK_R2) is flagged and the
-    agreement line is left out.
-    """
-    out = {"predicted": _r(predicted), "typical_prediction": _r(base),
-           "drivers": top_drivers(contrib_row, value_row, feature_cols, k), "caveat": CAVEAT}
-    if not with_lime:
-        out["lime_status"] = "not requested"
-        return out
-    from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
-    fn = lime_fn or (lambda: lime_explain(model, value_row, feature_cols,
-                                          background if background is not None else value_row[None, :], k=k))
-    pool = ThreadPoolExecutor(max_workers=1)
-    fut = pool.submit(fn)
-    try:
-        lime = fut.result(timeout=time_limit_s)
-    except FutureTimeout:
-        out["lime_status"] = f"timed out after {time_limit_s:g} s"
-        return out
-    except Exception as exc:                                   # LIME is a bonus, never block the explanation
-        out["lime_status"] = f"unavailable ({type(exc).__name__})"
-        return out
-    finally:
-        pool.shutdown(wait=False)
-    lime["weak"] = bool(lime["local_r2"] is None or lime["local_r2"] < LIME_WEAK_R2)
-    out["lime"], out["lime_status"] = lime, "weak fit" if lime["weak"] else "ok"
-    if not lime["weak"]:
-        out["agreement"] = agreement(out["drivers"], lime)
-    return out
-
-
-def save_contributions(path, contrib: np.ndarray, feature_cols: list[str], base: float) -> None:
-    """Store the per-second contribution matrix compressed (float32: far below any displayed precision)."""
-    np.savez_compressed(path, contrib=np.asarray(contrib, dtype=np.float32), cols=np.array(feature_cols), base=np.float64(base))
-
-
-def load_contributions(path) -> tuple[np.ndarray, list[str], float]:
-    z = np.load(path, allow_pickle=False)
-    return z["contrib"].astype(float), [str(c) for c in z["cols"]], float(z["base"])
-
-
 def agreement(shap_top: list[dict], lime: dict) -> dict:
     """How much do the two explainers agree on which features matter and in which direction?"""
     s = {d["feature"]: d["direction"] for d in shap_top}

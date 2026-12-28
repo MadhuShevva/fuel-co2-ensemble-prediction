@@ -54,14 +54,14 @@ LightGBM with identical settings, base feature set vs extended feature set (R²,
 The extended set (air-flow physics, longer rolling windows, exponential averages, longer lags, time and distance since
 the last stop) helps the 5-second forecasts and leaves the current-second estimate unchanged within noise.
 
-## The 5-second-average forecast (what the app serves)
+## The 5-second-average forecast
 
 The tables above forecast **one second, 5 s ahead**. That is the weakest task, because the driver's next action is not in the
-past signals. The application instead forecasts the **average rate over the next 5 seconds**. Full protocol, search tables and
+past signals. The final forecast model instead predicts the **average rate over the next 5 seconds**. Full protocol, search tables and
 the figure: [FORECAST.md](FORECAST.md). Headline (held-out R² on the 5-second-average target, scored once after selection by
 grouped cross-validation on the training split only; [`results/forecast_search_test.csv`](../results/forecast_search_test.csv)):
 
-| Target, unseen | "Stays as now" | Stage I single-second model | Stage I model, window target | Served model |
+| Target, unseen | "Stays as now" | Stage I single-second model | Stage I model, window target | Final forecast model |
 |---|---|---|---|---|
 | CO₂, vehicles | 0.554 | 0.500 | 0.585 | 0.593 |
 | CO₂, trips | 0.498 | 0.638 | 0.654 | 0.654 |

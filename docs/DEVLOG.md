@@ -4,6 +4,11 @@ Every change to the project, in order, with the reason for it and the evidence t
 
 How to read an entry: **Change** says what was done, **Why** says what problem or question led to it, **Check** says how we know it works, **Not done** lists what we left out on purpose.
 
+
+> **Note on paths (28 Dec 2026).** Entries written before this date mention files that are no longer on `main`: `backend/`, `frontend/`, `evals/`, `docs/RUN_LOCALLY.md`,
+> `docs/STAGE2_PLAN.md`, `make local`, `make eval-mN` and the Stage II modules of `src/fuelco2/` (`chat`, `corpus`, `diagnose`, `facts`, `ingest`, `mapping`, `serving`).
+> They are on the branch `archive/stage2-full`. The notebooks moved to `notebooks/`, the old synthetic-run notes to `results/old_synthetic_run/`, and `Models/serving/` was renamed `Models/forecast/`.
+
 ---
 
 ## Stage I (public-dataset analysis)
@@ -184,3 +189,9 @@ Workflow for every module: specification in `docs/stage2/` → build → unit te
 * **Disclosure:** one fold of one task (CO₂ T+0, fold 0) was printed once as a pipeline check before the contrast rules were registered; the best models were within 0.005 R² and nothing was chosen from it.
 * **Not done:** S1, S2, S3 (VED), A3 learning curve, more repeats, explanations on the forecast task and for the stack and MLP, the paper text itself.
 
+### Restructure: Stage 1 on main, Stage 2 archived (28 Dec 2026)
+* **Change:** the full repository was pushed unchanged as the branch `archive/stage2-full` (commit `b2a2d6e`). On `main` everything specific to Stage II was removed: `backend/`, `frontend/`, `evals/`, the modules `chat`, `corpus`, `diagnose`, `facts`, `ingest`, `mapping`, `serving` and their tests, the Stage II scripts and requirements file, the Stage II Makefile targets, CI steps and `pyproject.toml` extra, and four documents that described the app (`STAGE2_PLAN`, `RUN_LOCALLY`, `PROJECT_WALKTHROUGH`, `REPO_GUIDE`). The notebooks moved to `notebooks/`, `archive/` to `results/old_synthetic_run/`, `Models/serving/` was renamed `Models/forecast/`. New: `docs/STAGE1_GUIDE.md` (where everything is and how to run it), `docs/PROJECT_EXPLAINED.md` (the project in one document), a shorter README with a nine-line folder tree, a banner and an updated status table in `docs/stage2/` (the module specifications stay, one file per module). `ARCHITECTURE.md`, `ROADMAP.md` and `scripts/README.md` were rewritten for Stage 1. A minimal CI file runs the unit tests.
+* **Why:** the paper needs Stage 1 to be clean and complete first, and a reader who opens the repository should see one project, not two. Stage II is paused, not abandoned, so it is kept recoverable instead of deleted.
+* **Check:** 49 unit tests pass after the removal. `explain.py` and `config.py` lost only the pieces that the app alone used (the chat payload and the findings thresholds); `tests/test_explain.py` was rewritten for Stage 1 (naming, SHAP additivity on boosting, forest and linear models, group sums, top drivers, SHAP/LIME agreement). The notebooks were rebuilt and re-run from `notebooks/`.
+* **Found on the way:** the old explain tests depended on the app's report code, so they were replaced rather than deleted. The paper evidence ledger cited the Stage II evaluation report for the persistence baseline; that citation now names the archive branch.
+* **Not done:** the app is not restored or deployed; the guide for restoring it is one line: merge `archive/stage2-full`.

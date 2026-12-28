@@ -1,5 +1,7 @@
 # Research track: what could be a paper
 
+> **Status of the code (28 Dec 2026):** this module's code is not on `main`. It is kept, tested, on the branch `archive/stage2-full` (commit `b2a2d6e`). This file is the specification and the record of what was built and what was left open. Paths such as `src/fuelco2/...`, `backend/...`, `frontend/...`, `evals/...` and `make eval-mN` refer to that branch.
+
 Written after the literature check (`novelty-literature-check`, December 2026). The honest conclusion was that a standard "ensemble beats single models on fuel and CO₂" result is not novel on its own. This file lists three directions that could carry a paper, ordered by how well the evidence supports them, with a protocol for each. None is started. They begin after Stage II is working, or in parallel if time allows, because each needs a decision from the guide on scope and venue.
 
 ## Direction 1: Leakage-controlled benchmark for OBD fuel and CO₂ models

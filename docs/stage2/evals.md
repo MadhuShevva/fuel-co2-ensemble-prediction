@@ -1,5 +1,7 @@
 # Evaluation framework
 
+> **Status of the code (28 Dec 2026):** this module's code is not on `main`. It is kept, tested, on the branch `archive/stage2-full` (commit `b2a2d6e`). This file is the specification and the record of what was built and what was left open. Paths such as `src/fuelco2/...`, `backend/...`, `frontend/...`, `evals/...` and `make eval-mN` refer to that branch.
+
 Every module has gates that are written before the module is built. `make eval` runs them and writes `evals/REPORT.md`; CI fails when a gate is missed. A gate that cannot be met is either fixed or recorded as an explained exception in the report. We do not move a gate after seeing a result.
 
 ## Principles

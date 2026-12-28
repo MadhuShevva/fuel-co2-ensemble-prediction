@@ -1,5 +1,7 @@
 # M9: Frontend (React, Vite, TypeScript)
 
+> **Status of the code (28 Dec 2026):** this module's code is not on `main`. It is kept, tested, on the branch `archive/stage2-full` (commit `b2a2d6e`). This file is the specification and the record of what was built and what was left open. Paths such as `src/fuelco2/...`, `backend/...`, `frontend/...`, `evals/...` and `make eval-mN` refer to that branch.
+
 **Depends on:** M6 (OpenAPI client), M7 (auth). **Used by:** end users.
 
 ## Purpose
@@ -87,7 +89,7 @@ Done: report screen, chart with show/hide, zoom and keyboard alternatives, momen
 
 ## As built (slice 3 of 3)
 
-Done: compare screen (pick trips of one target, per-kilometre bars and a table, lowest and highest named in words), account screen (display name; delete data and account behind a typed word), the accessibility checks (axe, in components and in a real browser, contrast included), the 360 px pass, the Playwright main path, the Lighthouse run and `evals/run_m9.py` (`make eval-m9`). Results: [../../evals/REPORT.md](../../evals/REPORT.md), DEVLOG entry "M9 Frontend, slice 3 of 3".
+Done: compare screen (pick trips of one target, per-kilometre bars and a table, lowest and highest named in words), account screen (display name; delete data and account behind a typed word), the accessibility checks (axe, in components and in a real browser, contrast included), the 360 px pass, the Playwright main path, the Lighthouse run and `evals/run_m9.py` (`make eval-m9`). Results: ../../evals/REPORT.md (`evals/REPORT.md` on the archive branch), DEVLOG entry "M9 Frontend, slice 3 of 3".
 
 Acceptance-test names in this spec were written before the code. What exists, honestly mapped:
 

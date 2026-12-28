@@ -13,7 +13,7 @@ The title and the claims change with the results. Each section lists the claim i
 | 3 Data and protocol | public dataset, trips, vehicle and trip splits, grouped CV, once-only test scoring, bootstrap | `docs/RESULTS.md`, `src/fuelco2/splits.py`, `tests/test_pipeline.py` |
 | 4 Models and features | causal features, long context, window target, stacking | `docs/ARCHITECTURE.md`, `docs/FORECAST.md` |
 | 5 Results: estimate | R² about 0.90 to 0.92 for the current second on unseen vehicles; stacking beats the best single model in 10 of 12 splits by +0.012 on average | `results/public_dataset_robustness.csv` |
-| 6 Results: forecast | most of the apparent loss at t+5 is the target; window average 0.59 and 0.65; persistence baseline | `results/forecast_search_*.csv`, `evals/REPORT.md` |
+| 6 Results: forecast | most of the apparent loss at t+5 is the target; window average 0.59 and 0.65; persistence baseline | `results/forecast_search_*.csv`; `evals/REPORT.md` on branch `archive/stage2-full` |
 | 7 Persistence versus model by regime | direction 2, if supported | to run (see preregistration) |
 | 8 Grounded explanations | direction 3, if supported | to run after M5 |
 | 9 Limitations | one dataset, one region, petrol only, one hybrid in the test split, estimates not measurements | `docs/RESULTS.md` caveats |

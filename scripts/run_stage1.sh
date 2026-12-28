@@ -26,4 +26,4 @@ for target in co2 fuel; do
   done
 done
 python scripts/build_notebooks.py
-jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 Co2_Notebook.ipynb Fuel_Notebook.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 notebooks/Co2_Notebook.ipynb notebooks/Fuel_Notebook.ipynb

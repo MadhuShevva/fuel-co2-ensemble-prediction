@@ -1,11 +1,11 @@
 # Paper workspace
 
-Working folder for the research paper that runs in parallel with Stage II. The directions come from [`../stage2/research-track.md`](../stage2/research-track.md). Rules: decisions are written before the experiments (see `preregistration.md`), test splits are scored once, every table in the paper is produced by a script and a committed result file, and failures are reported.
+Working folder for the research paper that runs in parallel with the (paused) Stage II application. The directions come from [`../stage2/research-track.md`](../stage2/research-track.md). Rules: decisions are written before the experiments (see `preregistration.md`), test splits are scored once, every table in the paper is produced by a script and a committed result file, and failures are reported.
 
 | File | Content | State |
 |---|---|---|
 | `preregistration.md` | Hypotheses, data, metrics and decision rules for each direction, dated before the experiment is run | direction 3 and 2 written; 1 waits for the second dataset |
-| `stage1-benchmark-prereg.md` | Pre-registration of the Stage I benchmark: model families, three split protocols, new ensemble designs, why-ensembles analyses, explanation stability; dated 27 Dec 2026 before any run | written, nothing run yet |
+| `stage1-benchmark-prereg.md` | Pre-registration of the Stage I benchmark: model families, three split protocols, new ensemble designs, why-ensembles analyses, explanation stability; dated 27 Dec 2026 before any run | run 27-28 Dec 2026; results in findings.md |
 | `outline.md` | Paper structure, with the claim each section must support and the evidence file it will cite | draft |
 | `literature-check.md` | The novelty and literature check (December 2026) that the directions come from | done once; sources to be re-read before writing |
 | `evidence.md` | What we already have, what is still missing, and where each number comes from | updated per module |

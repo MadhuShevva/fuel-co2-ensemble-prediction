@@ -1,7 +1,7 @@
-"""Generate Co2_Notebook.ipynb and Fuel_Notebook.ipynb (then execute them with nbconvert).
+"""Generate notebooks/Co2_Notebook.ipynb and notebooks/Fuel_Notebook.ipynb (then execute them with nbconvert).
 
     python scripts/build_notebooks.py
-    jupyter nbconvert --to notebook --execute --inplace Co2_Notebook.ipynb Fuel_Notebook.ipynb
+    jupyter nbconvert --to notebook --execute --inplace notebooks/Co2_Notebook.ipynb notebooks/Fuel_Notebook.ipynb
 """
 from pathlib import Path
 
@@ -17,7 +17,7 @@ INTRO = """# {title}
 
 This notebook follows Chapter 4 of the Stage I report. It runs on the **public IMaTS-McGill on-road dataset**
 (OBD + PEMS measurements; Alakus et al., 2024) and uses the shared `fuelco2` package in `src/`, which the
-Stage II application will also use, so training and serving can never disagree.
+same code the command-line tools use, so training and prediction can never disagree.
 
 Two tasks are evaluated for **{label}**:
 
@@ -25,7 +25,7 @@ Two tasks are evaluated for **{label}**:
 |---|---|---|
 | Forecast | T+5 s | the rate in the single second five seconds ahead (the report's main task; sections 1 to 7) |
 | Estimate | T+0 s | the rate in the current second, from the current sensor signals |
-| Forecast, 5-second average | T+1..T+5 s | the mean rate over the next five seconds, which is what the app serves (section 8) |
+| Forecast, 5-second average | T+1..T+5 s | the mean rate over the next five seconds, which is the final forecast model (section 8) |
 
 Everything is evaluated on **unseen trips** and on **unseen vehicles**; random row splits are never used.
 """
@@ -35,7 +35,8 @@ from pathlib import Path
 import numpy as np, pandas as pd, matplotlib.pyplot as plt, joblib
 
 warnings.filterwarnings("ignore")
-ROOT = Path.cwd()
+ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
+os.chdir(ROOT)                              # every path below is relative to the repository root
 sys.path.insert(0, str(ROOT / "src"))
 from fuelco2 import config as C, data, features, splits, models, explain
 from fuelco2.evaluate import regression_metrics
@@ -207,7 +208,7 @@ print(f"agreement: {agr['n_shared']} of the {agr['n_lime']} top LIME factors are
 for c in agr["shared_features"]:
     print("  -", explain.describe_feature(c))'''
 
-WIN_MD = """## 8. Forecasting the 5-second average (what the app serves)
+WIN_MD = """## 8. Forecasting the 5-second average (the final forecast model)
 Section 6 forecasts a *single second* 5 s ahead, which depends on a driver action that is not in the past signals. The app
 forecasts the **mean rate over the next 5 seconds** instead. The search over target designs, long-context features, tuning,
 model families and blends is documented in `docs/FORECAST.md`; models were chosen by grouped cross-validation on the training
@@ -223,15 +224,15 @@ display(ft.set_index(["split", "Model"])[["R2 on 5-s average", "MAE on 5-s avera
 
 WIN_BOOT_CODE = '''bt = pd.read_csv("results/forecast_search_test_bootstrap.csv")
 bt = bt[(bt["target"] == TARGET) & (bt["cluster"] == "trip_id")]
-bt = bt.rename(columns={"winner_minus": "served model minus", "scored_on": "scored on", "gain": "R2 gain", "ci_lo": "CI low", "ci_hi": "CI high"})
-display(bt[["split", "served model minus", "scored on", "R2 gain", "CI low", "CI high"]].round(3).set_index(["split", "served model minus", "scored on"]))
+bt = bt.rename(columns={"winner_minus": "final model minus", "scored_on": "scored on", "gain": "R2 gain", "ci_lo": "CI low", "ci_hi": "CI high"})
+display(bt[["split", "final model minus", "scored on", "R2 gain", "CI low", "CI high"]].round(3).set_index(["split", "final model minus", "scored on"]))
 print("A gain is clear only when its interval excludes zero (cluster bootstrap over trips).")'''
 
 WIN_FIG_CODE = '''from IPython.display import Image
 Image(filename="results/forecast_search_cv_vs_test.png", width=760)'''
 
 WIN_SHAP_CODE = '''kind_ = "Co2" if TARGET == "co2" else "Fuel"
-f = Path("Models/serving") / kind_ / "lgbm_vehicle_h5_win.joblib"
+f = Path("Models/forecast") / kind_ / "lgbm_vehicle_h5_win.joblib"
 if f.exists():
     b = joblib.load(f)
     prof = features.PROFILES["long"]
@@ -241,13 +242,13 @@ if f.exists():
     Xs = smp[b["feature_cols"]].values
     contrib_w, base_w = explain.contributions(b["model"], Xs)
     err = float(np.abs(contrib_w.sum(1) + base_w - b["model"].predict(Xs)).max())
-    print(f"served forecast model: {len(b['feature_cols'])} inputs, no GPS; SHAP additivity error {err:.1e}")
+    print(f"final forecast model: {len(b['feature_cols'])} inputs, no GPS; SHAP additivity error {err:.1e}")
     ge = pd.DataFrame(contrib_w, columns=b["feature_cols"]).abs().mean().groupby(explain.group_of).sum()
     (ge / ge.sum()).sort_values().plot.barh(figsize=(7, 4), color="#3B82F6")
     plt.xlabel("share of total SHAP effect (unseen-vehicle sample)"); plt.title("What drives the 5-second-average forecast")
     plt.tight_layout(); plt.show()
 else:
-    print("serving model not found; create it with the command in docs/FORECAST.md")'''
+    print("forecast model not found; create it with the command in docs/FORECAST.md")'''
 
 CONC_MD = """## 9. Conclusions
 * The pipeline is leakage-checked (unit tests), evaluated on unseen trips **and** unseen vehicles, and reproducible
@@ -257,9 +258,9 @@ CONC_MD = """## 9. Conclusions
 * The ensembles are compared with the best single model above; the size and sign of the difference are reported
   exactly as measured, including over repeated random splits.
 * SHAP and LIME show which operating-state signals drive the predictions. They describe the model, not physical causation.
-* **The app forecasts the 5-second average**, not a single second (section 8): about R2 0.6 to 0.65 on held-out data, with most of
+* **The final forecast model predicts the 5-second average**, not a single second (section 8): about R2 0.6 to 0.65 on held-out data, with most of
   the gain coming from the change of target rather than the model, and a plain "stays as now" baseline that is hard to beat on some vehicles.
-* **Stage II** (accounts, vehicle logs, API, dashboard, grounded chatbot) is specified in `docs/stage2/`."""
+* The benchmark behind the research paper (33 models, three leakage protocols) is in `docs/paper/`; the planned web application is described in `docs/stage2/`."""
 
 
 def build(target: str, label: str, title: str, hist: bool):
@@ -277,6 +278,6 @@ def build(target: str, label: str, title: str, hist: bool):
 
 
 if __name__ == "__main__":
-    nbf.write(build("co2", "CO2 emission rate (g/s)", "CO2 Emission Prediction - Stage I", False), ROOT / "Co2_Notebook.ipynb")
-    nbf.write(build("fuel", "fuel-consumption rate (g/s)", "Fuel Consumption Prediction - Stage I", True), ROOT / "Fuel_Notebook.ipynb")
+    nbf.write(build("co2", "CO2 emission rate (g/s)", "CO2 Emission Prediction - Stage I", False), ROOT / "notebooks" / "Co2_Notebook.ipynb")
+    nbf.write(build("fuel", "fuel-consumption rate (g/s)", "Fuel Consumption Prediction - Stage I", True), ROOT / "notebooks" / "Fuel_Notebook.ipynb")
     print("wrote notebooks")

@@ -1,7 +1,7 @@
 # Improving the 5-second forecast
 
 Stage I's 5-second forecast reached R² 0.32-0.44, far below the current-second estimate (0.90-0.96). This page records what we
-tried, honestly, and what the app now uses. It has two parts: a first round of target designs, then a protocol-controlled
+tried, honestly, and the final forecast model. It has two parts: a first round of target designs, then a protocol-controlled
 search for the best model (model selection by cross-validation inside the training split only, test splits scored once).
 
 Reproduce:
@@ -18,7 +18,7 @@ Even the naive rule "it stays as it is now" reaches R² 0.15-0.23 on a single fu
 
 ## Targets
 * `y5`: the single second t+5 (Stage I's target, "point").
-* `w5`: the **mean of seconds t+1..t+5** ("window"). More predictable, and what the app shows ("average over the next 5 seconds").
+* `w5`: the **mean of seconds t+1..t+5** ("window"). More predictable, and the target of the final model ("average over the next 5 seconds").
 
 R² values of different targets are not directly comparable: averaging removes noise, so `w5` is easier. Every candidate below is
 scored on both targets, and the selection target is `w5`.
@@ -101,14 +101,14 @@ On the single second `y5` the winner is not a clear improvement over the Stage I
 5. **There is a ceiling.** With 25 vehicles the vehicle-wise scores are noisy, and driver actions are not in the sensors. Further gains
    would need new information (route, traffic, a learned per-vehicle correction), not a bigger model.
 
-## What the app uses
-`python -m fuelco2.train --features long --target-kind window --split vehicle --model lgbm --params results/tuned_params_forecast.json --stride 2 --out-dir Models/serving`
+## The final forecast model
+`python -m fuelco2.train --features long --target-kind window --split vehicle --model lgbm --params results/tuned_params_forecast.json --stride 2 --out-dir Models/forecast`
 
-Serving bundles: `Models/serving/{Co2,Fuel}/lgbm_vehicle_h5_win.joblib` (long-context features, no GPS columns, tuned LightGBM; unseen-vehicle
+Final bundles: `Models/forecast/{Co2,Fuel}/lgbm_vehicle_h5_win.joblib` (long-context features, no GPS columns, tuned LightGBM; unseen-vehicle
 test R² 0.595 CO₂ and 0.648 fuel against the window target; 206 and 216 input features). These overwrite the earlier, smaller window
 bundles of the same name; the bundle records its own `features`, `target_kind` and `drop_geo`, so `Predictor` handles the change. A log
 without latitude/longitude is accepted. SHAP works exactly (additivity error about 1e-15), every feature has a plain-language name,
-and the app labels the output "average over the next 5 seconds".
+and any application should label the output "average over the next 5 seconds".
 
 ## Limits
 * 25 vehicles, Montreal, one dataset; conclusions about other cars or cities are untested.

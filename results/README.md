@@ -15,7 +15,7 @@ Everything here is produced by the scripts in `../scripts/` from the public data
 | `forecast_search.csv`, `forecast_search_cv.csv`, `forecast_search_tuning.csv` | Candidates, grouped-CV scores and tuning trials of the 5-second-average search | `scripts/forecast_search.py` |
 | `forecast_search_test.csv`, `forecast_search_test_per_vehicle.csv`, `forecast_search_test_bootstrap.csv` | Test-split scores (once), per-vehicle scores and cluster-bootstrap gains | `scripts/forecast_search.py` |
 | `forecast_search_cv_vs_test.png` | CV against test scores of the candidates | `scripts/forecast_search.py` |
-| `tuned_params_forecast.json` | Tuned hyperparameters of the served window model | `scripts/forecast_search.py` |
-| `serving_co2_h5_win_long.json`, `serving_fuel_h5_win_long.json` | Held-out metrics of the served 5-second-average bundles | `scripts/forecast_search.py` |
+| `tuned_params_forecast.json` | Tuned hyperparameters of the final window model | `scripts/forecast_search.py` |
+| `serving_co2_h5_win_long.json`, `serving_fuel_h5_win_long.json` | Held-out metrics of the final 5-second-average bundles | `scripts/forecast_search.py` |
 
 Summary and interpretation: [`../docs/RESULTS.md`](../docs/RESULTS.md).
