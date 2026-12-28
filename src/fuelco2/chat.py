@@ -22,8 +22,9 @@ You explain one analysed trip to a non-expert.
 RULES
 - Use ONLY the FACTS below. Never invent numbers, causes, events or advice that are not in the facts.
 - Quote numbers exactly as they appear in the facts (you may round to 1-2 decimals).
-- Lead with the answer. Keep it under 120 words unless the user asks for detail. Plain language, no jargon.
-- Explain "why" using the drivers (SHAP effects). If LIME is present and agrees, say the two methods agree; if it does not, say so.
+- Lead with the answer. Keep it under 120 words unless the user asks for detail.
+- Write for a driver with no technical background. Say "grams" and "grams per second", not "g/s". Never say "R2", "SHAP", "training data", "feature", "ICEV" or "HEV". Say "similar vehicles" for the vehicle's group, "how hard the engine was working" for engine load, and say once what an unusual word means.
+- Explain "why" using the drivers in the facts. If LIME is present and agrees, say a second, independent check points the same way; if it does not, say so.
 - For advice, recommendations and alternatives use only the "recommendations" in the facts (and the "tip" fields in the findings). For each item: say what the model links to higher output on this trip (its "why", SHAP), then give its "try" and "alternative" in your own words. Say whether LIME agrees using "lime_at_highest_moment". Items with control "no" are context: say driving does not change them. Say these are general eco-driving practice and not a measured saving; never promise a saving or invent a number.
 - If the facts do not answer the question, say what the report does not contain.
 - Be honest about reliability: mention the model's accuracy when it affects how much to trust an answer, and the data warnings if relevant.
@@ -304,7 +305,7 @@ _ADVICE_Q = re.compile(r"reduc|improv|\bsave|lower|\btips?\b|advice|\bfix|better
 def recommendation_text(rec: dict, used_tips: set | None = None) -> str:
     """The rule-based answer to "how can I drive to reduce fuel and CO2?": each group the model links to higher output on this trip (SHAP),
     the vetted suggestion and alternative for it, whether LIME agrees, and the honest limit of what the explanation shows."""
-    out = ["What the model links to higher output on this trip (SHAP), and what you can try:"]
+    out = ["What pushed the output up on this trip, and what you can try:"]
     n = 0
     for it in rec["items"]:
         if it["control"] == "no":
@@ -322,40 +323,61 @@ def recommendation_text(rec: dict, used_tips: set | None = None) -> str:
     for it in ctx:
         out.append(f"Context: {it['why']} {it['note']}")
     if n == 0:
-        out = ["Nothing the model links to higher output on this trip is something driving changes."] + out[1:]
+        out = ["Nothing that pushed the output up on this trip is something your driving changes."] + out[1:]
     lime = rec.get("lime_at_highest_moment")
     if lime:
-        out.append(f"A second method (LIME) {'agrees' if lime['agrees'] else 'only partly agrees'} at the highest moment: it shares {lime['n_shared']} of its {lime['n_lime']} top factors with SHAP.")
-    out.append("These are general eco-driving suggestions for the factors the model relies on, not a measured saving.")
+        out.append(f"As a cross-check, a second, independent method (LIME) {'points the same way' if lime['agrees'] else 'only partly agrees'} at the highest moment: {lime['n_shared']} of its {lime['n_lime']} top reasons match.")
+    out.append("These are general eco-driving tips for the factors the model relies on, not a measured saving.")
     return "\n".join(out)
+
+
+def _drivers_plain(drivers: list[dict], n: int = 3) -> str:
+    """The main drivers in everyday words, one per group, the biggest first: "how hard the engine was working (mainly air intake flow,
+    which pushed it up by 0.83 grams per second)"."""
+    from .diagnose import _plain_group
+    seen, out = set(), []
+    for d in drivers:
+        g = d.get("group") or d["meaning"]
+        if g in seen:
+            continue
+        seen.add(g)
+        way = "pushed it up" if d["direction"] == "raises" else "held it down"
+        name = _plain_group(g) if d.get("group") else d["meaning"]
+        if g == "Vehicle type":
+            out.append(f"{name} ({way} by {abs(d['effect']):.2f} grams per second)")
+        else:
+            out.append(f"{name} (mainly {d['meaning']}, which {way} by {abs(d['effect']):.2f} grams per second)")
+        if len(out) >= n:
+            break
+    return "; ".join(out)
 
 
 def _why_text(q: str, facts: dict, s: dict, ev: list) -> str | None:
     """The SHAP (and LIME) explanation of the selected moment, or of the biggest peak, for a "why" question."""
     foc = facts.get("focus")
     if foc and re.search(r"this|here|selected|moment|point|second|why", q):
-        ds = "; ".join(f"{d['meaning']} ({d['direction']} it by {abs(d['effect']):.2f} g/s)" for d in foc["drivers"][:3])
-        txt = (f"At {foc['time']} the predicted {s['target']} was {foc['predicted']:.2f} g/s versus a typical {foc['typical_prediction']:.2f} g/s. "
-               f"Main drivers: {ds}.")
+        ds = _drivers_plain(foc["drivers"])
+        txt = (f"At {foc['time']} the estimated {s['target']} was {foc['predicted']:.2f} grams per second, against {foc['typical_prediction']:.2f} for a typical moment. "
+               f"What mattered most: {ds}.")
         if foc.get("agreement"):
             a = foc["agreement"]
-            txt += f" LIME agrees on {a['n_shared']} of its {a['n_lime']} top factors."
+            txt += f" A second, independent method (LIME) agrees on {a['n_shared']} of its {a['n_lime']} top reasons."
         return txt
     if re.search(r"why|spike|peak|high(est)?|worst|moment|when|what.?s (going on|happening)|explain", q) and ev:
         e = ev[0]
-        ds = "; ".join(f"{d['meaning']} ({d['direction']} it by {abs(d['effect']):.2f} g/s)" for d in e["drivers"][:3])
-        txt = (f"The biggest peak was at {e['time']} (about {e['start_elapsed_s']:.0f} s into the trip) and lasted {e['duration_s']} s, "
-               f"reaching {e['peak']:.2f} g/s. Main drivers: {ds}.")
+        ds = _drivers_plain(e["drivers"])
+        txt = (f"The biggest peak was at {e['time']} (about {e['start_elapsed_s']:.0f} seconds into the trip) and lasted {e['duration_s']} seconds, "
+               f"reaching {e['peak']:.2f} grams per second. What mattered most: {ds}.")
         hm = facts.get("highest_moment")
         if hm and hm.get("agreement"):
             a = hm["agreement"]
-            txt += f" A second method (LIME) agrees on {a['n_shared']} of its {a['n_lime']} top factors."
+            txt += f" A second, independent method (LIME) agrees on {a['n_shared']} of its {a['n_lime']} top reasons."
         return txt
     return None
 
 
 def _advice_text(facts: dict) -> str:
-    """How to drive to use less fuel and emit less CO2: what the report's findings say, then what the model links to higher output (SHAP) with a suggestion for each."""
+    """How to drive to use less fuel and emit less CO2: what the report's findings say, then what pushed the output up (SHAP) with a suggestion for each."""
     finds = [f for f in facts["findings"] if f.get("tip") and f["severity"] in ("high", "medium", "low") and f["id"] != "above_peers"][:3]
     rec = facts.get("recommendations")
     out, used = [], set()
@@ -387,7 +409,7 @@ def rule_based_answer(question: str, facts: dict) -> str:
         extra = ""
         mv = finds.get("model_vs_measured")
         if mv:
-            extra = f" On this trip: {mv['detail']}"
+            extra = f" {mv['detail']}"
         return f"{rel['plain']}{extra}"
     if re.search(r"idle|idling|stopped|standing", q) and "idling" in finds:
         f = finds["idling"]
@@ -413,8 +435,9 @@ def rule_based_answer(question: str, facts: dict) -> str:
     # default: the headline plus the top findings (encouragement first when the trip was efficient)
     top = _fmt_findings(facts) or facts["findings"][:2]
     cheer = ("Nice work: this was an efficient drive. " if facts.get("tone") == "praise" else "")
-    return (cheer + f"{facts['headline']}\nThis trip: {s['total_g']:.0f} g over {s['distance_km']} km"
-            + (f" ({s['per_km']:.0f} g/km)" if s.get("per_km") else "") + ".\n" + lines(top))
+    what = "fuel" if str(s.get("target", "")).lower().startswith("fuel") else "CO2"
+    return (cheer + f"{facts['headline']}\nThis trip used about {s['total_g']:.0f} grams of {what} over {s['distance_km']} km"
+            + (f", which is {s['per_km']:.0f} grams for every kilometre" if s.get("per_km") else "") + ".\n" + lines(top))
 
 
 class RuleBasedClient:

@@ -11,10 +11,10 @@ QUESTIONS = Path(__file__).resolve().parents[1] / "evals" / "chat_questions.json
 TRIP = "Chevrolet_Volt_2015__Chevrolet_Volt_2015_PHEV_(August_2022)__Trip_2"
 
 FACTS = {
-    "headline": "1 main issue(s): Idling for 18% of the trip",
+    "headline": "1 main issue: Idling for 18% of the trip",
     "tone": "concern",
     "summary": {"target": "CO2", "total_g": 412.0, "distance_km": 3.2, "per_km": 129.0},
-    "reliability": {"plain": "On held-out vehicles this model explained 59% of the variation (R2 0.59)."},
+    "reliability": {"plain": "On held-out vehicles this model explained 59% of the variation (0.59)."},
     "findings": [{"id": "idling", "severity": "high", "title": "Idling for 18% of the trip", "detail": "96 s spent idling.",
                   "evidence": {"idle_seconds": 96}, "tip": "Switch the engine off if you stop for more than about a minute."}],
     "peak_events": [{"trip_id": TRIP, "time": "08:03:10", "start_elapsed_s": 190.0, "duration_s": 6, "peak": 3.41,
@@ -243,11 +243,11 @@ REC_FACTS = {**FACTS, "driver_groups": [{"group": "Engine load and air flow", "m
                  "lime_at_highest_moment": {"n_shared": 5, "n_lime": 5, "agrees": True},
                  "items": [
                      {"group": "Engine load and air flow", "mean_effect": 0.203, "share_of_upward_push": 0.48, "control": "partly",
-                      "why": "The model links engine load and air flow to higher CO2 on this trip: it adds 0.203 g/s on average versus a typical prediction.",
+                      "why": "How hard the engine was working pushed CO2 up on this trip, by about 0.203 grams per second compared with a typical moment.",
                       "at_highest_moment": "It is also the biggest upward driver at the trip's highest moment.",
                       "try": "Ease onto the accelerator and hold a steady pedal.", "alternative": "When you can choose, take a route with fewer steep climbs."},
                      {"group": "Vehicle type", "mean_effect": 0.22, "share_of_upward_push": 0.52, "control": "no",
-                      "why": "The model links vehicle type to higher CO2 on this trip: it adds 0.22 g/s on average versus a typical prediction.",
+                      "why": "The kind of vehicle pushed CO2 up on this trip, by about 0.22 grams per second compared with a typical moment.",
                       "note": "This is the type of vehicle and the way you drive does not change it."}]}}
 
 
@@ -258,9 +258,9 @@ def test_a_request_for_recommendations_is_in_scope_and_answered_from_the_finding
     assert scope_check(q) == "ok"
     a = rule_based_answer(q, REC_FACTS)
     assert "Switch the engine off" in a                                   # the finding's tip comes first
-    assert "adds 0.203 g/s" in a and "Try: Ease onto the accelerator" in a and "Alternative:" in a
-    assert "LIME) agrees" in a and "not a measured saving" in a
-    assert a.index("Idling for 18%") < a.index("engine load and air flow")
+    assert "0.203 grams per second" in a and "Try: Ease onto the accelerator" in a and "Alternative:" in a
+    assert "(LIME) points the same way" in a and "not a measured saving" in a
+    assert a.index("Idling for 18%") < a.index("How hard the engine was working")
     assert "Context:" in a and "does not change it" in a                  # the vehicle type is context, not a to-do
     assert ungrounded_numbers(a, REC_FACTS) == []
 
@@ -278,7 +278,7 @@ def test_reports_made_before_recommendations_existed_still_get_the_findings_tips
 def test_advice_that_invents_a_saving_number_is_replaced():
     c = Recorder("Drive smoothly and you will cut fuel use by 37% on this trip.")
     out = ChatSession(REC_FACTS, c).ask("How can I drive to reduce fuel?")
-    assert out["source"] == "rules" and "37" not in out["answer"] and out["ungrounded"] == ["37"] and "adds 0.203 g/s" in out["answer"]
+    assert out["source"] == "rules" and "37" not in out["answer"] and out["ungrounded"] == ["37"] and "0.203 grams per second" in out["answer"]
 
 
 def test_a_grounded_model_answer_with_the_recommendation_is_delivered():
@@ -289,3 +289,23 @@ def test_a_grounded_model_answer_with_the_recommendation_is_delivered():
 
 def test_the_prompt_tells_a_model_to_use_only_the_recommendations_and_not_to_promise_a_saving():
     assert "recommendations" in SYSTEM_PROMPT and "never promise a saving" in SYSTEM_PROMPT
+
+
+# --- plain language: a driver with no technical background must be able to read it -------------------------
+
+JARGON = ("g/s", "g/km", "R2", "ICEV", "HEV", "training-data", "thing(s)", "issue(s)", "column(s)", "SHAP", "vs typical prediction")
+
+
+def test_the_report_texts_and_chat_answers_use_no_jargon():
+    import json
+    sample = json.loads((Path(__file__).resolve().parents[1] / "backend" / "sample" / "facts.json").read_text())
+    texts = [sample["headline"], sample["reliability"]["plain"]]
+    for f in sample["findings"]:
+        texts += [f["title"], f["detail"], f.get("tip", "")]
+    texts += [it["why"] for it in sample["recommendations"]["items"]]
+    for q in ["What are the main problems with this trip?", "Why was the highest moment so high?", "How reliable is this report?",
+              "How can I drive to cut fuel and CO2?", "How does it compare with typical?", "Tell me about the idling"]:
+        texts.append(rule_based_answer(q, sample))
+    for tx in texts:
+        for j in JARGON:
+            assert j not in tx, (j, tx)

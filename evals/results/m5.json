@@ -4,7 +4,7 @@
       "label": "least-flagged",
       "file": "Chevrolet_Malibu_2019_(October_2019)",
       "tone": "mixed",
-      "headline": "1 thing(s) to watch: Idling for 23% of the trip",
+      "headline": "1 thing worth a look: Idling for 23% of the trip",
       "findings": [
         "idling:medium",
         "aggressive_driving:low",
@@ -17,7 +17,7 @@
       "label": "idling-heavy",
       "file": "Volkswagen_Jetta_2016_(August_2019)",
       "tone": "mixed",
-      "headline": "2 thing(s) to watch: Idling for 29% of the trip; Some readings are outside physically possible ranges",
+      "headline": "2 things worth a look: Idling for 29% of the trip; Some readings are outside physically possible ranges",
       "findings": [
         "idling:medium",
         "data_out_of_range:medium",
@@ -31,7 +31,7 @@
       "label": "data-problems",
       "file": "Chevrolet_Malibu_2019_(October_2019) (corrupted copy)",
       "tone": "mixed",
-      "headline": "3 thing(s) to watch: Idling for 24% of the trip; 1 sensor column(s) are more than 10% empty; Some readings are outside physically possible ranges",
+      "headline": "3 things worth a look: Idling for 24% of the trip; 1 sensor column(s) are more than 10% empty; Some readings are outside physically possible ranges",
       "findings": [
         "idling:medium",
         "data_missing:medium",
@@ -51,7 +51,7 @@
     "honesty": 1.0,
     "answers_claiming_missing": 0,
     "coverage": {
-      "answered_from_matching_finding": 0.9642857142857143,
+      "answered_from_matching_finding": 1.0,
       "n": 84,
       "by_intent": {
         "braking": 1.0,
@@ -59,15 +59,15 @@
         "comparison": 1.0,
         "data_quality": 1.0,
         "idling": 1.0,
-        "improve": 0.75,
+        "improve": 1.0,
         "reliability": 1.0
       }
     },
     "scolding_words_in": [],
     "praise_reports": 0,
     "latency_ms": {
-      "median": 0.04,
-      "p95": 0.18
+      "median": 0.05,
+      "p95": 0.19
     },
     "refused_without_model": {
       "rules": 165,

@@ -53,7 +53,7 @@ def with_events(kind: str, n: int, seconds=600):
 def test_clean_trip_has_nothing_above_info():
     findings, _ = findings_for(clean())
     assert {x["severity"] for x in findings} <= {"info"}
-    assert ids(findings)["above_peers"]["title"].endswith("in line with typical for this vehicle type")
+    assert ids(findings)["above_peers"]["title"].endswith("about the same as for similar vehicles")
 
 
 @pytest.mark.parametrize("idle_s, severity", [(54, "low"), (108, "medium"), (210, "high")])     # 9 %, 18 %, 35 % of 600 s
@@ -137,7 +137,7 @@ def test_peer_comparison_severity(ratio, severity):
     got = ids(findings)["above_peers"]
     assert got["severity"] == severity
     if ratio < 0.9:
-        assert "below typical" in got["title"]
+        assert "lower than for similar vehicles" in got["title"]
 
 
 def test_no_peer_finding_without_a_reference_for_the_vehicle():

@@ -28,7 +28,7 @@ TIPS = {
     "high_speed": "Emissions rise steeply with speed; staying around 90 km/h or below on highways uses noticeably less fuel.",
     "engine_speed": "High engine speed for the road speed suggests a low gear; shift up earlier (or use eco mode) to keep revs down.",
     "excess_emission": "Emissions above what driving explains can come from heavy load or low tyre pressure; check the things you can check yourself and keep up the regular service.",
-    "above_peers": "See the biggest drivers listed for this trip; reducing idling and hard acceleration usually gives the largest saving.",
+    "above_peers": "Idling and hard acceleration are usually the biggest things a driver can change, so start with those.",
 }
 
 
@@ -69,13 +69,13 @@ LEVERS = {
     "Road and environment": {
         "control": "partly",
         "try": "",
-        "alternative": "When you can choose, a flatter and less congested route gives the model less to push upward.",
+        "alternative": "When you can choose, a flatter and less congested route usually uses less fuel.",
     },
     "Vehicle type": {
         "control": "no",
         "try": "",
         "alternative": "",
-        "note": "This is the type of vehicle. The model uses it to set the starting level for vehicles of this type, and the way you drive does not change it.",
+        "note": "This is the kind of vehicle you drive. Different kinds of vehicle use different amounts of fuel to begin with, and driving differently does not change it.",
     },
 }
 LEVERS["Idling"] = LEVERS["Stops and idling"]
@@ -83,9 +83,9 @@ LEVERS["Recent fuel rate"] = {
     "control": "no",
     "try": "",
     "alternative": "",
-    "note": "This is how much fuel the engine was using a moment earlier, which the model uses to predict the next seconds. It reflects the other factors listed here, so changing those is what matters.",
+    "note": "This is how much fuel the engine had just been using. It mostly mirrors the other factors listed here, so changing those is what matters.",
 }
-RECOMMENDATION_BASIS = ("What the model links to higher output on this trip comes from this report's SHAP effects. The suggestions are general eco-driving practice "
+RECOMMENDATION_BASIS = ("What pushed the output up on this trip comes from the model's explanation of this report (the method is called SHAP). The suggestions are general eco-driving practice "
                         "for each of those factors, not a measured saving: the explanation shows what the model relies on, not what would change if you drove differently.")
 
 
@@ -116,10 +116,10 @@ def recommendations(groups: list[dict], label: str, highest_moment: dict | None 
             continue
         item = {
             "group": g["group"], "mean_effect": g["mean_effect"], "share_of_upward_push": round(share, 2), "control": lev["control"],
-            "why": f"The model links {g['group'].lower()} to higher {label} on this trip: it adds {g['mean_effect']:g} g/s on average versus a typical prediction.",
+            "why": f"{_plain_group(g['group']).capitalize()} pushed {label} up on this trip, by about {g['mean_effect']:g} grams per second compared with a typical moment.",
         }
         if top_at_moment == g["group"]:
-            item["at_highest_moment"] = "It is also the biggest upward driver at the trip's highest moment."
+            item["at_highest_moment"] = "It was also the biggest factor at the trip's highest moment."
         for k in ("try", "alternative", "note"):
             if lev.get(k):
                 item[k] = lev[k]
@@ -307,7 +307,7 @@ def _reliability(predictor, vehicle_class) -> dict:
         "class_seen_in_training": f"class_{vehicle_class}" in predictor.feature_cols,
     }
     out["plain"] = (
-        f"On held-out {b.get('split', '')}s this model explained {round(100 * r2)}% of the variation (R2 {r2:.2f})."
+        f"When tested on {b.get('split', 'vehicle')}s it had never seen, the model followed {round(100 * r2)}% of the ups and downs in real {('fuel use' if predictor.target == 'fuel' else 'CO2')}. The rest is estimation error, so treat single numbers as estimates."
         if r2 is not None else "No held-out accuracy is stored with this model."
     )
     if predictor.horizon > 0:
@@ -330,9 +330,9 @@ def _headline(findings) -> str:
     highs = [f["title"] for f in findings if f["severity"] == "high"]
     meds = [f["title"] for f in findings if f["severity"] == "medium"]
     if highs:
-        return f"{len(highs)} main issue(s): " + "; ".join(highs)
+        return (f"{len(highs)} main issue: " if len(highs) == 1 else f"{len(highs)} main issues: ") + "; ".join(highs)
     if meds:
-        return f"{len(meds)} thing(s) to watch: " + "; ".join(meds)
+        return ("1 thing worth a look: " if len(meds) == 1 else f"{len(meds)} things worth a look: ") + "; ".join(meds)
     return "No major problems found in this trip."
 
 
@@ -366,32 +366,66 @@ def _impact_g(f: dict) -> float:
     return float(e.get("excess_g") or e.get("idle_g") or e.get("extra_g_vs_warm") or e.get("hard_accel_g") or 0.0)
 
 
+PEERS_PLAIN = {"all": "all vehicles", "Class I - ICEV": "ordinary petrol or diesel cars", "Class I - HEV": "hybrid cars", "Class II": "Class II vehicles"}
+
+
+def peer_plain(name: str) -> str:
+    return PEERS_PLAIN.get(name, name)
+
+
+# What each explanation group means in everyday words (used wherever a group is named for the driver).
+GROUP_PLAIN = {
+    "Vehicle type": "the kind of vehicle",
+    "Engine load and air flow": "how hard the engine was working",
+    "Warm-up and temperature": "engine warm-up and temperature",
+    "Engine speed / gear choice": "engine revs and gear choice",
+    "Vehicle speed": "how fast the car was going",
+    "Acceleration and braking": "how firmly you accelerated and braked",
+    "Road and environment": "the road and the weather",
+    "Stops and idling": "stopping and standing with the engine on",
+    "Idling": "standing with the engine on",
+    "Recent fuel rate": "how much fuel the engine had just been using",
+}
+
+
+def _plain_group(g: str) -> str:
+    return GROUP_PLAIN.get(g, g.lower())
+
+
 def _peer_finding(findings, tf, label):
     peer = tf.get("peer")
     if not peer:
         return
     tot = tf["totals"]
     if tot["g_per_km"] and peer.get("training_g_per_km"):
-        ratio, metric, unit = peer["vs_peer_ratio_per_km"], "per_km", "g/km"
+        ratio, metric = peer["vs_peer_ratio_per_km"], "per_km"
         mine, theirs = tot["g_per_km"], peer["training_g_per_km"]
     elif peer.get("vs_peer_ratio_rate") is not None:
-        ratio, metric, unit = peer["vs_peer_ratio_rate"], "mean_rate", "g/s"
+        ratio, metric = peer["vs_peer_ratio_rate"], "mean_rate"
         mine, theirs = tot["mean_rate_gs"], peer["training_mean_rate_gs"]
     else:
         return
     pct = round(100 * (ratio - 1))
     r = T["peer_ratio"]
+    per = "per km" if metric == "per_km" else "per second of driving"
     if ratio >= r["high"]:
-        sev, title = "high", f"{label} output is {pct}% above typical for this vehicle type"
+        sev, title = "high", f"{label} {per} is {pct}% higher than for similar vehicles"
     elif ratio >= r["medium"]:
-        sev, title = "medium", f"{label} output is {pct}% above typical for this vehicle type"
+        sev, title = "medium", f"{label} {per} is {pct}% higher than for similar vehicles"
     elif ratio <= r["below"]:
-        sev, title = "info", f"{label} output is {abs(pct)}% below typical for this vehicle type"
+        sev, title = "info", f"{label} {per} is {abs(pct)}% lower than for similar vehicles"
     else:
-        sev, title = "info", f"{label} output is in line with typical for this vehicle type"
+        sev, title = "info", f"{label} {per} is about the same as for similar vehicles"
+    who = peer_plain(peer["class"])
+    if metric == "per_km":
+        detail = (f"This trip released {mine:.0f} grams of {label} for every kilometre driven. "
+                  f"Other {who} in our data averaged {theirs:.0f} grams per kilometre.")
+    else:
+        detail = (f"This trip released {mine:.2f} grams of {label} every second on average. "
+                  f"Other {who} in our data averaged {theirs:.2f} grams per second.")
     findings.append({
         "id": "above_peers", "severity": sev, "title": title,
-        "detail": f"This trip: {mine:.1f} {unit}; training-data average for {'all vehicles' if peer['class'] == 'all' else peer['class']}: {theirs:.1f} {unit}.",
+        "detail": detail,
         "evidence": {"trip": _r(mine, 2), "typical": _r(theirs, 2), "ratio": _r(ratio, 2), "pct_vs_typical": pct, "metric": metric},
         **({"tip": TIPS["above_peers"]} if sev in ("high", "medium") else {}),
     })
@@ -404,11 +438,14 @@ def _idle_finding(findings, tf, label):
         return
     g, total = idle["estimated_g_while_idle"], tot["estimated_g"] or 1.0
     sev = "high" if share >= T["idle_share"]["high"] else "medium" if share >= T["idle_share"]["medium"] else "low"
-    detail = f"{idle['seconds']} s spent idling, producing about {g:.0f} g of {label} ({round(100 * g / total)}% of the total) while going nowhere."
+    sec = idle["seconds"]
+    how_long = f"{sec} seconds" if sec < 90 else f"{round(sec / 60, 1):g} minutes"
+    detail = (f"The engine was running while the car stood still for about {how_long}. That released about {g:.0f} grams of {label} "
+              f"({round(100 * g / total)}% of the trip's total) without taking you anywhere.")
     out = {
         "id": "idling",
         "title": f"Idling for {round(100 * share)}% of the trip",
-        "evidence": {"idle_seconds": idle["seconds"], "idle_share": _r(share), "idle_g": _r(g, 1), "share_of_total": _r(g / total),
+        "evidence": {"idle_seconds": idle["seconds"], "idle_minutes": _r(idle["seconds"] / 60, 1), "idle_share": _r(share), "idle_g": _r(g, 1), "share_of_total": _r(g / total),
                      "min_share_of_total": T["idle_min_g_share"]},
     }
     if g / total < T["idle_min_g_share"]:
@@ -429,9 +466,9 @@ def _driving_finding(findings, tf, label):
     ratio = during / others if during is not None and others else None
     findings.append({
         "id": "aggressive_driving", "severity": sev,
-        "title": f"{n_acc} hard-acceleration events and {n_brake} hard-braking events",
-        "detail": (f"During hard acceleration {label} output averages {during:.2f} g/s, about {ratio:.1f}x the rest of the trip ({others:.2f} g/s)."
-                   if ratio is not None else "Hard braking events were detected."),
+        "title": f"Hard acceleration {n_acc} times and hard braking {n_brake} times",
+        "detail": (f"While accelerating hard the car released {during:.2f} grams of {label} every second, about {ratio:.1f} times as much as the rest of the trip ({others:.2f} grams per second)."
+                   if ratio is not None else "Hard braking was detected."),
         "evidence": {"hard_accel_events": n_acc, "hard_accel_seconds": ev["hard_accel_seconds"], "hard_accel_share": _r(share),
                      "hard_brake_events": n_brake, "rate_during": _r(during), "rate_otherwise": _r(others),
                      "rate_ratio": _r(ratio, 1) if ratio is not None else None},
@@ -446,8 +483,8 @@ def _cold_finding(findings, tf, label):
         return
     findings.append({
         "id": "cold_start", "severity": "medium" if ratio >= T["cold_ratio"]["medium"] else "low",
-        "title": f"Higher output during the first {C.COLD_START_SECONDS // 60} minutes (cold start)",
-        "detail": f"{label} output averaged {c['mean_rate_cold_gs']:.2f} g/s in the first {C.COLD_START_SECONDS // 60} minutes versus {c['mean_rate_warm_gs']:.2f} g/s afterwards.",
+        "title": f"Higher {label} in the first {C.COLD_START_SECONDS // 60} minutes, while the engine warms up",
+        "detail": f"In the first {C.COLD_START_SECONDS // 60} minutes the car released {c['mean_rate_cold_gs']:.2f} grams of {label} per second, against {c['mean_rate_warm_gs']:.2f} grams per second once warm. A cold engine uses more fuel.",
         "evidence": {"cold_mean": _r(c["mean_rate_cold_gs"]), "warm_mean": _r(c["mean_rate_warm_gs"]), "ratio": _r(ratio, 2),
                      "cold_seconds": c["seconds_in_window"], "window_minutes": C.COLD_START_SECONDS // 60,
                      "extra_g_vs_warm": _r(c["extra_g_vs_warm"], 1)},
@@ -463,7 +500,7 @@ def _speed_finding(findings, tf, label):
     findings.append({
         "id": "high_speed", "severity": "low",
         "title": f"{round(100 * share)}% of the trip above {C.HIGH_SPEED} km/h",
-        "detail": f"{label} output averaged {sp['mean_rate_high_speed_gs']:.2f} g/s at those speeds versus {sp['mean_rate_other_speed_gs']:.2f} g/s below them.",
+        "detail": f"At those speeds the car released {sp['mean_rate_high_speed_gs']:.2f} grams of {label} per second, against {sp['mean_rate_other_speed_gs']:.2f} grams per second below them.",
         "evidence": {"high_speed_share": _r(share), "threshold_kmh": C.HIGH_SPEED, "rate_high": _r(sp["mean_rate_high_speed_gs"]),
                      "rate_other": _r(sp["mean_rate_other_speed_gs"])},
         "tip": TIPS["high_speed"],
@@ -474,11 +511,11 @@ def _group_finding(findings, groups, label):
     pos = [g for g in groups if g["mean_effect"] > 0][:2]
     if not pos:
         return
-    names = " and ".join(g["group"].lower() for g in pos)
+    names = " and ".join(_plain_group(g["group"]) for g in pos)
     f = {
         "id": "top_drivers", "severity": "info",
-        "title": f"Biggest upward push on {label}: {names}",
-        "detail": "; ".join(f"{g['group']} adds {g['mean_effect']:.3f} g/s on average versus a typical prediction" for g in pos),
+        "title": f"What pushed {label} up most on this trip: {names}",
+        "detail": "; ".join(f"{g['group']} ({_plain_group(g['group'])}) added about {g['mean_effect']:.3f} grams per second compared with a typical moment" for g in pos),
         "evidence": {"groups": pos},
     }
     if any(g["group"] == "Engine speed / gear choice" for g in pos):
@@ -506,7 +543,7 @@ def _measured_findings(findings, feats, predictor, label) -> dict | None:
         sev, title = "high", "Model disagrees with the measured values"
     findings.append({
         "id": "model_vs_measured", "severity": sev, "title": title,
-        "detail": f"On this trip the prediction explains {round(100 * max(r2, 0))}% of the variation in the measured {label} rate (R2 {r2:.2f}, average error {mae:.2f} g/s)."
+        "detail": f"On this trip the model's estimate followed {round(100 * max(r2, 0))}% of the ups and downs in the {label} measured by your car; it was off by {mae:.2f} grams per second on average."
                   + ("" if sev == "info" else " Treat the explanations below with extra caution; a sensor problem or an unusual vehicle are possible reasons."),
         "evidence": out,
     })
@@ -544,31 +581,31 @@ def _data_findings(findings, q: dict):
     if step is not None and abs(step - 1.0) > D["step_tolerance_s"]:
         findings.append({
             "id": "data_sampling", "severity": "high",
-            "title": f"Data is not sampled once per second (typical step {step:g} s)",
-            "detail": "The models were trained on once-per-second data and the lag and rolling features assume one-second steps, so predictions can be off.",
+            "title": f"The log is not recorded once per second (typically every {step:g} seconds)",
+            "detail": "The model expects one reading per second, so its estimates for this file can be off.",
             "evidence": {"median_step_s": _r(step, 2)},
         })
     bad = {c: _r(v, 3) for c, v in q["missing_share"].items() if v > D["max_missing"]}
     if bad:
         findings.append({
             "id": "data_missing", "severity": "medium",
-            "title": f"{len(bad)} sensor column(s) are more than {round(100 * D['max_missing'])}% empty",
-            "detail": f"Missing readings are filled for up to {C.INTERPOLATION_LIMIT} s only; rows with longer gaps are skipped. Columns: " + ", ".join(sorted(bad)),
+            "title": (f"1 sensor reading is" if len(bad) == 1 else f"{len(bad)} sensor readings are") + f" more than {round(100 * D['max_missing'])}% empty",
+            "detail": f"Gaps of up to {C.INTERPOLATION_LIMIT} seconds are filled in; longer gaps are skipped. Affected readings: " + ", ".join(sorted(bad)),
             "evidence": {"missing_share": bad, "n_columns": len(bad), "limit_share": D["max_missing"], "fill_limit_s": C.INTERPOLATION_LIMIT},
         })
     oor = q["out_of_range"]
     if oor and sum(oor.values()) / max(q["rows_uploaded"], 1) > D["out_of_range_share"]:
         findings.append({
             "id": "data_out_of_range", "severity": "medium",
-            "title": "Some readings are outside physically possible ranges",
-            "detail": "Those values were ignored. Columns: " + ", ".join(f"{c} ({n})" for c, n in oor.items()),
+            "title": "Some sensor readings have impossible values",
+            "detail": "Those values were ignored. Affected readings (number of values): " + ", ".join(f"{c} ({n})" for c, n in oor.items()),
             "evidence": {"counts": oor},
         })
     if q["share_used"] is not None and q["share_used"] < 1 - D["max_rows_lost"]:
         findings.append({
             "id": "data_rows_lost", "severity": "medium",
             "title": f"Only {round(100 * q['share_used'])}% of the uploaded rows could be used",
-            "detail": "The rest were dropped: gaps, missing values, the first seconds of each trip (needed for history) or trips shorter than the minimum length.",
+            "detail": "The rest were dropped: gaps, missing values, the first seconds of each trip (the model needs a short run-up) or trips shorter than the minimum length.",
             "evidence": {"rows_uploaded": q["rows_uploaded"], "rows_used": q["rows_used"], "share_used": _r(q["share_used"], 3)},
         })
 
