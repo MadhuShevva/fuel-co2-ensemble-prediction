@@ -114,3 +114,19 @@ Every table in the paper is produced by a script from a committed result file. A
 ## Amendment 12 (28 Dec 2026): S3 external check closed, no model fitted
 
 Written before any VED model exists. A coverage audit of the Vehicle Energy Dataset (`docs/paper/ved-feasibility.md`) shows that only 13 of its vehicles report a fuel rate (12 plug-in hybrids and one conventional car), none of them with air-flow or load signals, and that fuel for the other vehicles is computed from air flow and fuel trims. The S3 design (fuel target, shared signals, VED vehicles held out) therefore cannot be run as written, and the computed-fuel alternative would make the target a function of an input. S3 is withdrawn. Nothing was fitted or scored on VED, so no rule was changed after seeing results.
+
+
+## Amendment 13 (28 Dec 2026): more repeats of the unseen-vehicle split (S4)
+
+Written and committed before any repeat 1-3 job exists. It answers limitation (ii) of the paper: the unseen-vehicle split was run with one assignment of vehicles to folds. Nothing here changes a model, a setting, a feature or a rule of the main benchmark, and the repeat 0 results stay as they are.
+
+**What is run.** Protocol P3 only, all four tasks, repeats 1, 2 and 3 (new vehicle-to-fold assignments produced by the same `make_folds` code and the same seeds rule as repeat 0), 9 folds each, with the code at commit `f6ef55c`. Same models and settings as repeat 0. RF-full is **not** run on these repeats (one fit takes 178 s on two cores); it stays a repeat 0 model. Jobs run in the order repeat 1 (all tasks), repeat 2, repeat 3. Only repeats finished on all nine folds of all four tasks are used, and the paper says how many that was. At least one finished extra repeat is needed for any statement.
+
+**Model set for the combined analysis.** RF-full is excluded from the single-model set in every part of this analysis, repeat 0 included, so that all repeats compare the same models. The repeat 0 numbers with RF-full stay in the main tables. Excluding it can only favour ensembles slightly, and this is stated wherever the result is reported.
+
+**Quantities (all computed by `scripts/paper_repeats.py`, written before the runs):**
+* **S4a, ranking stability.** For the 31 models scored on all four tasks (RF-full excluded, so 30), Kendall's tau between the mean-R2 ranking of repeat 0 and each other repeat. Labels fixed now: *stable* if every tau is at least 0.80, *moderate* if the lowest is 0.60 to 0.80, *unstable* below 0.60. These cut-offs are my choice and not derived from anything.
+* **S4b, spread of the leaders.** Mean R2 over the four tasks, per repeat, for N2 (non-negative), the extension stack (non-negative), LightGBM, Random Forest (cheaper setting), Voting-5, Ridge and linear regression, with the range over repeats, and the number of models within 0.014 R2 of the leader in each repeat.
+* **S4c, the five primary contrasts on all finished repeats** (C1, C2, N1, N2, N3 as in the main benchmark: best selected inside each vehicle-cluster bootstrap resample, 2,000 resamples, R2 averaged over tasks and repeats, Holm over the five, the same supported / equivalent / inconclusive rule), with RF-full excluded as above. The same five are also given for repeat 0 alone without RF-full, for a like-for-like comparison.
+
+**How the result is read.** If C1 is inconclusive or equivalent on all repeats, the paper's statement "no ensemble advantage shown on unseen vehicles" stands. If C1 is supported, the headline changes and the paper says so. If S4a is unstable, the paper's ranking statements are weakened to what the lowest tau supports. Repeats re-assign the same 25 vehicles; they test sensitivity to the fold assignment and cannot test generalisation to other vehicles, and the intervals will not shrink much for that reason.
