@@ -75,3 +75,10 @@ export interface ChatAnswer { answer: string; source: string; ungrounded: string
 export interface Focus { trip_id: string; t: number }
 
 export interface CompareRow { id: string; target: string; created_at: string; headline: string; tone: Tone; totals: Totals | null }
+
+// Column mapping (module 10). `catalog` comes from the server so the screen never keeps its own list of signals or units.
+export interface Suggestion { signal: string; column: string; confidence: number; reason: string; unit_guess: string | null }
+export interface CatalogEntry { label: string; required: boolean; model_needs: boolean; units: string[] }
+export interface SuggestResponse { suggestions: Suggestion[]; unmapped_columns: string[]; missing_signals: string[]; detected_app: string | null; catalog: Record<string, CatalogEntry> }
+export type MappingChoice = Record<string, { column: string; unit: string }>;
+export interface SavedMapping { id: string; vehicle_id: string; name: string; mapping: MappingChoice; created_at: string }

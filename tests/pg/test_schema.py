@@ -68,11 +68,11 @@ def test_account_deletion_cascades(admin, users):
         assert admin.execute(f"select count(*) from {t} where {col}=%s", (b,)).fetchone()[0] == 1, f"{t} of the other user must stay"
 
 
-def test_deleting_a_vehicle_removes_its_uploads_reports_and_messages(admin, users):
+def test_deleting_a_vehicle_removes_its_uploads_reports_messages_and_mappings(admin, users):
     a, _ = users
     ids = rls_probe.seed(admin, a)
     admin.execute("delete from vehicles where id=%s", (ids["vehicle"],))
-    assert [admin.execute(f"select count(*) from {t}").fetchone()[0] for t in ("uploads", "reports", "chat_messages")] == [0, 0, 0]
+    assert [admin.execute(f"select count(*) from {t}").fetchone()[0] for t in ("uploads", "reports", "chat_messages", "column_mappings")] == [0, 0, 0, 0]
 
 
 def test_buckets_are_private(admin):

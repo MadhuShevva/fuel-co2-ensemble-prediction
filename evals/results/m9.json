@@ -11,12 +11,20 @@
  },
  "components": {
   "ok": true,
-  "total": 46,
-  "passed": 46,
+  "total": 70,
+  "passed": 70,
   "failed": 0,
   "by_file": {
+   "csvPeek.test.ts": {
+    "passed": 9,
+    "failed": 0
+   },
    "downsample.test.ts": {
     "passed": 6,
+    "failed": 0
+   },
+   "mapping.test.tsx": {
+    "passed": 15,
     "failed": 0
    },
    "more.test.tsx": {
@@ -50,21 +58,21 @@
   "key_scan_ok": true,
   "key_scan_output": "no service key found",
   "assets": {
-   "index-3G7Cz8_F.js": {
-    "bytes": 659673,
-    "gzip_bytes": 192127
+   "index-CSui2KDG.css": {
+    "bytes": 10078,
+    "gzip_bytes": 3171
    },
-   "index-kah_gaSt.css": {
-    "bytes": 9685,
-    "gzip_bytes": 3094
+   "index-DusRSITE.js": {
+    "bytes": 669468,
+    "gzip_bytes": 195341
    }
   },
-  "js_gzip_kb": 187.6
+  "js_gzip_kb": 190.8
  },
  "e2e": {
   "ok": true,
-  "total": 9,
-  "passed": 9,
+  "total": 13,
+  "passed": 13,
   "tests": [
    {
     "file": "a11y.spec.ts",
@@ -93,12 +101,32 @@
    },
    {
     "file": "main-path.spec.ts",
-    "title": "a bad file is explained in words and nothing is analysed",
+    "title": "a file with other column names is not guessed at: the person is asked, and nothing is analysed",
+    "status": "passed"
+   },
+   {
+    "file": "main-path.spec.ts",
+    "title": "a file the model cannot use is explained in words and nothing is analysed",
     "status": "passed"
    },
    {
     "file": "main-path.spec.ts",
     "title": "one person cannot open another person's report",
+    "status": "passed"
+   },
+   {
+    "file": "mapping.spec.ts",
+    "title": "a Torque-style log goes through the column screen, is analysed, and the choice is saved for next time",
+    "status": "passed"
+   },
+   {
+    "file": "mapping.spec.ts",
+    "title": "a log with only the basic signals is told what else the model needs, before anything is uploaded",
+    "status": "passed"
+   },
+   {
+    "file": "mapping.spec.ts",
+    "title": "the mapping screen fits a phone and scrolls its table inside the card, not the page",
     "status": "passed"
    },
    {
@@ -118,6 +146,10 @@
     "failed": 0
    },
    "main-path.spec.ts": {
+    "passed": 4,
+    "failed": 0
+   },
+   "mapping.spec.ts": {
     "passed": 3,
     "failed": 0
    },
@@ -140,30 +172,30 @@
     "best_practices": 96,
     "fcp_s": 0.76,
     "lcp_s": 0.76,
-    "tbt_ms": 60,
+    "tbt_ms": 42,
     "cls": 0
    },
    {
     "performance": 100,
     "accessibility": 100,
     "best_practices": 96,
-    "fcp_s": 0.76,
-    "lcp_s": 0.76,
-    "tbt_ms": 65,
+    "fcp_s": 0.75,
+    "lcp_s": 0.75,
+    "tbt_ms": 18,
     "cls": 0
    },
    {
     "performance": 100,
     "accessibility": 100,
     "best_practices": 96,
-    "fcp_s": 0.76,
-    "lcp_s": 0.76,
-    "tbt_ms": 26,
+    "fcp_s": 0.75,
+    "lcp_s": 0.75,
+    "tbt_ms": 20,
     "cls": 0
    }
   ],
   "median_performance": 100,
-  "median_fcp_s": 0.76
+  "median_fcp_s": 0.75
  },
  "usability": {
   "status": "open: five people, manual",

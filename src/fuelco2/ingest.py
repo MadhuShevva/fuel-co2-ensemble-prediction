@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 
 from . import config as C
+from . import mapping as M
 
 MAX_BYTES = 25 * 1024 * 1024
 MAX_ROWS = 200_000
@@ -210,10 +211,13 @@ def _read_table(text: str, delim: str, log: list[dict]) -> tuple[pd.DataFrame, b
 
 
 # -- the stages ------------------------------------------------------------------------------------------------------------------------------
-def _map_columns(df: pd.DataFrame, log: list[dict]) -> tuple[pd.DataFrame, dict[str, str]]:
-    """Stage 3: understand the column names. Returns the table with canonical names and a map canonical -> original header."""
-    rename, original, seen = {}, {}, set()
+def _map_columns(df: pd.DataFrame, log: list[dict], settled: dict | None = None) -> tuple[pd.DataFrame, dict[str, str]]:
+    """Stage 3: understand the column names. Returns the table with canonical names and a map canonical -> original header.
+    `settled` holds signals a confirmed column mapping already fixed (module 10); they are left alone."""
+    rename, original, seen = {}, dict(settled or {}), set(settled or {})
     for c in df.columns:
+        if c in (settled or {}):
+            continue
         canon = _BY_KEY.get(_key(c)) or _BY_KEY.get(_key(re.sub(r"[\[(].*?[\])]", "", c)))     # "MAP [psi]" is "MAP": the unit is read from the header later
         if canon is None or canon in seen:
             continue
@@ -329,9 +333,12 @@ def _drop_duplicates(df: pd.DataFrame, log: list[dict], problems: list[dict]) ->
     return df.reset_index(drop=True)
 
 
-def _unit_convert(df: pd.DataFrame, original: dict, log: list[dict], problems: list[dict]) -> pd.DataFrame:
+def _unit_convert(df: pd.DataFrame, original: dict, log: list[dict], problems: list[dict], chosen: dict | None = None) -> pd.DataFrame:
+    """`chosen` holds the unit conversions of a confirmed column mapping: for those signals the person's unit is used, whatever the header says."""
     for canon, header in original.items():
-        f = _unit_factor(canon, header) if canon in df.columns else None
+        if canon not in df.columns:
+            continue
+        f = chosen[canon] if chosen is not None and canon in chosen else _unit_factor(canon, header)
         if f:
             scale, off, what = f
             df[canon] = df[canon] * scale + off
@@ -483,8 +490,15 @@ def _preview(df: pd.DataFrame, original: dict) -> dict:
             "example_values": sig}
 
 
-def read_upload(data: bytes) -> Ingested:
-    """Parse, check and clean one uploaded file. Raises IngestError for anything that cannot become a report."""
+def _looks_swapped(df: pd.DataFrame) -> bool:
+    """Engine speed in the vehicle-speed column and the other way round: the 'speed' reaches rpm-like values while the 'rpm' never leaves speed-like ones."""
+    sp, rp = df[SPEED].dropna(), df[RPM].dropna()
+    return len(sp) > 30 and len(rp) > 30 and float(sp.quantile(0.95)) > 400 and float(rp.quantile(0.95)) < 260 and float(rp.quantile(0.95)) < float(sp.quantile(0.95))
+
+
+def read_upload(data: bytes, mapping: dict | None = None, fuel_density: float | None = None) -> Ingested:
+    """Parse, check and clean one uploaded file. Raises IngestError for anything that cannot become a report.
+    `mapping` is a confirmed column mapping ({signal: {"column", "unit"}}, module 10); `fuel_density` (g/mL) lets a volume fuel rate be converted."""
     log: list[dict] = []
     problems: list[dict] = []
     # 1 file
@@ -514,7 +528,16 @@ def read_upload(data: bytes) -> Ingested:
         raise IngestError("too_few_rows", f"The file has {len(df)} usable readings; at least {MIN_ROWS} (one minute at one reading per second) are needed.",
                           {"rows": int(len(df)), "minimum": MIN_ROWS})
     # 3 columns
-    df, original = _map_columns(df, log)
+    chosen = None
+    settled: dict = {}
+    if mapping:
+        applied = M.apply(df, mapping, decimal_comma, fuel_density, safe_text)
+        df, settled, chosen = applied.df, applied.original, applied.factors
+        log.extend(applied.log)
+        if applied.time_inferred:
+            problems.append(_problem("time_inferred", "Your file has elapsed time but no date and time, so the report cannot show clock times or tell two days apart.",
+                                     "Add a 'DateTime' column (for example 2022-01-31 08:15:02) if you want clock times."))
+    df, original = _map_columns(df, log, settled)
     df = _need_time(df, log, problems)
     missing = [c for c in REQUIRED if c not in df.columns]
     if missing:
@@ -525,7 +548,11 @@ def read_upload(data: bytes) -> Ingested:
     df = _convert_numbers(df, decimal_comma, original, log, problems)
     df = _parse_time(df, log)
     df = _drop_duplicates(df, log, problems)
-    df = _unit_convert(df, original, log, problems)
+    df = _unit_convert(df, original, log, problems, chosen)
+    if _looks_swapped(df):
+        raise IngestError("bad_numbers", f"The '{safe_text(original.get(SPEED, SPEED), 30)}' column holds values like engine speed (thousands) and the "
+                                         f"'{safe_text(original.get(RPM, RPM), 30)}' column holds values like vehicle speed. The two columns look swapped. "
+                                         "Choose the columns again, or fix the names and upload again.", {"swapped": True})
     df, median = _sampling(df, log, problems)
     slow = median > SAMPLING_OK[1]
     # 6 ranges, 7 gaps

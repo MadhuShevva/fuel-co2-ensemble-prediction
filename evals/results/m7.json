@@ -10,6 +10,7 @@
  "policies": {
   "tables": [
    "chat_messages",
+   "column_mappings",
    "profiles",
    "reports",
    "uploads",
@@ -17,20 +18,21 @@
   ],
   "without_rls": [],
   "without_policy": [],
-  "policy_count": 7,
+  "policy_count": 8,
   "migration_files": [
    "0001_schema.sql",
-   "0002_storage.sql"
+   "0002_storage.sql",
+   "0003_column_mappings.sql"
   ],
   "lint_problems": []
  },
  "isolation": {
-  "attempts": 63,
+  "attempts": 75,
   "breaches": [],
   "controls_failed": [],
-  "attempts_as_other_user": 30,
-  "attempts_as_anonymous": 24,
-  "positive_controls": 9
+  "attempts_as_other_user": 37,
+  "attempts_as_anonymous": 28,
+  "positive_controls": 10
  },
  "cascade": {
   "rows_left_after_auth_user_delete": {
@@ -38,7 +40,8 @@
    "vehicles": 0,
    "uploads": 0,
    "reports": 0,
-   "chat_messages": 0
+   "chat_messages": 0,
+   "column_mappings": 0
   },
   "other_users_vehicles_left": 1
  },
@@ -48,27 +51,28 @@
    "uploads": 2,
    "reports": 4,
    "messages": 4,
+   "column_mappings": 0,
    "objects": 10
   },
   "files_before": {
-   "517cb3ac-5f98-435c-98f0-b36b74f7d3af": 10,
-   "53298461-4d52-48d4-9f08-8d04a69067fe": 10
+   "4f101e30-39d4-4912-adc8-bc763b9aa892": 10,
+   "ee4b4482-0ca7-49c0-bf0e-ccfe1c9d0353": 10
   },
   "files_after": {
-   "517cb3ac-5f98-435c-98f0-b36b74f7d3af": 0,
-   "53298461-4d52-48d4-9f08-8d04a69067fe": 10
+   "4f101e30-39d4-4912-adc8-bc763b9aa892": 0,
+   "ee4b4482-0ca7-49c0-bf0e-ccfe1c9d0353": 10
   },
   "vehicles_of_deleted_user": 0,
   "other_user_vehicles": 2
  },
  "api_on_postgres": {
-  "passed": 147,
+  "passed": 165,
   "failed": 0,
   "exit_code": 0,
-  "tail": "147 passed in 35.09s"
+  "tail": "165 passed in 41.74s"
  },
  "service_key": {
-  "frontend_build_present": false,
+  "frontend_build_present": true,
   "found": []
  }
 }

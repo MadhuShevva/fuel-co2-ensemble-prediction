@@ -11,12 +11,14 @@ from collections import OrderedDict, defaultdict, deque
 from contextlib import asynccontextmanager
 
 import numpy as np
+import pandas as pd
 from fastapi import Depends, FastAPI, File, Form, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from fuelco2 import __version__, chat, ingest
 from fuelco2 import config as C
+from fuelco2 import mapping as colmap
 from fuelco2.serving import ServingModels
 
 from . import auth as auth_mod
@@ -42,6 +44,26 @@ class VehicleIn(BaseModel):
     model_year: int | None = Field(default=None, ge=1950, le=2100)
     notes: str = Field(default="", max_length=500)
     keep_raw_days: int = Field(default=0, ge=0, le=30)
+
+
+class SuggestIn(BaseModel):
+    """The header and at most 50 rows of the file, read in the browser. Used to propose a mapping; nothing is stored."""
+    model_config = {"extra": "forbid"}
+    columns: list[str] = Field(min_length=1, max_length=400)
+    sample_rows: list[list[str]] = Field(default_factory=list, max_length=50)
+
+
+class MappingEntry(BaseModel):
+    model_config = {"extra": "forbid"}                       # a field that could carry a value is refused, not ignored
+    column: str = Field(min_length=1, max_length=colmap.MAX_NAME)
+    unit: str = Field(min_length=1, max_length=16)
+
+
+class MappingIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    vehicle_id: str = Field(max_length=64)
+    name: str = Field(min_length=1, max_length=80)
+    mapping: dict[str, MappingEntry]
 
 
 class ProfilePatch(BaseModel):
@@ -264,6 +286,41 @@ def create_app(settings: Settings | None = None, verifier: auth_mod.Verifier | N
         request.app.state.cache.items.clear()
         return Response(status_code=204)
 
+    # -- column mappings (module 10) --
+    def _mapping_out(m: dict) -> dict:
+        return {"id": m["id"], "vehicle_id": m["vehicle_id"], "name": m["name"], "mapping": m["mapping"], "created_at": m["created_at"]}
+
+    @app.post(API + "/mappings/suggest", tags=["mappings"])
+    def suggest_mapping(body: SuggestIn, request: Request, uid: str = Depends(user)):
+        request.app.state.limiter.check(f"suggest:{uid}", 240)
+        if any(len(c) > 200 for c in body.columns) or any(len(r) > 400 or any(len(x) > 200 for x in r) for r in body.sample_rows):
+            raise ApiError("invalid_request", "A column name or a cell is too long to be part of a log.")
+        needed = request.app.state.models.predictor("co2", "estimate").missing_columns(pd.DataFrame())     # every signal the served model reads
+        return colmap.suggest(body.columns, body.sample_rows, needed)
+
+    @app.post(API + "/mappings", status_code=201, tags=["mappings"])
+    def create_mapping(body: MappingIn, request: Request, uid: str = Depends(user)):
+        vehicle_or_404(request, uid, body.vehicle_id)
+        try:
+            clean = colmap.validate({k: v.model_dump() for k, v in body.mapping.items()})
+        except ValueError as exc:
+            raise ApiError("invalid_request", str(exc)) from None
+        m = S(request).create_mapping(uid, body.vehicle_id, body.name.strip(), clean)
+        if m is None:
+            raise not_found("vehicle")
+        return {"mapping_id": m["id"], **_mapping_out(m)}
+
+    @app.get(API + "/vehicles/{vid}/mappings", tags=["mappings"])
+    def list_mappings(vid: str, request: Request, uid: str = Depends(user)):
+        vehicle_or_404(request, uid, vid)
+        return [_mapping_out(m) for m in S(request).list_mappings(uid, vid)]
+
+    @app.delete(API + "/mappings/{mapping_id}", status_code=204, tags=["mappings"])
+    def delete_mapping(mapping_id: str, request: Request, uid: str = Depends(user)):
+        if not S(request).delete_mapping(uid, mapping_id):
+            raise not_found("mapping")
+        return Response(status_code=204)
+
     # -- uploads --
     @app.post(API + "/vehicles/{vid}/uploads", status_code=202, tags=["uploads"])
     async def upload(vid: str, request: Request, response: Response, file: UploadFile = File(...), mapping_id: str | None = Form(default=None), uid: str = Depends(user)):
@@ -272,13 +329,18 @@ def create_app(settings: Settings | None = None, verifier: auth_mod.Verifier | N
         data = await file.read(settings.max_upload_bytes + 1)                 # never holds more than the limit plus one byte
         ingest.check_container(data)
         sha = hashlib.sha256(data).hexdigest()
-        prior = S(request).find_upload(uid, vid, sha)
+        mp = None
+        if mapping_id:
+            mp = S(request).get_mapping(uid, mapping_id)
+            if mp is None or str(mp["vehicle_id"]) != str(vid):
+                raise not_found("mapping")                                      # someone else's, another vehicle's or deleted: all look the same
+        prior = S(request).find_upload(uid, vid, sha, mp["id"] if mp else None)
         if prior is not None:                                                   # same file, same vehicle: the same report, no second analysis
             response.status_code = 200
             return _upload_out(prior, reused=True)
         up = S(request).create_upload(uid, vid, sha, _hash8(file.filename or ""), data)
-        if mapping_id:
-            S(request).update_upload(uid, up["id"], mapping_id=mapping_id[:64])
+        if mp:
+            S(request).update_upload(uid, up["id"], mapping_id=mp["id"])
         request.app.state.jobs.submit(pipeline.run_upload, S(request), request.app.state.models, settings, uid, up["id"])
         up = S(request).get_upload(uid, up["id"])
         return {"upload_id": up["id"], "status": up["status"]}

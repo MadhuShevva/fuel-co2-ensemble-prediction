@@ -67,7 +67,12 @@ describe("Vehicles", () => {
 
 describe("Upload", () => {
   const route = <Routes><Route path="/vehicles/:vid/upload" element={<Upload />} /></Routes>;
-  const csv = (name = "trip.csv", body = "a,b\n1,2\n") => new File([body], name, { type: "text/csv" });
+  const csv = (name = "trip.csv", body = "DateTime,Vehicle Speed [km.h-1],Engine Speed [rpm]\n2022-01-01 10:00:00,10,900\n") => new File([body], name, { type: "text/csv" });
+  const saved = { match: /\/vehicles\/v1\/mappings$/, body: [] };                                    // no saved column choices
+  const plain = { match: /\/mappings\/suggest$/, method: "POST", body: { suggestions: [
+    { signal: "time", column: "DateTime", confidence: 1, reason: "", unit_guess: "datetime" },
+    { signal: "speed", column: "Vehicle Speed [km.h-1]", confidence: 1, reason: "", unit_guess: "km/h" },
+    { signal: "rpm", column: "Engine Speed [rpm]", confidence: 1, reason: "", unit_guess: "rpm" }], unmapped_columns: [], missing_signals: [], detected_app: null, catalog: {} } };
 
   it("lists what the file needs before any upload", () => {
     mockApi([]);
@@ -76,22 +81,22 @@ describe("Upload", () => {
     expect(within(need).getByText(/Engine speed/)).toBeInTheDocument();
   });
   it("refuses a non-CSV file in the browser, in words, without calling the server", async () => {
-    const calls = mockApi([]);
+    const calls = mockApi([saved]);
     renderAt(route, "/vehicles/v1/upload");
     await userEvent.upload(screen.getByLabelText("Choose a CSV file"), new File(["x"], "photo.png", { type: "image/png" }), { applyAccept: false });
     expect(await screen.findByRole("alert")).toHaveTextContent("Please choose a CSV file");
-    expect(calls).toHaveLength(0);
+    expect(calls.filter((c) => c.method !== "GET")).toHaveLength(0);
   });
   it("refuses an oversize file with its size and the limit", async () => {
-    const calls = mockApi([]);
+    const calls = mockApi([saved]);
     renderAt(route, "/vehicles/v1/upload");
     const big = csv("big.csv"); Object.defineProperty(big, "size", { value: 30 * 1048576 });
     await userEvent.upload(screen.getByLabelText("Choose a CSV file"), big);
     expect(await screen.findByRole("alert")).toHaveTextContent(/30 MB.*limit is 25 MB/);
-    expect(calls).toHaveLength(0);
+    expect(calls.filter((c) => c.method !== "GET")).toHaveLength(0);
   });
   it("uploads, follows the stages and links to the report when done", async () => {
-    mockApi([
+    mockApi([saved, plain,
       { match: /\/vehicles\/v1\/uploads$/, method: "POST", status: 202, body: { upload_id: "u1", status: "validating" } },
       { match: /\/uploads\/u1$/, body: doneUpload },
     ]);
@@ -102,7 +107,7 @@ describe("Upload", () => {
     expect(screen.getByText(/Removed duplicate rows/)).toBeInTheDocument();
   });
   it("shows what failed and what to do about it", async () => {
-    mockApi([
+    mockApi([saved, plain,
       { match: /\/vehicles\/v1\/uploads$/, method: "POST", status: 202, body: { upload_id: "u2", status: "validating" } },
       { match: /\/uploads\/u2$/, body: failedUpload },
     ]);
@@ -114,7 +119,7 @@ describe("Upload", () => {
     expect(screen.queryByRole("link", { name: "Open your report" })).not.toBeInTheDocument();
   });
   it("shows the server's own words when the upload itself is refused", async () => {
-    mockApi([{ match: /\/uploads$/, method: "POST", status: 422, body: { error: { code: "not_csv", message: "That does not look like a CSV file." } } }]);
+    mockApi([saved, plain, { match: /\/uploads$/, method: "POST", status: 422, body: { error: { code: "not_csv", message: "That does not look like a CSV file." } } }]);
     renderAt(route, "/vehicles/v1/upload");
     await userEvent.upload(screen.getByLabelText("Choose a CSV file"), csv());
     expect(await screen.findByText("That does not look like a CSV file.")).toBeInTheDocument();

@@ -1,0 +1,934 @@
+{
+ "commit": "a9ca9b7",
+ "names": {
+  "gate": {
+   "top1_test": 0.9,
+   "precision_confident_test": 0.97,
+   "recall_definite_test": 0.75
+  },
+  "dev": {
+   "names": 113,
+   "top1": 1.0,
+   "confident_predictions": 39,
+   "precision_confident": 1.0,
+   "definite_positives": 42,
+   "recall_definite": 1.0
+  },
+  "test": {
+   "names": 192,
+   "top1": 0.953125,
+   "confident_predictions": 22,
+   "precision_confident": 1.0,
+   "definite_positives": 28,
+   "recall_definite": 0.7142857142857143
+  },
+  "test_errors": [
+   {
+    "source": "torque_pro",
+    "name": "Longitude",
+    "label": [
+     "longitude"
+    ],
+    "predicted": "none",
+    "confidence": null
+   },
+   {
+    "source": "torque_pro",
+    "name": "Latitude",
+    "label": [
+     "latitude"
+    ],
+    "predicted": "none",
+    "confidence": null
+   },
+   {
+    "source": "torque_pro",
+    "name": "Barometric pressure (from vehicle)(psi)",
+    "label": [
+     "baro"
+    ],
+    "predicted": "none",
+    "confidence": null
+   },
+   {
+    "source": "torque_pro",
+    "name": "DPF Bank 1 Inlet Temperature(\u00b0F)",
+    "label": [
+     "none"
+    ],
+    "predicted": "temperature",
+    "confidence": 0.57
+   },
+   {
+    "source": "torque_pro",
+    "name": "GPS Altitude(ft)",
+    "label": [
+     "altitude"
+    ],
+    "predicted": "none",
+    "confidence": null
+   },
+   {
+    "source": "torque_pro",
+    "name": "Speed (GPS)(mph)",
+    "label": [
+     "gps_speed"
+    ],
+    "predicted": "none",
+    "confidence": null
+   },
+   {
+    "source": "torque_misc",
+    "name": "Speed(OBD)(mph)",
+    "label": [
+     "speed"
+    ],
+    "predicted": "none",
+    "confidence": null
+   },
+   {
+    "source": "racerender",
+    "name": "MPH",
+    "label": [
+     "speed"
+    ],
+    "predicted": "none",
+    "confidence": null
+   },
+   {
+    "source": "racerender",
+    "name": "KPH",
+    "label": [
+     "speed"
+    ],
+    "predicted": "none",
+    "confidence": null
+   }
+  ],
+  "test_miss_reasons": {
+   "second_column_for_a_signal_already_assigned": [
+    "Longitude  (the signal went to: GPS Longitude(\u00b0))",
+    "Latitude  (the signal went to: GPS Latitude(\u00b0))",
+    "Barometric pressure (from vehicle)(psi)  (the signal went to: Barometer (on Android device)(mb))",
+    "GPS Altitude(ft)  (the signal went to: Altitude)",
+    "Speed (GPS)(mph)  (the signal went to: GPS Speed (Meters/second))",
+    "Speed(OBD)(mph)  (the signal went to: Speed (OBD)(km/h))",
+    "MPH  (the signal went to: Speed (m/s))",
+    "KPH  (the signal went to: Speed (m/s))"
+   ],
+   "not_recognised": [],
+   "wrong_signal_for_a_non_signal": [
+    "DPF Bank 1 Inlet Temperature(\u00b0F)"
+   ]
+  },
+  "first_test_run": {
+   "commit": "02d09e9",
+   "result": {
+    "names": 192,
+    "top1": 0.953125,
+    "confident_predictions": 22,
+    "precision_confident": 1.0,
+    "definite_positives": 28,
+    "recall_definite": 0.7142857142857143
+   },
+   "errors": [
+    {
+     "source": "torque_pro",
+     "name": "Longitude",
+     "label": [
+      "longitude"
+     ],
+     "predicted": "none",
+     "confidence": null
+    },
+    {
+     "source": "torque_pro",
+     "name": "Latitude",
+     "label": [
+      "latitude"
+     ],
+     "predicted": "none",
+     "confidence": null
+    },
+    {
+     "source": "torque_pro",
+     "name": "Barometric pressure (from vehicle)(psi)",
+     "label": [
+      "baro"
+     ],
+     "predicted": "none",
+     "confidence": null
+    },
+    {
+     "source": "torque_pro",
+     "name": "DPF Bank 1 Inlet Temperature(\u00b0F)",
+     "label": [
+      "none"
+     ],
+     "predicted": "temperature",
+     "confidence": 0.57
+    },
+    {
+     "source": "torque_pro",
+     "name": "GPS Altitude(ft)",
+     "label": [
+      "altitude"
+     ],
+     "predicted": "none",
+     "confidence": null
+    },
+    {
+     "source": "torque_pro",
+     "name": "Speed (GPS)(mph)",
+     "label": [
+      "gps_speed"
+     ],
+     "predicted": "none",
+     "confidence": null
+    },
+    {
+     "source": "torque_misc",
+     "name": "Speed(OBD)(mph)",
+     "label": [
+      "speed"
+     ],
+     "predicted": "none",
+     "confidence": null
+    },
+    {
+     "source": "racerender",
+     "name": "MPH",
+     "label": [
+      "speed"
+     ],
+     "predicted": "none",
+     "confidence": null
+    },
+    {
+     "source": "racerender",
+     "name": "KPH",
+     "label": [
+      "speed"
+     ],
+     "predicted": "none",
+     "confidence": null
+    }
+   ]
+  },
+  "first_test_gate_pass": false,
+  "code_changed_since_first_test_run": false,
+  "gate_pass": false
+ },
+ "value_fallback": {
+  "files": 34,
+  "speed_or_gps_twin": 0.7352941176470589,
+  "speed": 0.4117647058823529,
+  "rpm": 0.8235294117647058,
+  "both": 0.35294117647058826,
+  "never_above_0_7": true,
+  "by_class": {
+   "Class I - HEV": {
+    "files": 11,
+    "both": 2
+   },
+   "Class I - ICEV": {
+    "files": 21,
+    "both": 9
+   },
+   "Class II": {
+    "files": 2,
+    "both": 1
+   }
+  },
+  "failed": [
+   {
+    "file": "Chevrolet_Volt_2015_PHEV_(August_2022)",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_C-Max_Energi_2016_PHEV_(March_2023)_-_2",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": true,
+    "rpm_ok": false,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "(the right column)",
+    "rpm_got": "another column",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_C-Max_Energi_2016_PHEV_(October_2022)",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_Fusion_Energi_2020_PHEV_(August_2023)",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": false,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "another column",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Toyota_Corolla_Hybrid_2019_HEV_(November_2022)",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": true,
+    "rpm_ok": false,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": null,
+    "speed_got": "(the right column)",
+    "rpm_got": null,
+    "max_conf": 0.7
+   },
+   {
+    "file": "Toyota_Prius_C_2019_HEV_(July_2022)",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Toyota_Prius_C_2019_HEV_(March_2023)",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": false,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "another column",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Toyota_Prius_Prime_2020_PHEV_(June_2022)",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": false,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": null,
+    "speed_got": "another column",
+    "rpm_got": null,
+    "max_conf": 0.7
+   },
+   {
+    "file": "Toyota_RAV4_Hybrid_2021_HEV_(October_2022)",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_Escape_2006_(August_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_Escape_2006_(January_2020)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.55,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_Escape_2006_(July_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_Escape_2006_(October_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": false,
+    "both": false,
+    "speed_conf": null,
+    "rpm_conf": null,
+    "speed_got": null,
+    "rpm_got": null,
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_Escape_2006_(September_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_Focus_2012_(July_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.55,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Honda_Civic_2014_(November_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Kia_Rio_2013_(September_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Mazda_CX-3_2019_(January_2020)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Nissan_Micra_2019_(November_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.55,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Nissan_Rouge_2020_(December_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Toyota_Yaris_2015_(September_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "GMC_Savana_2023_(July_2023)",
+    "class": "Class II",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   }
+  ],
+  "gate": 0.8,
+  "gate_pass": false
+ },
+ "value_fallback_spread_post_hoc": {
+  "files": 34,
+  "speed_or_gps_twin": 0.6764705882352942,
+  "speed": 0.38235294117647056,
+  "rpm": 1.0,
+  "both": 0.38235294117647056,
+  "never_above_0_7": true,
+  "by_class": {
+   "Class I - HEV": {
+    "files": 11,
+    "both": 2
+   },
+   "Class I - ICEV": {
+    "files": 21,
+    "both": 10
+   },
+   "Class II": {
+    "files": 2,
+    "both": 1
+   }
+  },
+  "failed": [
+   {
+    "file": "Chevrolet_Volt_2015_PHEV_(August_2022)",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_C-Max_Energi_2016_PHEV_(March_2023)_-_1",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_C-Max_Energi_2016_PHEV_(October_2022)",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_Fusion_Energi_2020_PHEV_(August_2023)",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "KIA_Niro_2018_HEV_(September_2023)",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Toyota_Corolla_Hybrid_2019_HEV_(November_2022)",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Toyota_Prius_C_2019_HEV_(March_2023)",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Toyota_Prius_Prime_2020_PHEV_(June_2022)",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Toyota_RAV4_Hybrid_2021_HEV_(October_2022)",
+    "class": "Class I - HEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_Escape_2006_(August_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_Escape_2006_(January_2020)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_Escape_2006_(July_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_Escape_2006_(September_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_Focus_2012_(July_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Honda_Fit_2009_(November_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Kia_Optima_2012_(October_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Kia_Rio_2013_(September_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.55,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Toyota_Corolla_2019_(August_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Toyota_RAV4_2016_(July_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": true,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Toyota_Yaris_2015_(September_2019)",
+    "class": "Class I - ICEV",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   },
+   {
+    "file": "Ford_Transit_250_2023_(July_2023)",
+    "class": "Class II",
+    "speed_or_gps_twin": false,
+    "speed_ok": false,
+    "rpm_ok": true,
+    "both": false,
+    "speed_conf": 0.7,
+    "rpm_conf": 0.7,
+    "speed_got": "another column",
+    "rpm_got": "(the right column)",
+    "max_conf": 0.7
+   }
+  ],
+  "gate": 0.8,
+  "gate_pass": false
+ },
+ "units": {
+  "pairs_against_reference": 38,
+  "worst_reference_error": 9.439524942766921e-08,
+  "trip_cases": 37,
+  "worst_trip_error": 9.439524955071686e-08,
+  "failed": [],
+  "gate": 0.001,
+  "gate_pass": true
+ },
+ "swapped": {
+  "files": 34,
+  "speed_rpm_flagged": 1.0,
+  "speed_rpm_other_refusal": 0.0,
+  "speed_rpm_accepted": 0.0,
+  "maf_map_flagged": 0.0,
+  "maf_map_accepted": 1.0,
+  "intake_ambient_flagged": 0.0,
+  "intake_ambient_accepted": 1.0,
+  "clean_files_wrongly_flagged": [],
+  "missed": [],
+  "gate": 0.8,
+  "gate_pass": true
+ },
+ "torque": {
+  "app": "Torque (Android)",
+  "files": [
+   {
+    "base": "Chevrolet_Malibu_2019_(October_2019)",
+    "all_columns_zero_step": true,
+    "app_recognised": true,
+    "wrong_or_unsure": [],
+    "detected_app": "Torque (Android app)",
+    "original_g": 2406.8,
+    "torque_file_g": 2406.7,
+    "rel_error": 1.6490750839567895e-05,
+    "min_confidence": 0.92
+   },
+   {
+    "base": "Nissan_Micra_2019_(November_2019)",
+    "all_columns_zero_step": true,
+    "app_recognised": true,
+    "wrong_or_unsure": [],
+    "detected_app": "Torque (Android app)",
+    "original_g": 1769.1,
+    "torque_file_g": 1769.1,
+    "rel_error": 8.054160473426101e-07,
+    "min_confidence": 0.92
+   },
+   {
+    "base": "Volkswagen_Jetta_2016_(August_2019)",
+    "all_columns_zero_step": true,
+    "app_recognised": true,
+    "wrong_or_unsure": [],
+    "detected_app": "Torque (Android app)",
+    "original_g": 2231.5,
+    "torque_file_g": 2231.4,
+    "rel_error": 4.0809912767055815e-05,
+    "min_confidence": 0.92
+   }
+  ],
+  "worst_total_error": 4.0809912767055815e-05,
+  "no_torque_entry": [
+   "Acceleration [m.s-2]",
+   "Phi",
+   "Slope [%]",
+   "Temperature [c]"
+  ],
+  "app_tested": 1,
+  "apps_asked": 3,
+  "gate_for_one_app": true,
+  "gate_pass": false,
+  "note": "Gate asks for the three most common free apps; only Torque has real header names collected, so the gate is NOT MET (1 of 3). A real Torque export has no entry for acceleration, Phi, road slope or engine temperature, which the served model reads, so such a file is still refused at analysis today."
+ },
+ "bases": [
+  {
+   "name": "Chevrolet_Malibu_2019_(October_2019)",
+   "class": "Class I - ICEV",
+   "rows": 1500
+  },
+  {
+   "name": "Nissan_Micra_2019_(November_2019)",
+   "class": "Class I - ICEV",
+   "rows": 1500
+  },
+  {
+   "name": "Volkswagen_Jetta_2016_(August_2019)",
+   "class": "Class I - ICEV",
+   "rows": 1500
+  }
+ ],
+ "usability": {
+  "status": "open: five people, median under 2 minutes",
+  "sheet": "evals/results/m10_usability_sheet.md"
+ },
+ "gates": {
+  "names": false,
+  "value_fallback": false,
+  "unit_conversions": true,
+  "swapped_columns": true,
+  "presets": false
+ }
+}

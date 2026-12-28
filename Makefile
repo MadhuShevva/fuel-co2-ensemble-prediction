@@ -1,4 +1,4 @@
-.PHONY: web-install web-dev web-test web-build help install data test stage1 notebooks paper serving eval-m1 eval-m2 eval-m3 eval-m4 eval-m5 eval-m6 eval-m7 eval-m8 eval-m9 api install-stage2 check-sql check-key test-pg
+.PHONY: web-install web-dev web-test web-build help install data test stage1 notebooks paper serving eval-m1 eval-m2 eval-m3 eval-m4 eval-m5 eval-m6 eval-m7 eval-m8 eval-m9 eval-m10 api install-stage2 check-sql check-key test-pg
 help:      ## list the shortcuts
 	@grep -E '^[a-z0-9]+:.*##' Makefile | sed 's/:.*##/\t/'
 install:   ## install the package with the explanation and test extras
@@ -48,6 +48,8 @@ web-test:  ## frontend: type-check, lint and component tests
 web-build: ## frontend production build, then fail if it contains a service-role key
 	cd frontend && npm run build
 	python scripts/check_no_service_key.py frontend/dist
+eval-m10:  ## module 10 evaluation: column names, value fallback, units, swapped columns, Torque preset (needs the dataset; DATA=path; about 1 min)
+	PYTHONPATH=src:backend:evals python evals/run_m10.py --data-dir $(or $(DATA),Dataset/Data)
 check-key: ## fail if a frontend build contains the service-role key (usage: make check-key DIR=frontend/dist)
 	python scripts/check_no_service_key.py $(DIR)
 check-sql: ## fail if a migration leaves a table without row-level security
