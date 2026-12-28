@@ -1,4 +1,4 @@
-.PHONY: help install data test stage1 notebooks paper serving eval-m1 eval-m2 eval-m3 eval-m4 eval-m5
+.PHONY: help install data test stage1 notebooks paper serving eval-m1 eval-m2 eval-m3 eval-m4 eval-m5 eval-m6 api install-stage2
 help:      ## list the shortcuts
 	@grep -E '^[a-z0-9]+:.*##' Makefile | sed 's/:.*##/\t/'
 install:   ## install the package with the explanation and test extras
@@ -31,3 +31,9 @@ eval-m4:   ## Stage II M4 evaluation: findings on held-out trips, evidence lint,
 	PYTHONPATH=src:evals python evals/run_m4.py --data-dir $(or $(DATA),Dataset/Data)
 eval-m5:   ## Stage II M5 evaluation: chat question set, rules floor and guard proof (needs the dataset and make serving; DATA=path; PROVIDER=groq|gemini|openrouter for the hosted run, key in your own environment)
 	PYTHONPATH=src:evals python evals/run_chat_eval.py --data-dir $(or $(DATA),Dataset/Data) $(if $(PROVIDER),--provider $(PROVIDER),)
+eval-m6:   ## Stage II M6 evaluation: API end to end, latency, load (needs the dataset and make serving; DATA=path; about 3 min)
+	PYTHONPATH=src:backend:evals python evals/run_m6.py --data-dir $(or $(DATA),Dataset/Data)
+api:       ## run the API locally on http://localhost:8000 (AUTH_MODE=dev accepts 'Bearer dev:<user>'; development only)
+	AUTH_MODE=dev PYTHONPATH=src:backend python -m uvicorn fuelco2_api.app:app_factory --factory --reload --port 8000
+install-stage2: ## install the Stage II web-service packages (FastAPI, uvicorn, PyJWT, ...)
+	pip install -e ".[stage2]"

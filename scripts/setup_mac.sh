@@ -19,6 +19,8 @@ python -m pip install --upgrade pip wheel setuptools
 
 echo "== 3/6 Python packages (core + SHAP/LIME + notebooks)"
 pip install -e ".[explain,dev,notebooks]"
+# Stage II (API and later modules): the web-service packages. Harmless for Stage I.
+pip install -e ".[stage2]"
 python -m ipykernel install --user --name fuelco2 --display-name "Python (fuelco2)"
 
 echo "== 4/6 dataset"

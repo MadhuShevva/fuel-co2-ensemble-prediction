@@ -1,6 +1,6 @@
 # M6: Backend API and report store
 
-> **Status of the code (28 Dec 2026):** this module's code is not on `main`. It is kept, tested, on the branch `archive/stage2-full` (commit `b2a2d6e`). This file is the specification and the record of what was built and what was left open. Paths such as `src/fuelco2/...`, `backend/...`, `frontend/...`, `evals/...` and `make eval-mN` refer to that branch.
+> **Status of the code (28 Dec 2026):** M6 is back on `main`, restored from its own commit on the archive branch (`4e2f760`), not from the final integrated version, so it stands alone: `backend/fuelco2_api/` (settings, errors, auth, local store, pipeline, app, sample), `src/fuelco2/ingest.py` (the interim ingest described below), `tests/api/`, `tests/test_ingest.py`, `evals/run_m6.py`, `backend/openapi.json`, `make api`, `make eval-m6`, `make install-stage2`. Accounts and vehicles with Supabase (M7), the fuller upload validator (M8), column mapping (M10) and the frontend (M9) are still only on `archive/stage2-full`.
 
 **Depends on:** M1 to M5, M7, M8. **Used by:** M9.
 

@@ -292,3 +292,16 @@ Workflow for every module: specification in `docs/stage2/` → build → unit te
 **Found on the way.** Not yet measured: the hosted model (needs a key in your own environment, never in chat) and the two-reader correctness score. Without them the gates for first-attempt guard failures, fallback rate under 25 %, correctness and latency of a hosted call are open. "Improve" questions are answered from a matching finding only 75 % of the time on the rule floor (all other intents 100 %).
 
 **Not done.** Hosted-model run; two-reader scoring (`evals/results/m5_scoring_sheet.md`).
+
+
+## Stage II: M6 backend API restored to main (28 Dec 2026)
+
+**Change.** Restored the backend as it was when M6 was first finished (commit `4e2f760` on the archive branch): the FastAPI app, settings, plain-language error model, development and JWT authentication, the owner-scoped local store (SQLite plus files), the processing pipeline (upload to report using M1 to M4), the public sample, the interim safe-file ingest, the API tests, the evaluation and the exported OpenAPI file. Added the `stage2` package list to `pyproject.toml` (FastAPI, uvicorn, PyJWT and others) and to `scripts/setup_mac.sh`, plus `make api`, `make eval-m6` and `make install-stage2`.
+
+**Why.** The final archived backend also holds M7 (Supabase store), M8 (full validator) and M10 (column mapping). Restoring the M6 commit instead keeps each module separate, so each can be tested and approved on its own.
+
+**Check.** The whole suite passes (295 tests, 87 of them new for the API and ingest: every endpoint needs login except health and the sample, one user cannot see another's data, plain error messages, upload limits, idempotent re-upload). Exporting the OpenAPI file again gives an identical file. On the 5 held-out vehicles' files as uploads (10 trips, CO2 and fuel reports) the API's totals, trip counts and findings equal the library's exactly; the same file uploaded twice reuses the first result; a 60-minute log goes from upload to a finished report in 3.7 s at p95 (limit 30 s); 20 concurrent users made 1,200 requests with no server error and a 218 MB peak (limit 1 GB).
+
+**Found on the way.** The bundled sample report stores the fingerprint of the models that made it, and a test checks it against the served models. The estimate models had been retrained since the sample was made (same scores, different file bytes), so the test failed. I rebuilt the sample with `scripts/build_sample.py`: its headline, summary and findings are identical, only the fingerprint changed. Timings differ from the archived run (this machine is faster: 3.7 s against 4.9 s) and the gates are the same.
+
+**Not done.** The isolation test with two real Supabase users (M7), generating the TypeScript client (M9), an expiry job for kept uploads, uploads inside the load test, a memory measurement for a 512 MB host.

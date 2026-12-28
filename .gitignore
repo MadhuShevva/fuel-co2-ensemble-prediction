@@ -37,3 +37,6 @@ results/paper/jobs_quick/
 results/paper/derived/
 catboost_info/
 .pytest_cache/
+
+# Stage II backend runtime data
+backend/data/

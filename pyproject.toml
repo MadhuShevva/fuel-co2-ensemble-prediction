@@ -15,10 +15,14 @@ dependencies = [
 explain = ["shap", "lime"]
 dev = ["pytest"]
 notebooks = ["matplotlib", "seaborn", "jupyterlab", "nbconvert", "ipykernel"]
+stage2 = [
+  "fastapi", "uvicorn[standard]", "pydantic", "httpx", "python-multipart",
+  "python-dotenv", "pyyaml", "anthropic", "openai", "pyjwt[crypto]",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "backend"]
