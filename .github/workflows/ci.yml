@@ -84,7 +84,7 @@ jobs:
         with: { python-version: "3.13" }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
-      - run: pip install -c constraints-stage2.txt -e ".[explain,stage2,postgres]"
+      - run: pip install -c constraints-stage2.txt -e ".[explain,stage2,postgres]" pytest   # scripts/make_e2e_log.py imports tests/api/helpers.py, which imports pytest
       - run: cd frontend && npm ci --no-audit --no-fund
       - name: browser tests (system Chrome), axe on every screen, 360 px
         run: cd frontend && CHROME_PATH=$(which google-chrome) npx playwright test
@@ -99,7 +99,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: dependency audit (Python, the versions in constraints-stage2.txt)
-        run: pip install pip-audit && pip-audit -r constraints-stage2.txt
+        # CVE-2026-92786 (LightGBM 4.7.0, the newest release, no fixed version yet): out-of-bounds write when LightGBM parses a
+        # crafted text model file. The app only loads the models committed in Models/serving and never a model a user uploads,
+        # so it is not reachable here. Remove the --ignore-vuln when a fixed LightGBM is released.
+        run: pip install pip-audit && pip-audit -r constraints-stage2.txt --ignore-vuln CVE-2026-92786
       - name: dependency audit (frontend, high and critical only)
         run: cd frontend && npm audit --audit-level=high
       - name: secrets in the repository and its history
@@ -126,6 +129,10 @@ jobs:
         run: docker logs app | tail -50
       - name: the public (Supabase) variant builds too
         run: docker build --build-arg VITE_AUTH_MODE=supabase -t fuelprint:ci-public .
+      - name: save the personal-install image as one file (docker load < fuelprint-image.tar.gz)
+        run: docker save fuelprint:ci | gzip > fuelprint-image.tar.gz
+      - uses: actions/upload-artifact@v4
+        with: { name: fuelprint-image, path: fuelprint-image.tar.gz, retention-days: 30 }
 
   publish-local:
     # every green push to main publishes the personal-install image, so a friend can run it with one `docker run` and no build:
